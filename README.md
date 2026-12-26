@@ -4,6 +4,10 @@ KuzuKey の iOS / iPadOS 版の日本語キーボードアプリです。[azooKe
 
 Windows 版は [KuzuKey](https://github.com/1llum1n4t1s/KuzuKey) です。
 
+## 入手
+
+まだ公開していません。使うにはソースからビルドします。対応は iOS / iPadOS 17.6 以上です。
+
 ## ビルド
 
 最新の Xcode と Apple Developer Account が必要です。サブモジュールを使っているので、`--recursive` を付けてクローンします（Zenzai のモデルの取得に Git LFS を使います）。
@@ -12,11 +16,21 @@ Windows 版は [KuzuKey](https://github.com/1llum1n4t1s/KuzuKey) です。
 git clone https://github.com/1llum1n4t1s/KuzuKey-iOS --recursive
 ```
 
-`azooKey.xcodeproj` を開き、スキーム `MainApp` を実行してください。
+`azooKey.xcodeproj` を開き、自分の開発チームで署名して、スキーム `MainApp` を実行してください。
+
+## 使い方
+
+1. KuzuKey アプリを開き、案内に従って iOS の「設定」でキーボードに KuzuKey を追加します。
+2. 入力欄でキーボードの地球儀ボタンを長押しし、KuzuKey を選びます。
+3. 入力方法（フリック、ローマ字）や変換、着せ替えはアプリで変えます。
+
+変換は通信もフルアクセスもなしで動きます。振動、ペーストボタン、コピーの履歴、連絡先の利用にはフルアクセスが必要です。
+
+## 開発
 
 本家の変更を取り込みやすくするため、プロジェクト・ターゲット・モジュール・型の名前は azooKey のままにしています。
 
-テストの方法は [docs/tests.md](docs/tests.md)、構成は [docs/overview.md](docs/overview.md) にあります。`docs` は本家から取り込んだ文書です。
+構成は [docs/design/architecture.md](docs/design/architecture.md)、テストの方法は [docs/tests.md](docs/tests.md) にあります。`docs` のうち `design` 以外は本家から取り込んだ文書です。
 
 ## ライセンス
 

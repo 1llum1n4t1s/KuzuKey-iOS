@@ -36,6 +36,8 @@ components:
 
 # Design System: KuzuKey
 
+構成、データの流れ、採用した判断は [docs/design/architecture.md](docs/design/architecture.md) にある。この文書は見た目と部品の決まりを扱う。
+
 値はコードから書き起こしたもの。方針の言葉は `PRODUCT.md` と依頼の内容からの推測で、本人の確認は受けていない。
 
 ## Overview

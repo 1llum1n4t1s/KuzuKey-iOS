@@ -2,3 +2,16 @@
 
 * [Conventional Commits](https://www.conventionalcommits.org/ja/v1.0.0/)を採用してください。
 * Pull Requestは日本語で、第三者に分かるように記述してください。適切なタイトルをつけてください。
+
+## リポジトリの前提
+
+* azooKey をもとにした KuzuKey の iOS / iPadOS 版です。本家の変更を取り込むため、プロジェクト・ターゲット・モジュール・型の名前は azooKey のままにします。利用者に見える名前と識別子は KuzuKey にします。
+* 構成を変える前に [docs/design/architecture.md](docs/design/architecture.md) を、画面を変える前に [DESIGN.md](DESIGN.md) と [PRODUCT.md](PRODUCT.md) を読んでください。
+* `docs/design/` 以外の `docs/` は本家から取り込んだ文書で、現在の KuzuKey と違うことがあります。コードを正としてください。
+* `ExternalSubmission.isEnabled` は `false` のままにします。送信先が azooKey のものを指すためです。
+* 画面の文言を加えるときは、`Resources/Localizable.xcstrings` に英語訳も加えます。設定項目は分類・説明・検索の語を `SettingsItem` にそろえます。
+
+## 検証
+
+* ビルドとテストには macOS の Xcode が要ります。他の OS では GitHub Actions の `Build on push` と `Swift` の結果で確認し、手元で未確認の点は報告します。
+* 配列や画面の大きさに関わる回帰テストと UI テストは `main` への push でだけ実行されます。PR の成功だけでは確認できません。
