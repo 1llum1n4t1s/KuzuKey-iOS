@@ -897,12 +897,12 @@
         }
       }
     },
-    "1. 設定 → ユーザ辞書 → azooKeyユーザ辞書 を開く" : {
+    "1. 設定 → ユーザ辞書 → KuzuKeyユーザ辞書 を開く" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Open Settings → User Dictionary → azooKey User Dictionary"
+            "value" : "1. Open Settings → User Dictionary → KuzuKey User Dictionary"
           }
         },
         "ja" : {
@@ -1036,12 +1036,12 @@
         }
       }
     },
-    "azooKeyが使えます！" : {
+    "KuzuKeyが使えます！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can use azooKey now!"
+            "value" : "You can use KuzuKey now!"
           }
         },
         "ja" : {
@@ -1052,12 +1052,12 @@
         }
       }
     },
-    "azooKeyが開かれました！" : {
+    "KuzuKeyが開かれました！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey is now enabled!"
+            "value" : "KuzuKey is now enabled!"
           }
         },
         "ja" : {
@@ -1068,12 +1068,12 @@
         }
       }
     },
-    "azooKeyではキーボード上で文字を拡大して表示することができます。" : {
+    "KuzuKeyではキーボード上で文字を拡大して表示することができます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey can display enlarged text directly on the keyboard."
+            "value" : "KuzuKey can display enlarged text directly on the keyboard."
           }
         },
         "ja" : {
@@ -1084,12 +1084,12 @@
         }
       }
     },
-    "azooKeyでは一部キーのカスタマイズが可能です。「設定」タブから変更できます。" : {
+    "KuzuKeyでは一部キーのカスタマイズが可能です。「設定」タブから変更できます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "With azooKey, you can customize some of the keys. You can change keys on the Settings tab."
+            "value" : "With KuzuKey, you can customize some of the keys. You can change keys on the Settings tab."
           }
         },
         "ja" : {
@@ -1100,12 +1100,12 @@
         }
       }
     },
-    "azooKeyでは片手モードを利用可能です。" : {
+    "KuzuKeyでは片手モードを利用可能です。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In azooKey, you can use one-handed mode."
+            "value" : "In KuzuKey, you can use one-handed mode."
           }
         },
         "ja" : {
@@ -1116,7 +1116,7 @@
         }
       }
     },
-    "azooKeyとアプリの相性の問題で、入力がうまくいかないケースがあります。" : {
+    "KuzuKeyとアプリの相性の問題で、入力がうまくいかないケースがあります。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -1132,12 +1132,12 @@
         }
       }
     },
-    "azooKeyのソースコードを閲覧する" : {
+    "KuzuKeyのソースコードを閲覧する" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "View azooKey’s source code"
+            "value" : "View KuzuKey’s source code"
           }
         },
         "ja" : {
@@ -1148,12 +1148,12 @@
         }
       }
     },
-    "azooKeyのロゴ" : {
+    "KuzuKeyのロゴ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey logo"
+            "value" : "KuzuKey logo"
           }
         },
         "ja" : {
@@ -1180,12 +1180,12 @@
         }
       }
     },
-    "azooKeyは、キーボードの振動フィードバックや、キーボードからのペーストを実現するために、フルアクセスの許可が必要です。フルアクセスを許可していただくことで、これらの機能が使用できます。" : {
+    "KuzuKeyは、キーボードの振動フィードバックや、キーボードからのペーストを実現するために、フルアクセスの許可が必要です。フルアクセスを許可していただくことで、これらの機能が使用できます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey requires full access permission in order to enable features such as keyboard haptics and pasting from the keyboard. By granting full access, these features can be utilized."
+            "value" : "KuzuKey requires full access permission in order to enable features such as keyboard haptics and pasting from the keyboard. By granting full access, these features can be utilized."
           }
         },
         "ja" : {
@@ -1196,12 +1196,12 @@
         }
       }
     },
-    "azooKeyはオープンソースソフトウェアであり、GitHubでソースコードを公開しています。" : {
+    "KuzuKeyはオープンソースソフトウェアであり、GitHubでソースコードを公開しています。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey is open source software and its source code is available on GitHub."
+            "value" : "KuzuKey is open source software and its source code is available on GitHub."
           }
         },
         "ja" : {
@@ -1212,12 +1212,12 @@
         }
       }
     },
-    "azooKeyはクリップボードの履歴を保存するため、定期的にクリップボードをチェックします。また、ペーストする際にもクリップボードの情報を利用します。" : {
+    "KuzuKeyはクリップボードの履歴を保存するため、定期的にクリップボードをチェックします。また、ペーストする際にもクリップボードの情報を利用します。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey periodically checks the clipboard to save its history, and also uses its information when pasting."
+            "value" : "KuzuKey periodically checks the clipboard to save its history, and also uses its information when pasting."
           }
         },
         "ja" : {
@@ -1228,12 +1228,12 @@
         }
       }
     },
-    "azooKeyは安全なキーボードアプリであり、ユーザの明示的な同意なく、個人情報を外部に送信したり、保存したりすることはありません。" : {
+    "KuzuKeyは安全なキーボードアプリであり、ユーザの明示的な同意なく、個人情報を外部に送信したり、保存したりすることはありません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey is a safe keyboard app and does not transmit or store personal information without the explicit consent of the user."
+            "value" : "KuzuKey is a safe keyboard app and does not transmit or store personal information without the explicit consent of the user."
           }
         },
         "ja" : {
@@ -1244,12 +1244,12 @@
         }
       }
     },
-    "azooKeyユーザ辞書" : {
+    "KuzuKeyユーザ辞書" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey User Dictionary"
+            "value" : "KuzuKey User Dictionary"
           }
         },
         "ja" : {
@@ -1260,12 +1260,12 @@
         }
       }
     },
-    "azooKeyをインストールした直後、特定のアプリでキーボードが開かないことがあります。" : {
+    "KuzuKeyをインストールした直後、特定のアプリでキーボードが開かないことがあります。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Immediately after installing azooKey, the keyboard may not open in certain applications."
+            "value" : "Immediately after installing KuzuKey, the keyboard may not open in certain applications."
           }
         },
         "ja" : {
@@ -1276,12 +1276,12 @@
         }
       }
     },
-    "azooKeyをオンにして" : {
+    "KuzuKeyをオンにして" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on azooKey"
+            "value" : "Turn on KuzuKey"
           }
         },
         "ja" : {
@@ -1292,12 +1292,12 @@
         }
       }
     },
-    "azooKeyをお楽しみください！" : {
+    "KuzuKeyをお楽しみください！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enjoy azooKey!"
+            "value" : "Enjoy KuzuKey!"
           }
         },
         "ja" : {
@@ -1308,13 +1308,13 @@
         }
       }
     },
-    "azooKeyを使う前に、iPhoneのキーボードのリストにazooKeyを追加する必要があります" : {
+    "KuzuKeyを使う前に、iPhoneのキーボードのリストにKuzuKeyを追加する必要があります" : {
       "comment" : "Localizable.strings\n  azooKey\n\n  Created by ensan on 2021/02/14.\n  Copyright © 2021 ensan. All rights reserved.",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Before using azooKey, add it to your iPhone’s list of keyboards."
+            "value" : "Before using KuzuKey, add it to your iPhone’s list of keyboards."
           }
         },
         "ja" : {
@@ -1325,12 +1325,12 @@
         }
       }
     },
-    "azooKeyを使ってくれてありがとう！" : {
+    "KuzuKeyを使ってくれてありがとう！" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thank you for using azooKey!"
+            "value" : "Thank you for using KuzuKey!"
           }
         },
         "ja" : {
@@ -1341,12 +1341,12 @@
         }
       }
     },
-    "azooKeyを拡張する" : {
+    "KuzuKeyを拡張する" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Extend azooKey"
+            "value" : "Extend KuzuKey"
           }
         },
         "ja" : {
@@ -1357,22 +1357,22 @@
         }
       }
     },
-    "azooKeyを開く" : {
+    "KuzuKeyを開く" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open azooKey"
+            "value" : "Open KuzuKey"
           }
         }
       }
     },
-    "azooKey本体アプリを開く" : {
+    "KuzuKey本体アプリを開く" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open azooKey.app"
+            "value" : "Open KuzuKey.app"
           }
         },
         "ja" : {
@@ -1467,12 +1467,12 @@
         }
       }
     },
-    "iOS 18を最新の状態にアップデートすることで、引き続き最新バージョンのazooKeyをご利用いただけます。" : {
+    "iOS 18を最新の状態にアップデートすることで、引き続き最新バージョンのKuzuKeyをご利用いただけます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Update iOS 18 to the latest version to continue using the latest version of azooKey."
+            "value" : "Update iOS 18 to the latest version to continue using the latest version of KuzuKey."
           }
         }
       }
@@ -1779,6 +1779,22 @@
         }
       }
     },
+    "View KuzuKey on GitHub" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "View KuzuKey on GitHub"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "View azooKey on GitHub" : {
       "localizations" : {
         "en" : {
@@ -1997,7 +2013,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tab bar will appear when you press azooKey's icon on the keyboard."
+            "value" : "Tab bar will appear when you press KuzuKey's icon on the keyboard."
           }
         },
         "ja" : {
@@ -2529,7 +2545,7 @@
         }
       }
     },
-    "カスタムタブをファイルとして外部で作成し、azooKeyに読み込むことができます。より高機能なタブの作成が可能です。詳しくは以下をご覧ください。" : {
+    "カスタムタブをファイルとして外部で作成し、KuzuKeyに読み込むことができます。より高機能なタブの作成が可能です。詳しくは以下をご覧ください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -2852,12 +2868,12 @@
         }
       }
     },
-    "キーボードの地球儀ボタンを長押しし、azooKeyを選択してください" : {
+    "キーボードの地球儀ボタンを長押しし、KuzuKeyを選択してください" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap and hold the globe button on the keyboard, and select azooKey"
+            "value" : "Tap and hold the globe button on the keyboard, and select KuzuKey"
           }
         },
         "ja" : {
@@ -3374,7 +3390,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "About azooKey"
+            "value" : "About KuzuKey"
           }
         },
         "ja" : {
@@ -3565,12 +3581,12 @@
         }
       }
     },
-    "このとき、実際のキーボードでは「(」を入力し、「)」を入力し、ついで「確定」を押します。azooKeyは自動でカーソルを移動するので、これで実現したい操作が完了します。" : {
+    "このとき、実際のキーボードでは「(」を入力し、「)」を入力し、ついで「確定」を押します。KuzuKeyは自動でカーソルを移動するので、これで実現したい操作が完了します。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In this case, you would input '(' and then ')', followed by pressing 'Enter' on the actual keyboard. Since azooKey automatically moves the cursor, this sequence accomplishes the desired action."
+            "value" : "In this case, you would input '(' and then ')', followed by pressing 'Enter' on the actual keyboard. Since KuzuKey automatically moves the cursor, this sequence accomplishes the desired action."
           }
         }
       }
@@ -3732,7 +3748,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You cannot use azooKey until you complete this setup."
+            "value" : "You cannot use KuzuKey until you complete this setup."
           }
         },
         "ja" : {
@@ -3776,12 +3792,12 @@
         }
       }
     },
-    "これはazooKeyの問題ではなく、OS側のデータの更新が遅れている可能性があります。" : {
+    "これはKuzuKeyの問題ではなく、OS側のデータの更新が遅れている可能性があります。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This may not be an azooKey issue, but a delay in updating the data on the OS side."
+            "value" : "This may not be an KuzuKey issue, but a delay in updating the data on the OS side."
           }
         },
         "ja" : {
@@ -4076,12 +4092,12 @@
         }
       }
     },
-    "ぜひiOSをアップデートしてazooKeyをご利用ください。" : {
+    "ぜひiOSをアップデートしてKuzuKeyをご利用ください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Please update iOS to continue using azooKey."
+            "value" : "Please update iOS to continue using KuzuKey."
           }
         }
       }
@@ -4723,7 +4739,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Note that if you have not enabled 'clipboard history,' azooKey will not periodically access the clipboard. Also, the text obtained from the clipboard is only used within the app."
+            "value" : "Note that if you have not enabled 'clipboard history,' KuzuKey will not periodically access the clipboard. Also, the text obtained from the clipboard is only used within the app."
           }
         },
         "ja" : {
@@ -4734,12 +4750,12 @@
         }
       }
     },
-    "なお、azooKeyはオープンソースであり、誰もが実装を確認することができます。" : {
+    "なお、KuzuKeyはオープンソースであり、誰もが実装を確認することができます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Additionally, azooKey is an open-source keyboard app, allowing anyone to review the implementation."
+            "value" : "Additionally, KuzuKey is an open-source keyboard app, allowing anyone to review the implementation."
           }
         },
         "ja" : {
@@ -4834,12 +4850,12 @@
         }
       }
     },
-    "バージョン3.2以降のazooKeyではiOS 17のサポートを終了する予定です。" : {
+    "バージョン3.2以降のKuzuKeyではiOS 17のサポートを終了する予定です。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey 3.2 and later will no longer support iOS 17."
+            "value" : "KuzuKey 3.2 and later will no longer support iOS 17."
           }
         }
       }
@@ -7755,7 +7771,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "You can use caps lock in azooKey."
+            "value" : "You can use caps lock in KuzuKey."
           }
         },
         "ja" : {
@@ -9109,6 +9125,22 @@
         }
       }
     },
+    "本アプリケーションはazooKeyをもとに開発しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application is based on azooKey."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : ""
+          }
+        }
+      }
+    },
     "本アプリケーションはSwift Algorithmsを使用しています。" : {
       "localizations" : {
         "en" : {
@@ -9759,7 +9791,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "azooKey does not currently support Japanese multi-tap input."
+            "value" : "KuzuKey does not currently support Japanese multi-tap input."
           }
         },
         "ja" : {

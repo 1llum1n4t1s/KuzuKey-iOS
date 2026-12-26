@@ -320,7 +320,7 @@ struct ManageCustardView: View {
                     }
                 }
                 Section {
-                    Text("カスタムタブをファイルとして外部で作成し、azooKeyに読み込むことができます。より高機能なタブの作成が可能です。詳しくは以下をご覧ください。")
+                    Text("カスタムタブをファイルとして外部で作成し、KuzuKeyに読み込むことができます。より高機能なタブの作成が可能です。詳しくは以下をご覧ください。")
                     FallbackLink("カスタムタブファイルの作り方", destination: "https://github.com/azooKey/CustardKit")
                 }
             }

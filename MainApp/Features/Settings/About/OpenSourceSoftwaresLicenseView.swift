@@ -162,6 +162,14 @@ struct OpenSourceSoftwaresLicenseView: View {
                 }
 
                 Section {
+                    Text(verbatim: "azooKey").font(.title).padding()
+                    Text("本アプリケーションはazooKeyをもとに開発しています。")
+                    Text(verbatim: "Copyright (c) 2020-2023 Keita Miwa (ensan).")
+                    FallbackLink("License", destination: "https://github.com/azooKey/azooKey/blob/main/LICENSE")
+                    FallbackLink(verbatim: "azooKey", destination: "https://github.com/azooKey/azooKey")
+                }
+
+                Section {
                     Text(verbatim: "CustardKit").font(.title).padding()
                     Text("本アプリケーションで利用可能なカスタムタブのデータ構造の記述をCustardKitとしてオープンソースで公開し、アプリ内でも使用しています。")
                     FallbackLink("License", destination: "https://github.com/azooKey/CustardKit/blob/main/LICENSE")
@@ -195,7 +203,7 @@ struct OpenSourceSoftwaresLicenseView: View {
                 HStack {
                     FunnyAzooKeyIcon()
                     Spacer()
-                    Text("azooKeyを使ってくれてありがとう！")
+                    Text("KuzuKeyを使ってくれてありがとう！")
                 }
             }
         }

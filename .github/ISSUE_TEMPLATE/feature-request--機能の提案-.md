@@ -1,6 +1,6 @@
 ---
 name: Feature request (機能の提案)
-about: Suggest an idea for azooKey (azooKeyへの機能の提案)
+about: Suggest an idea for KuzuKey (KuzuKeyへの機能の提案)
 title: "feat: <Description of feature>"
 labels: enhancement
 assignees: ''

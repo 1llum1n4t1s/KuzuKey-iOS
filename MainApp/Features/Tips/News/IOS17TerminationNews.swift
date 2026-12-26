@@ -6,13 +6,13 @@ struct IOS17TerminationNews: View {
     var body: some View {
         TipsContentView("iOS 17のサポートを終了します") {
             TipsContentParagraph {
-                Text("バージョン3.2以降のazooKeyではiOS 17のサポートを終了する予定です。")
+                Text("バージョン3.2以降のKuzuKeyではiOS 17のサポートを終了する予定です。")
             }
             TipsContentParagraph {
-                Text("iOS 18を最新の状態にアップデートすることで、引き続き最新バージョンのazooKeyをご利用いただけます。")
+                Text("iOS 18を最新の状態にアップデートすることで、引き続き最新バージョンのKuzuKeyをご利用いただけます。")
             }
             TipsContentParagraph {
-                Text("ぜひiOSをアップデートしてazooKeyをご利用ください。")
+                Text("ぜひiOSをアップデートしてKuzuKeyをご利用ください。")
             }
         }
         .onAppear {

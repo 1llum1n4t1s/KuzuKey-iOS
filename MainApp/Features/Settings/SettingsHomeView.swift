@@ -159,7 +159,7 @@ struct SettingsHomeView: View {
                 Section("ユーザ辞書") {
                     BoolSettingView(.useOSUserDict)
                         .searchKeys("ユーザ辞書", "追加辞書")
-                    NavigationLink("azooKeyユーザ辞書") {
+                    NavigationLink("KuzuKeyユーザ辞書") {
                         AzooKeyUserDictionaryView()
                     }
                     .searchKeys("ユーザ辞書", "追加辞書")
@@ -204,8 +204,8 @@ struct SettingsHomeView: View {
                 .searchKeys("カスタムタブ", "タブ", "カスタマイズ")
 
                 Section("オープンソースソフトウェア") {
-                    Text("azooKeyはオープンソースソフトウェアであり、GitHubでソースコードを公開しています。")
-                    FallbackLink("View azooKey on GitHub", destination: URL(string: "https://github.com/azooKey/azooKey")!)
+                    Text("KuzuKeyはオープンソースソフトウェアであり、GitHubでソースコードを公開しています。")
+                    FallbackLink("View KuzuKey on GitHub", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
                     NavigationLink("Acknowledgements") {
                         OpenSourceSoftwaresLicenseView()
                     }
@@ -228,7 +228,7 @@ struct SettingsHomeView: View {
                     }
                     .searchKeys("更新履歴", "アップデート情報", "変更", "バージョン")
                     LabeledContent("URL Scheme") {
-                        Text(verbatim: "azooKey://")
+                        Text(verbatim: "kuzukey://")
                             .monospaced()
                     }
                     .searchKeys("URLスキーム")

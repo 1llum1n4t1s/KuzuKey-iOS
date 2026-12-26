@@ -285,8 +285,8 @@ struct CustardInformationView: View {
                 ActivityView(
                     activityItems: [
                         TextActivityItem(
-                            "azooKeyでカスタムタブを作りました！",
-                            hashtags: ["#azooKey"],
+                            "KuzuKeyでカスタムタブを作りました！",
+                            hashtags: ["#KuzuKey"],
                             links: [item.url.absoluteString]
                         ),
                         ImageActivityItem(item.image),
