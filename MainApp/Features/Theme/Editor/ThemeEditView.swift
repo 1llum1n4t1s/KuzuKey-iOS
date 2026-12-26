@@ -78,8 +78,8 @@ private struct ThemeFontDoubleTranslator: Intertranslator {
 }
 
 struct ThemeEditView: CancelableEditor {
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
-    @EnvironmentObject private var reviewPrompt: RequestReviewManager
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
+    @Environment(RequestReviewManager.self) private var reviewPrompt
 
     let base: AzooKeyTheme
     @State private var theme: AzooKeyTheme = .base
@@ -94,6 +94,8 @@ struct ThemeEditView: CancelableEditor {
     @State private var pickedImage: UIImage?
     @State private var viewType = ViewType.editor
     @State private var containerWidth: CGFloat = 320
+    @State private var isSaveErrorPresented = false
+    @State private var saveErrorTitle: LocalizedStringKey = "着せ替えを保存できませんでした"
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     private let colorConverter = ThemeColorTranslator()
@@ -141,7 +143,7 @@ struct ThemeEditView: CancelableEditor {
             VStack {
                 Form {
                     Section(header: Text("背景")) {
-                        if trimmedImage != nil {
+                        if theme.picture != ThemePicture.none {
                             PhotosPicker("\(systemImage: "photo")画像を選び直す", selection: $photosPickerItem)
                             Button("画像を削除") {
                                 photosPickerItem = nil
@@ -180,8 +182,9 @@ struct ThemeEditView: CancelableEditor {
 
                     Section {
                         Button("リセットする") {
+                            // 同じ写真を選び直せるように、選択も戻す
+                            self.photosPickerItem = nil
                             self.pickedImage = nil
-                            self.theme.picture = .none
                             self.trimmedImage = nil
                             self.theme = self.base
                         }
@@ -208,8 +211,6 @@ struct ThemeEditView: CancelableEditor {
                     self.theme.picture = .uiImage(value)
                     self.theme.backgroundColor = .color(.white.opacity(0))
                     self.theme.resultBackgroundColor = .color(.white.opacity(0))
-                } else {
-                    self.theme.picture = .none
                 }
             }
             .onChange(of: theme.normalKeyFillColor) { (_, value) in
@@ -238,7 +239,8 @@ struct ThemeEditView: CancelableEditor {
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
                 if width > 0 { containerWidth = width }
             }
-            .navigationBarTitle(Text(self.title), displayMode: .inline)
+            .navigationTitle(Text(self.title))
+            .navigationBarTitleDisplayMode(.inline)
             .navigationBarBackButtonHidden(true)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -248,12 +250,18 @@ struct ThemeEditView: CancelableEditor {
                     EditConfirmButton {
                         do {
                             try self.save()
+                            self.viewType = .themeShareView
                         } catch {
                             debug(error)
+                            self.isSaveErrorPresented = true
                         }
-                        self.viewType = .themeShareView
                     }
                 }
+            }
+            .alert(saveErrorTitle, isPresented: $isSaveErrorPresented) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("端末の空き容量を確認して、もう一度お試しください。")
             }
             .navigationDestination(isPresented: $isTrimmingViewPresented) {
                 let context = MainAppDesign.keyboardLayoutContext(
@@ -280,7 +288,8 @@ struct ThemeEditView: CancelableEditor {
                 self.dismiss()
                 reviewPrompt.shouldTryRequestReview = true
             }
-            .navigationBarTitle(Text("完了"), displayMode: .inline)
+            .navigationTitle(Text("完了"))
+            .navigationBarTitleDisplayMode(.inline)
 
         }
     }
@@ -291,9 +300,11 @@ struct ThemeEditView: CancelableEditor {
 
     private func save() throws {
         // テーマを保存する
+        saveErrorTitle = "着せ替えを保存できませんでした"
         let id = try manager.saveTheme(theme: self.theme)
         self.theme.id = id
-        manager.select(at: id)
+        saveErrorTitle = "着せ替えは保存しましたが、使用中にできませんでした"
+        try manager.select(at: id)
     }
 }
 

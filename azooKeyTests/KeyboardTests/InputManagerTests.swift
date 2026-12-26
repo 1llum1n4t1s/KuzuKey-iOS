@@ -108,27 +108,141 @@ final class InputManagerTests: XCTestCase {
         }
     }
 
+    func testSelectingTextEndsTheCompositionOnBothSides() {
+        withLiveConversion {
+            let (manager, proxy) = makeComposition(prefix: "今日は")
+            proxy.select(location: 0, length: 2)
+
+            manager.userSelectedText(text: "今日", lengthLimit: 0)
+
+            XCTAssertTrue(manager.composingText.isEmpty)
+            XCTAssertTrue(manager.displayedTextManager.composingText.isEmpty)
+            XCTAssertNil(manager.displayedTextManager.displayedLiveConversionText)
+            XCTAssertEqual(proxy.selectedText, "今日")
+        }
+    }
+
+    func testCursorMoveDuringLiveConversionEndsComposition() {
+        withLiveConversion {
+            let (manager, proxy) = makeComposition(prefix: "今日は")
+            proxy.adjustTextPosition(byCharacterOffset: -"桜の花".utf16.count)
+            let edits = proxy.textEditCount
+
+            _ = manager.userMovedCursor(count: -"桜の花".count)
+
+            XCTAssertTrue(manager.composingText.isEmpty)
+            XCTAssertTrue(manager.displayedTextManager.composingText.isEmpty)
+            XCTAssertEqual(proxy.textEditCount, edits)
+        }
+    }
+
+    func testSmoothDeleteRemovesOnlyTheSelection() {
+        let manager = InputManager()
+        let proxy = TextDocumentProxy()
+        proxy.insertText("前の文a b後")
+        proxy.select(location: 3, length: 3)
+        manager.setTextDocumentProxy(.mainProxy(proxy))
+
+        XCTAssertEqual(manager.smoothDelete(), "a b")
+        XCTAssertEqual(proxy.documentContextBeforeInput, "前の文")
+        XCTAssertEqual(proxy.documentContextAfterInput, "後")
+    }
+
+    func testSmoothDeleteStopsWhenTheHostRefusesDeletion() {
+        let manager = InputManager()
+        let proxy = TextDocumentProxy()
+        proxy.insertText("abc")
+        proxy.refusesDeletion = true
+        manager.setTextDocumentProxy(.mainProxy(proxy))
+
+        XCTAssertEqual(manager.smoothDelete(), "")
+        XCTAssertEqual(proxy.documentContextBeforeInput, "abc")
+    }
+
+    func testDeletingPastedTextRequiresItBeforeTheCursor() {
+        let manager = InputManager()
+        let proxy = TextDocumentProxy()
+        proxy.insertText("今日は晴れ")
+        manager.setTextDocumentProxy(.mainProxy(proxy))
+
+        manager.deletePastedText("雨")
+        XCTAssertEqual(proxy.documentContextBeforeInput, "今日は晴れ")
+
+        manager.deletePastedText("晴れ")
+        XCTAssertEqual(proxy.documentContextBeforeInput, "今日は")
+    }
+
+    func testReplacementDoesNotDeleteAnUnrelatedSelection() {
+        let manager = InputManager()
+        let proxy = TextDocumentProxy()
+        proxy.insertText("👍a b")
+        proxy.select(location: 2, length: 3)
+        manager.setTextDocumentProxy(.mainProxy(proxy))
+        manager.setKeyboardLanguage(.none)
+
+        manager.replaceLastCharacters(table: ["👍": "👍🏻"], inputStyle: .direct)
+        XCTAssertEqual(proxy.selectedText, "a b")
+
+        proxy.select(location: 0, length: 2)
+        manager.replaceLastCharacters(table: ["👍": "👍🏻"], inputStyle: .direct)
+        XCTAssertEqual(proxy.documentContextBeforeInput, "👍🏻")
+        XCTAssertEqual(proxy.documentContextAfterInput, "a b")
+    }
+
+    func testSelectionWithoutReconversionIsDeletedAsAWhole() {
+        for count in [3, -1] {
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            proxy.insertText("前の文字後")
+            proxy.select(location: 3, length: 1)
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+
+            manager.deletePastedText("前の文")
+            XCTAssertEqual(proxy.selectedText, "字")
+
+            manager.deleteBackward(convertTargetCount: count)
+            XCTAssertEqual(proxy.documentContextBeforeInput, "前の文")
+            XCTAssertEqual(proxy.documentContextAfterInput, "後")
+        }
+    }
+
     private final class TextDocumentProxy: NSObject, UITextDocumentProxy {
         private var text = ""
         private var cursor = 0
         private(set) var textEditCount = 0
         var documentIdentifier = UUID()
         var documentInputMode: UITextInputMode? { nil }
-        var selectedText: String? { nil }
+        /// カーソル位置から右へ選択しているUTF-16の長さ
+        var selectionLength = 0
+        /// ホストが削除を受け付けない場合を再現する
+        var refusesDeletion = false
+        var selectedText: String? {
+            selectionLength == 0 ? nil : (text as NSString).substring(with: NSRange(location: cursor, length: selectionLength))
+        }
         var hasText: Bool { !text.isEmpty }
         var documentContextBeforeInput: String? { (text as NSString).substring(to: cursor) }
-        var documentContextAfterInput: String? { (text as NSString).substring(from: cursor) }
+        var documentContextAfterInput: String? { (text as NSString).substring(from: cursor + selectionLength) }
+
+        func select(location: Int, length: Int) {
+            cursor = location
+            selectionLength = length
+        }
 
         func insertText(_ insertedText: String) {
             text = documentContextBeforeInput! + insertedText + documentContextAfterInput!
             cursor += insertedText.utf16.count
+            selectionLength = 0
             textEditCount += 1
         }
 
         func deleteBackward() {
-            let before = String(documentContextBeforeInput!.dropLast())
+            if refusesDeletion {
+                return
+            }
+            let before = selectionLength == 0 ? String(documentContextBeforeInput!.dropLast()) : documentContextBeforeInput!
             text = before + documentContextAfterInput!
             cursor = before.utf16.count
+            selectionLength = 0
             textEditCount += 1
         }
 

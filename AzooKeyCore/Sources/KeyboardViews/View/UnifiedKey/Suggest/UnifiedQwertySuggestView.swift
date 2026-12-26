@@ -3,7 +3,7 @@ import SwiftUI
 import SwiftUIUtils
 
 struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.colorScheme) private var colorScheme
 

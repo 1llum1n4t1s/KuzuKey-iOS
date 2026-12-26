@@ -18,7 +18,7 @@ var body: some View {
     KeyboardView<AppSpecificExtension>()
         .themeEnvironment(theme)
         .environment(\.userActionManager, KeyboarActionManager())
-        .environmentObject(variableStates)
+        .environment(variableStates)
 }
 ```
 
@@ -28,7 +28,7 @@ var body: some View {
 
 ### `VariableStates`
 
-`VariableStates`は`KeyboardView`全体で共有される状態をまとめたObservable Objectです。
+`VariableStates`は`KeyboardView`全体で共有される状態をまとめた`@Observable`のクラスです。
 
 ```swift
 private static let variableStates = VariableStates(

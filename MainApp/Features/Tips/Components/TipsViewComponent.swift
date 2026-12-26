@@ -22,7 +22,8 @@ struct TipsContentView<Content: View>: View {
         VStack {
             Form {
                 self.content()
-            }.navigationBarTitle(Text(self.title), displayMode: .inline)
+            }.navigationTitle(Text(self.title))
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }
@@ -59,7 +60,7 @@ struct TipsImage: View {
             Image(self.resource)
                 .resizable()
                 .scaledToFit()
-                .cornerRadius(2)
+                .clipShape(.rect(cornerRadius: 2))
                 .frame(maxWidth: MainAppDesign.imageMaximumWidth)
         }
     }

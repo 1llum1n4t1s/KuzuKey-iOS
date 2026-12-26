@@ -118,7 +118,10 @@ extension HotfixDictionaryV1 {
 
     static func update(latestTag: String) async throws {
         let release = "https://github.com/azooKey/azooKey_hotfix_dictionary_storage/releases/download/\(latestTag)/data_v1.json"
-        let hotfixDictionary = try await HotfixDictionaryV1.load(from: URL(string: release)!)
+        guard let url = URL(string: release) else {
+            return
+        }
+        let hotfixDictionary = try await HotfixDictionaryV1.load(from: url)
         if hotfixDictionary.metadata.status == .active {
             // UserDefaults.standardに保存
             UserDefaults.standard.setValue(try JSONEncoder().encode(hotfixDictionary), forKey: "azooKey_hotfix_dictionary_storage")

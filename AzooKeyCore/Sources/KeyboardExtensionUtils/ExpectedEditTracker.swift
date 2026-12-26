@@ -26,7 +26,8 @@ public struct ExpectedEditTracker: Sendable {
     private let maxStoredEdits: Int
     private var expectedEdits: [ExpectedEdit] = []
 
-    public init(maxStoredEdits: Int = 32) {
+    // 削除は1文字ごとに記録し、通知はまとめて届くことがあるので、長い一括削除が収まる数にする
+    public init(maxStoredEdits: Int = 512) {
         self.maxStoredEdits = maxStoredEdits
     }
 

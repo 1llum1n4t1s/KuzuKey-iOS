@@ -107,15 +107,19 @@ struct ThemeHomeView: View {
     }
 
     @Namespace private var namespace
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var manager = ThemeIndexManager.load()
 
     @State private var editViewIndex: Int?
     @State private var path: [Path] = []
+    @State private var isSaveErrorPresented = false
+    @State private var listWidth: CGFloat = 400
+    @Environment(\.displayScale) private var displayScale
 
     private func theme(at index: Int) -> AzooKeyTheme? {
         do {
-            return try manager.theme(at: index)
+            // 見本は行の幅の2/3で表示するので、背景画像はその大きさで読む
+            return try manager.theme(at: index, maxPictureSize: Int((listWidth * displayScale * 2 / 3).rounded(.up)))
         } catch {
             debug(error)
             return nil
@@ -141,6 +145,31 @@ struct ThemeHomeView: View {
         case .qwerty:
             return .qwerty_hira
         }
+    }
+
+    private func updateManager(_ update: (inout ThemeIndexManager) throws -> Void) {
+        do {
+            try update(&manager)
+        } catch {
+            debug(error)
+            isSaveErrorPresented = true
+        }
+    }
+
+    /// 読み上げで着せ替えを区別する名前。名前の無いものは番号で呼ぶ
+    private func themeName(at index: Int) -> Text {
+        if let title = manager.themeTitle(at: index) {
+            Text(title)
+        } else {
+            Text("着せ替え\(index)")
+        }
+    }
+
+    private func selectionMark(systemName: String, label: Text) -> some View {
+        circle(width: 80, systemName: systemName, color: .blue)
+            .accessibilityElement()
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isSelected)
     }
 
     @MainActor @ViewBuilder
@@ -169,7 +198,7 @@ struct ThemeHomeView: View {
                         }
                         .onTapGesture {
                             if manager.selectedIndex != index && manager.selectedIndexInDarkMode != index {
-                                self.manager.select(at: index)
+                                updateManager { try $0.select(at: index) }
                             }
                         }
                         .overlay(alignment: .bottom) {
@@ -181,13 +210,13 @@ struct ThemeHomeView: View {
                         }
                         if manager.selectedIndex == manager.selectedIndexInDarkMode,
                            manager.selectedIndex == index {
-                            circle(width: 80, systemName: "checkmark", color: .blue)
+                            selectionMark(systemName: "checkmark", label: themeName(at: index))
                                 .matchedGeometryEffect(id: "selected_theme_checkmark", in: namespace)
                         } else if manager.selectedIndex == index {
-                            circle(width: 80, systemName: "sun.max.fill", color: .blue)
+                            selectionMark(systemName: "sun.max.fill", label: Text("\(themeName(at: index))をライトモードで使用中"))
                                 .matchedGeometryEffect(id: "selected_theme_light", in: namespace)
                         } else if manager.selectedIndexInDarkMode == index {
-                            circle(width: 80, systemName: "moon.fill", color: .blue)
+                            selectionMark(systemName: "moon.fill", label: Text("\(themeName(at: index))をダークモードで使用中"))
                                 .matchedGeometryEffect(id: "selected_theme_dark", in: namespace)
                         }
                     }
@@ -195,19 +224,22 @@ struct ThemeHomeView: View {
                         if manager.selectedIndex == manager.selectedIndexInDarkMode {
                             if manager.selectedIndex != index {
                                 Button("選択", systemImage: "checkmark") {
-                                    manager.select(at: index)
+                                    updateManager { try $0.select(at: index) }
                                 }
+                                .accessibilityLabel(Text("\(themeName(at: index))を選択"))
                             }
                         } else {
                             if manager.selectedIndex != index {
                                 Button("ライトモード", systemImage: "sun.max.fill") {
-                                    manager.selectForLightMode(at: index)
+                                    updateManager { try $0.selectForLightMode(at: index) }
                                 }
+                                .accessibilityLabel(Text("\(themeName(at: index))をライトモードで使用"))
                             }
                             if manager.selectedIndexInDarkMode != index {
                                 Button("ダークモード", systemImage: "moon.fill") {
-                                    manager.selectForDarkMode(at: index)
+                                    updateManager { try $0.selectForDarkMode(at: index) }
                                 }
+                                .accessibilityLabel(Text("\(themeName(at: index))をダークモードで使用"))
                             }
                         }
                         if index > 0 {
@@ -215,6 +247,7 @@ struct ThemeHomeView: View {
                                 self.editViewIndex = index
                                 self.path.append(.edit(index: index))
                             }
+                            .accessibilityLabel(Text("\(themeName(at: index))を編集"))
                         }
                     }
                     .labelStyle(.iconOnly)
@@ -223,10 +256,10 @@ struct ThemeHomeView: View {
                 .contextMenu {
                     if self.manager.selectedIndex == self.manager.selectedIndexInDarkMode {
                         Button("ライトモードで使用", systemImage: "sun.max.fill") {
-                            manager.selectForLightMode(at: index)
+                            updateManager { try $0.selectForLightMode(at: index) }
                         }
                         Button("ダークモードで使用", systemImage: "moon.fill") {
-                            manager.selectForDarkMode(at: index)
+                            updateManager { try $0.selectForDarkMode(at: index) }
                         }
                     }
                     Button("編集する", systemImage: "slider.horizontal.3") {
@@ -235,7 +268,7 @@ struct ThemeHomeView: View {
                     }
                     .disabled(index <= 0)
                     Button("削除する", systemImage: "trash", role: .destructive) {
-                        manager.remove(index: index)
+                        updateManager { try $0.remove(index: index) }
                     }
                     .disabled(index <= 0)
                 }
@@ -259,7 +292,19 @@ struct ThemeHomeView: View {
                     listSection
                 }
             }
-            .navigationBarTitle(Text("着せ替え"), displayMode: .large)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if width > 0 { listWidth = width }
+            }
+            .navigationTitle(Text("着せ替え"))
+            .navigationBarTitleDisplayMode(.large)
+            .onReloadSettings {
+                manager = ThemeIndexManager.load()
+            }
+            .alert("着せ替えの変更を保存できませんでした", isPresented: $isSaveErrorPresented) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("端末の空き容量を確認して、もう一度お試しください。")
+            }
             .navigationDestination(for: Path.self) { destination in
                 switch destination {
                 case let .edit(index: index):

@@ -2,9 +2,10 @@ import AzooKeyUtils
 import SwiftUI
 
 @MainActor
-final class OnboardingState: ObservableObject {
-    @Published private(set) var isKeyboardActivated: Bool
-    @Published var isPresented: Bool
+@Observable
+final class OnboardingState {
+    private(set) var isKeyboardActivated: Bool
+    var isPresented: Bool
 
     var resumeProgress: EnableAzooKeyViewProgress? {
         if isKeyboardActivated, !tutorialFinishedSuccessfully {

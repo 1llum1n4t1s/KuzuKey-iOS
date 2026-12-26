@@ -8,7 +8,7 @@
 
 - `MainApp` スキームがArchiveできるXcodeを使用する
 - Apple Distribution証明書と自動署名を利用できる状態にする
-- Xcodeの Settings > Accounts で、Team `9S3UXHYP65` を利用できるAppleアカウントにログインする
+- Xcodeの Settings > Accounts で、Team `SL228Y8UUR` を利用できるAppleアカウントにログインする
 - App Store Connect上で使用していないビルド番号を決める
 
 ## 実行
@@ -99,7 +99,7 @@ scripts/app-store-release.sh --build-number 42
 | `APP_STORE_PROJECT` | `azooKey.xcodeproj` | Xcodeプロジェクト |
 | `APP_STORE_SCHEME` | `MainApp` | 共有スキーム |
 | `APP_STORE_CONFIGURATION` | `Release` | ビルド構成 |
-| `APP_STORE_TEAM_ID` | `9S3UXHYP65` | Developer Team ID |
+| `APP_STORE_TEAM_ID` | `SL228Y8UUR` | Developer Team ID |
 | `APP_STORE_OUTPUT_DIR` | `build/app-store` | 成果物の保存先 |
 | `ASC_KEY_PATH` | なし | API秘密鍵のパス |
 | `ASC_KEY_ID` | なし | API Key ID |

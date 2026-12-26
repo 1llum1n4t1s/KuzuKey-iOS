@@ -10,8 +10,9 @@ import Foundation
 import SwiftUI
 
 @MainActor
-final class RequestReviewManager: ObservableObject {
-    @Published var shouldTryRequestReview = false
+@Observable
+final class RequestReviewManager {
+    var shouldTryRequestReview = false
 
     func shouldRequestReview() -> Bool {
         self.shouldTryRequestReview = false

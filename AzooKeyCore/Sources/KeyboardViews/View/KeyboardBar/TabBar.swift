@@ -14,7 +14,7 @@ import SwiftUI
 struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(\.userActionManager) private var action
     @Environment(Extension.Theme.self) private var theme
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @State private var hidesSymbols = false
 
     private var barHeight: CGFloat {
@@ -55,8 +55,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @ViewBuilder
     private func label(_ label: TabBarItemLabel) -> some View {
         switch label {
-        case .appIcon:
-            AzooKeyIcon(fixedSize: barHeight * 0.6)
         case let .image(name):
             Image(systemName: name)
                 .font(.system(size: barHeight * 0.45))
@@ -71,7 +69,12 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     private func button(_ item: TabBarItem) -> some View {
         Button {
             item.actions.first?.feedback(variableStates: variableStates, extension: Extension.self)
-            self.action.registerActions(item.actions, variableStates: variableStates)
+            // 貼り付けの取り消しは、直前の文字列を確かめてから消す
+            if let pastedText = variableStates.undoAction?.pastedText, let undoAction, item.actions == [undoAction] {
+                self.action.undoPaste(pastedText, variableStates: variableStates)
+            } else {
+                self.action.registerActions(item.actions, variableStates: variableStates)
+            }
         } label: {
             self.label(item.label)
         }

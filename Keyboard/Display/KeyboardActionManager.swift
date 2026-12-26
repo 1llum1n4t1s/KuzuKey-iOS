@@ -10,6 +10,7 @@ import AzooKeyUtils
 import Foundation
 import KanaKanjiConverterModule
 import enum KeyboardExtensionUtils.AnyTextDocumentProxy
+import struct KeyboardExtensionUtils.HostNotificationFilter
 import struct KeyboardExtensionUtils.ObservedTextState
 import struct KeyboardExtensionUtils.TextChangeContext
 import KeyboardViews
@@ -26,6 +27,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     // 即時変数
     private var tasks: [(type: LongpressActionType, task: Task<Void, any Error>)] = []
     private var textChangeContext = TextChangeContext()
+    private var hostNotificationFilter = HostNotificationFilter()
     private var pendingReportDismissTask: Task<Void, Never>?
 
     // キーボードを閉じる際に呼び出す
@@ -37,6 +39,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
         self.tasks = []
         self.textChangeContext.reset()
+        self.hostNotificationFilter.reset()
     }
 
     @MainActor func importDynamicUserDictionary(_ userDictionary: [DicdataElement]) {
@@ -57,8 +60,62 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
     }
 
+    override func notifySettingsChanged() {
+        self.reloadInputSettings()
+        delegate?.reloadSettings()
+    }
+
+    /// 入力に使う設定を読み直す
+    @MainActor func reloadInputSettings() {
+        // 入力の途中なら、確定したときに新しい設定へ切り替わる
+        if self.inputManager.composingText.isEmpty {
+            self.inputManager.stopComposition()
+        }
+    }
+
+    override func finishComposition() {
+        self.inputManager.stopComposition()
+    }
+
+    override func undoPaste(_ text: String, variableStates: VariableStates) {
+        self.textEditingActionDidBegin(variableStates: variableStates)
+        self.shiftStateOff(variableStates: variableStates)
+        self.inputManager.deletePastedText(text)
+        variableStates.undoAction = nil
+        self.reflectActionResult(variableStates: variableStates)
+    }
+
+    /// 外部の変更のあとは、前の場所に対する取り消しと予測を使えなくする
+    @MainActor private func discardStateAfterExternalChange(variableStates: VariableStates) {
+        variableStates.undoAction = nil
+        self.inputManager.resetPostCompositionPredictionCandidates()
+    }
+
     override func setTextDocumentProxy(_ proxy: AnyTextDocumentProxy) {
+        let wasEditingInKeyboardTextField = self.inputManager.displayedTextManager.isEditingInKeyboardTextField
+        // 未確定を残したまま編集先を変えると、変えた先の文字列に対して差分編集してしまう
+        if case let .preference(preference) = proxy,
+           (preference == .ikTextField) != wasEditingInKeyboardTextField,
+           !self.inputManager.composingText.isEmpty {
+            self.inputManager.stopComposition()
+        }
         self.inputManager.setTextDocumentProxy(proxy)
+        if case .preference(.ikTextField) = proxy, !self.inputManager.displayedTextManager.isEditingInKeyboardTextField {
+            // 入力欄へのフォーカスが、登録より先に始まった
+            self.hostNotificationFilter.expectNotification(cause: .focusingKeyboardTextField)
+        }
+        let isEditingInKeyboardTextField = self.inputManager.displayedTextManager.isEditingInKeyboardTextField
+        if wasEditingInKeyboardTextField != isEditingInKeyboardTextField {
+            if isEditingInKeyboardTextField {
+                self.hostNotificationFilter.expectNotification(cause: .focusingKeyboardTextField)
+            }
+            // 入力欄がなくなって編集先が変わった場合は、まだ未確定が残っている
+            if !self.inputManager.composingText.isEmpty {
+                self.inputManager.stopComposition()
+            }
+            self.inputManager.resetPostCompositionPredictionCandidates()
+            self.delegate?.editingTargetDidChange(isEditingInKeyboardTextField: isEditingInKeyboardTextField)
+        }
     }
 
     override func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>() -> ChangeKeyboardButtonView<Extension> {
@@ -183,6 +240,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             }
             self.shiftStateOff(variableStates: variableStates)
         case let .insertMainDisplay(text):
+            self.hostNotificationFilter.expectNotification(cause: .insertingIntoHost)
             self.inputManager.insertMainDisplayText(text)
             self.shiftStateOff(variableStates: variableStates)
         case let .delete(count):
@@ -280,6 +338,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             // タブ移動ではシフトを解除しない
             self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
             variableStates.setTab(type)
+            // 同じキーで続けて入力する場合も、移動先の言語で入力する
+            self.syncKeyboardLanguage(variableStates: variableStates)
 
         case let .setUpsideComponent(type):
             self.applyUpsideComponent(type, variableStates: variableStates)
@@ -335,29 +395,33 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
 
         if requireSetResult {
-            // MARK: VariableStateに操作の結果を反映する
-            // 左右の文字列
-            let (left, center, right) = self.inputManager.getSurroundingText()
-            variableStates.setSurroundingText(leftSide: left, center: center, rightSide: right)
-            // 文字列の変更を適用
-            variableStates.textChangedCount = self.inputManager.getTextChangedCount()
-            // 必要に応じて予測変換をリセット
-            self.inputManager.resetPostCompositionPredictionCandidatesIfNecessary(textChangedCount: variableStates.textChangedCount)
-
-            if let undoAction {
-                variableStates.undoAction = .init(action: undoAction, textChangedCount: variableStates.textChangedCount)
-            }
-            // MARK: 言語を更新する
-            self.inputManager.setKeyboardLanguage(variableStates.keyboardLanguage)
-            // MARK: Replacementの更新をする
-            if !variableStates.tabManager.existentialTab().replacementTarget.isEmpty {
-                self.inputManager.updateTextReplacementCandidates(left: left, center: center, right: right, target: variableStates.tabManager.existentialTab().replacementTarget)
-            }
-            // エンターキーの状態。Replacementの更新で候補の選択が外れることがあるので、最後に決める
-            variableStates.setEnterKeyState(
-                variableStates.resultModel.getSelectedCandidate() == nil ? self.inputManager.getEnterKeyState() : .complete
-            )
+            self.reflectActionResult(undoAction: undoAction, variableStates: variableStates)
         }
+    }
+
+    /// VariableStateに操作の結果を反映する
+    @MainActor private func reflectActionResult(undoAction: ActionType? = nil, variableStates: VariableStates) {
+        // 左右の文字列
+        let (left, center, right) = self.inputManager.getSurroundingText()
+        variableStates.setSurroundingText(leftSide: left, center: center, rightSide: right)
+        // 文字列の変更を適用
+        variableStates.textChangedCount = self.inputManager.getTextChangedCount()
+        // 必要に応じて予測変換をリセット
+        self.inputManager.resetPostCompositionPredictionCandidatesIfNecessary(textChangedCount: variableStates.textChangedCount)
+
+        if let undoAction {
+            variableStates.undoAction = .init(action: undoAction, textChangedCount: variableStates.textChangedCount)
+        }
+        // MARK: 言語を更新する
+        self.inputManager.setKeyboardLanguage(variableStates.keyboardLanguage)
+        // MARK: Replacementの更新をする
+        if !variableStates.tabManager.existentialTab().replacementTarget.isEmpty {
+            self.inputManager.updateTextReplacementCandidates(left: left, center: center, right: right, target: variableStates.tabManager.existentialTab().replacementTarget)
+        }
+        // エンターキーの状態。Replacementの更新で候補の選択が外れることがあるので、最後に決める
+        variableStates.setEnterKeyState(
+            variableStates.resultModel.getSelectedCandidate() == nil ? self.inputManager.getEnterKeyState() : .complete
+        )
     }
 
     @MainActor
@@ -389,6 +453,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
 
         self.delegate?.prepareScreenHeight(for: component)
+        // 入力欄が登録される前に通知が届くこともある
+        if case .search = component {
+            self.hostNotificationFilter.expectNotification(cause: .focusingKeyboardTextField)
+        }
 
         DispatchQueue.main.async { [weak variableStates, weak self] in
             guard let variableStates else {
@@ -412,7 +480,13 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     /// - Parameters:
     ///   - action: 行われた動作。
     override func registerAction(_ action: ActionType, variableStates: VariableStates) {
+        self.syncKeyboardLanguage(variableStates: variableStates)
         self.doAction(action, variableStates: variableStates)
+    }
+
+    /// キーボードを開き直したときなど、操作を通らずにタブが変わった場合も、今のタブの言語で入力する
+    @MainActor private func syncKeyboardLanguage(variableStates: VariableStates) {
+        self.inputManager.setKeyboardLanguage(variableStates.keyboardLanguage)
     }
 
     private enum ActionTriggerStyle {
@@ -460,6 +534,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///  サポートされている最適化
     /// - `setResult`を一度のみ実施する
     override func registerActions(_ actions: [ActionType], variableStates: VariableStates) {
+        self.syncKeyboardLanguage(variableStates: variableStates)
         var actions = actions[...]
         while let firstIndex = actions.firstIndex(where: { actionTriggerStyle($0) == .separator }) {
             self.runActionBlock(actionBlock: actions[..<firstIndex], variableStates: variableStates)
@@ -616,8 +691,67 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
      ---------------------
      */
 
-    /// 何かが変化した後に状態を比較し、どのような変化が起こったのか判断する関数。
+    /// 通知の元
+    private enum ChangeSource: Equatable {
+        /// キーボード内の入力欄
+        case keyboardTextField
+        /// ホストの本文
+        case host(isNewDocument: Bool)
+    }
+
+    /// ホスト側の変更の通知
+    /// - Returns: 本文の通知として扱ったかどうか。検索欄を開いたことなどが原因の通知なら`false`
+    @MainActor func notifyHostTextDidChange(left: String, center: String, right: String, isNewDocument: Bool, variableStates: VariableStates) -> Bool {
+        if variableStates.upsideComponent != nil,
+           self.hostNotificationFilter.shouldIgnore(before: self.textChangeContext.before, after: .init(left: left, center: center, right: right), isNewDocument: isNewDocument) {
+            self.textChangeContext.reset()
+            return false
+        }
+        self.handleTextDidChange(a_left: left, a_center: center, a_right: right, source: .host(isNewDocument: isNewDocument), variableStates: variableStates)
+        return true
+    }
+
     override func notifySomethingDidChange(a_left: String, a_center: String, a_right: String, variableStates: VariableStates) {
+        self.handleTextDidChange(a_left: a_left, a_center: a_center, a_right: a_right, source: .keyboardTextField, variableStates: variableStates)
+    }
+
+    override func notifyKeyboardTextFieldDidEdit(variableStates: VariableStates) {
+        self.stopCompositionIfEditedExternally(variableStates: variableStates)
+        variableStates.setEnterKeyState(self.inputManager.getEnterKeyState())
+    }
+
+    /// 検索欄が、自分の入力ではなく外部の操作（カット・貼り付けなど）で変わったとき、未確定と再変換を終える
+    @MainActor private func stopCompositionIfEditedExternally(variableStates: VariableStates) {
+        let displayedTextManager = self.inputManager.displayedTextManager
+        guard displayedTextManager.isEditingInKeyboardTextField,
+              !displayedTextManager.isApplyingEdit,
+              !displayedTextManager.hasMarkedTextInKeyboardTextField else {
+            return
+        }
+        if !self.inputManager.composingText.isEmpty {
+            self.inputManager.stopComposition()
+        }
+        variableStates.textChangedCount += 1
+        self.discardStateAfterExternalChange(variableStates: variableStates)
+    }
+
+    /// 何かが変化した後に状態を比較し、どのような変化が起こったのか判断する関数。
+    @MainActor private func handleTextDidChange(a_left: String, a_center: String, a_right: String, source: ChangeSource, variableStates: VariableStates) {
+        let isNewDocument = source == .host(isNewDocument: true)
+        // 検索欄の未確定を終えると、検索欄の通知が先に処理されて消えることがある
+        let contextBefore = self.textChangeContext.before
+        if isNewDocument {
+            // 前の入力欄への取り消し・予測・未確定は使えない
+            self.setTextDocumentProxy(.preference(.main))
+            self.discardStateAfterExternalChange(variableStates: variableStates)
+            let composingText = self.inputManager.composingText
+            let liveConversionText = self.inputManager.displayedTextManager.displayedLiveConversionText
+            let displayedLeft = liveConversionText ?? String(composingText.convertTargetBeforeCursor)
+            let displayedRight = liveConversionText == nil ? String(composingText.convertTarget.dropFirst(composingText.convertTargetBeforeCursor.count)) : ""
+            if !composingText.isEmpty, !a_left.hasSuffix(displayedLeft) || !a_right.hasPrefix(displayedRight) {
+                self.inputManager.stopComposition()
+            }
+        }
         defer {
             variableStates.setSurroundingText(leftSide: a_left, center: a_center, rightSide: a_right)
             // エンターキーの状態の更新
@@ -627,9 +761,13 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 self.inputManager.updateTextReplacementCandidates(left: a_left, center: a_center, right: a_right, target: variableStates.tabManager.existentialTab().replacementTarget)
             }
         }
+        self.syncKeyboardLanguage(variableStates: variableStates)
         // 前のデータが保存されていない場合は操作しない
-        guard let before = self.textChangeContext.before else {
+        guard let before = contextBefore else {
             debug("notifySomethingDidChange: Could not find a before-change context")
+            if source != .keyboardTextField {
+                self.setTextDocumentProxy(.preference(.main))
+            }
             return
         }
         let (tempLeft, b_center, b_right) = (before.left, before.center, before.right)
@@ -641,8 +779,21 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             afterCenter: a_center,
             afterRight: a_right
         )
+        // 検索欄のproxyは、MarkedTextがある間はずっと空を返すので、前後の文字列では未確定の変化を判断できない。
+        // 再変換の選択中はMarkedTextを使っていないので、通常どおり判断する
+        let displayedTextManager = self.inputManager.displayedTextManager
+        if source == .keyboardTextField, displayedTextManager.shouldSkipMarkedTextChange,
+           !self.inputManager.composingText.isEmpty, !self.inputManager.isSelected {
+            self.textChangeContext.reset()
+            self.stopCompositionIfEditedExternally(variableStates: variableStates)
+            return
+        }
         switch expectedEditConsumption {
         case .matched(let hasMoreEdits):
+            // 入力して消した記録は、変化のない通知とも一致する。本文を操作した通知なので、検索欄からは戻る
+            if source != .keyboardTextField, before == .init(left: a_left, center: a_center, right: a_right) {
+                self.setTextDocumentProxy(.preference(.main))
+            }
             self.textChangeContext.didConsumeExpectedEdit(
                 after: .init(left: a_left, center: a_center, right: a_right),
                 hasMoreEdits: hasMoreEdits
@@ -655,6 +806,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         // 終了時に変更前のコンテキストをクリアする
         defer {
             self.textChangeContext.reset()
+        }
+
+        // 自分の編集でなければ利用者が本文を操作したので、検索欄から本文へ戻る。
+        // 戻ると検索欄の未確定が終わるので、再変換より先に行う
+        if source != .keyboardTextField {
+            self.setTextDocumentProxy(.preference(.main))
         }
 
         // iOS16以降左側の文字列の設計が変わったので、adjustする
@@ -673,9 +830,11 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 debug("it seems that the action is submission. just ignore it.")
                 // 何もしない方が良い
                 self.inputManager.stopComposition()
+                self.discardStateAfterExternalChange(variableStates: variableStates)
                 return
             }
-            _ = self.inputManager.enter(shouldModifyDisplayedText: false)
+            // ホスト側の位置がすでに変わっているので、ここで変換し直すと違う場所を編集してしまう
+            _ = self.inputManager.enter(shouldModifyDisplayedText: false, requireSetResult: false)
         }
 
         // この場合はユーザによる操作であると考えられる
@@ -707,6 +866,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 50
             }
             self.inputManager.userSelectedText(text: a_center, lengthLimit: lengthLimit)
+            // 取り消しは直前のカーソル位置に対する操作なので、選択した文字列を置き換えてしまう
+            variableStates.undoAction = nil
             // barStateの更新
             variableStates.barState = .none
             return
@@ -717,6 +878,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             // 全体としてテキストが変化せず、選択範囲が無くなっている場合→選択を解除した
             if wasSelected && !isSelected {
                 self.inputManager.userDeselectedText()
+                variableStates.undoAction = nil
                 debug("user operation id: 1")
                 return
             }
@@ -729,7 +891,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 self.registerActions(actions, variableStates: variableStates)
                 // カーソルが動いているのでtextChangedCountを増やす
                 variableStates.textChangedCount += 1
-                self.inputManager.resetPostCompositionPredictionCandidatesIfNecessary(textChangedCount: variableStates.textChangedCount)
+                self.discardStateAfterExternalChange(variableStates: variableStates)
                 return
             }
 
@@ -738,6 +900,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             @KeyboardSetting(.markedTextSetting) var markedTextSetting
             if markedTextSetting != .disabled, !self.inputManager.composingText.isEmpty {
                 debug("user operation id: 2.5")
+                self.inputManager.stopComposition()
+                self.discardStateAfterExternalChange(variableStates: variableStates)
+                return
+            }
+            // 前後の文字列が同じ別の入力欄へ移った場合
+            if isNewDocument, !self.inputManager.composingText.isEmpty {
                 self.inputManager.stopComposition()
                 return
             }
@@ -752,8 +920,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
         defer {
             variableStates.textChangedCount += 1
-            // 予測変換はテキストが変化したら解除する
-            self.inputManager.resetPostCompositionPredictionCandidatesIfNecessary(textChangedCount: variableStates.textChangedCount)
+            // 予測変換と取り消しはテキストが変化したら解除する
+            self.discardStateAfterExternalChange(variableStates: variableStates)
         }
 
         if b_left == "\n" && b_center == a_wholeText {

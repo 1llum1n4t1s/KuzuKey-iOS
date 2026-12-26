@@ -1,3 +1,4 @@
+import AzooKeyUtils
 import Foundation
 import KanaKanjiConverterModule
 import SwiftUI
@@ -85,8 +86,8 @@ struct RandomTemplateLiteralSettingView: View {
             }
             self.literal.value = .int(from: min(left, right), to: max(left, right))
         case .double:
-            guard let left = Double(doubleStringRange.left),
-                  let right = Double(doubleStringRange.right) else {
+            guard let left = TemplateLiteralStorage.double(from: doubleStringRange.left),
+                  let right = TemplateLiteralStorage.double(from: doubleStringRange.right) else {
                 return
             }
             self.literal.value = .double(from: min(left, right), to: max(left, right))
@@ -169,7 +170,7 @@ struct RandomTemplateLiteralSettingView: View {
                     .onChange(of: doubleStringRange.left) { _, _ in
                         update()
                     }
-                    if Double(doubleStringRange.left) == nil {
+                    if TemplateLiteralStorage.double(from: doubleStringRange.left) == nil {
                         warning(.nan)
                     }
                 }
@@ -185,7 +186,7 @@ struct RandomTemplateLiteralSettingView: View {
                     .onChange(of: doubleStringRange.right) { _, _ in
                         update()
                     }
-                    if Double(doubleStringRange.right) == nil {
+                    if TemplateLiteralStorage.double(from: doubleStringRange.right) == nil {
                         warning(.nan)
                     }
                 }
@@ -326,7 +327,7 @@ struct DateTemplateLiteralSettingView: View {
                     VStack {
                         LabeledContent("ズレ") {
                             HStack {
-                                IntegerTextField("ズレ", text: $literal.delta, range: .min ... .max)
+                                IntegerTextField("ズレ", text: $literal.delta, range: TemplateLiteralStorage.dateDeltaRange)
                                     .multilineTextAlignment(.trailing)
                                     .textFieldStyle(.roundedBorder)
                                     .submitLabel(.done)

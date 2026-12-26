@@ -6,10 +6,57 @@
 //
 
 import Foundation
+import KeyboardThemes
+import SwiftUI
+
+/// キーボードの中で切り替えられる、オンとオフの設定。
+public struct KeyboardQuickToggle: Identifiable {
+    public init(id: String, title: LocalizedStringResource, systemImage: String, requiresFullAccess: Bool, isOn: Bool, set: @escaping @MainActor (Bool) -> Void) {
+        self.id = id
+        self.title = title
+        self.systemImage = systemImage
+        self.requiresFullAccess = requiresFullAccess
+        self.isOn = isOn
+        self.set = set
+    }
+
+    public let id: String
+    let title: LocalizedStringResource
+    let systemImage: String
+    let requiresFullAccess: Bool
+    let isOn: Bool
+    let set: @MainActor (Bool) -> Void
+}
+
+/// キーボードの中で選べる着せ替え。
+public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Identifiable {
+    public init(id: Int, title: LocalizedStringKey?, theme: ThemeData<ThemeExtension>) {
+        self.id = id
+        self.title = title
+        self.theme = theme
+    }
+
+    public let id: Int
+    let title: LocalizedStringKey?
+    let theme: ThemeData<ThemeExtension>
+}
+
+/// キーボードの中から着せ替えを選ぶための窓口。
+@MainActor public protocol ApplicationSpecificKeyboardViewThemeProvider {
+    associatedtype ThemeExtension: ApplicationSpecificTheme
+    static func themeChoices() -> [KeyboardThemeChoice<ThemeExtension>]
+    static func selectedThemeID(for colorScheme: ColorScheme) -> Int
+    /// ライトとダークで別の着せ替えを使っているときは、`colorScheme`の側だけを変える。
+    static func selectTheme(id: Int, for colorScheme: ColorScheme)
+}
 
 @MainActor public protocol ApplicationSpecificKeyboardViewSettingProvider {
     static var japaneseKeyboardLayout: LanguageLayout { get }
     static var englishKeyboardLayout: LanguageLayout { get }
+    static func setJapaneseKeyboardLayout(_ layout: LanguageLayout)
+    static func setEnglishKeyboardLayout(_ layout: LanguageLayout)
+
+    static var quickToggles: [KeyboardQuickToggle] { get }
 
     static var flickSensitivity: Double { get }
     static var resultViewFontSize: Double { get }

@@ -4,7 +4,7 @@ import SwiftUI
 /// 記号を分類ごとに選んで入力するタブ。
 @MainActor
 struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 

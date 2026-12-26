@@ -58,7 +58,8 @@ final public class DisplayedTextManager {
                 self.preferredTextProxy = .main
             }
         case let .preference(preference):
-            self.preferredTextProxy = preference
+            // 閉じた後に届く入力欄の通知で、入力欄がないまま本文以外を選んだ状態にしない
+            self.preferredTextProxy = self.ikTextFieldProxy == nil ? .main : preference
         }
     }
 
@@ -73,7 +74,7 @@ final public class DisplayedTextManager {
     @MainActor public func documentContextBeforeInput(ignoreComposition: Bool = false) -> String? {
         if ignoreComposition, !self.isMarkedTextEnabled {
             if let leftText = self.proxy?.documentContextBeforeInput {
-                let possibleSuffix = self.displayedLiveConversionText ?? self.composingText.convertTarget
+                let possibleSuffix = self.displayedLiveConversionText ?? String(self.composingText.convertTargetBeforeCursor)
                 if leftText.hasSuffix(possibleSuffix) {
                     return String(leftText.dropLast(possibleSuffix.count))
                 } else {
@@ -91,8 +92,31 @@ final public class DisplayedTextManager {
         self.isMarkedTextEnabled && preferredTextProxy == .ikTextField && ikTextFieldProxy != nil
     }
 
+    /// 自分でテキストを書き換えている途中かどうか。途中の通知では、まだMarkedTextが付いていないことがある
+    private(set) public var isApplyingEdit = false
+
+    /// キーボード内の入力欄に、未確定の文字列がMarkedTextとして表示されているかどうか
+    @MainActor public var hasMarkedTextInKeyboardTextField: Bool {
+        (self.ikTextFieldProxy?.proxy as? any MarkedTextReportingProxy)?.hasMarkedText ?? false
+    }
+
+    @MainActor private func applyEdit<T>(_ body: () -> T) -> T {
+        let wasApplyingEdit = self.isApplyingEdit
+        self.isApplyingEdit = true
+        defer {
+            self.isApplyingEdit = wasApplyingEdit
+        }
+        return body()
+    }
+
+    /// 編集の対象がキーボード内の入力欄かどうか
+    public var isEditingInKeyboardTextField: Bool {
+        self.preferredTextProxy == .ikTextField && self.ikTextFieldProxy != nil
+    }
+
     public func closeKeyboard() {
         self.ikTextFieldProxy = nil
+        self.preferredTextProxy = .main
     }
 
     /// 入力を停止する
@@ -147,7 +171,9 @@ final public class DisplayedTextManager {
         let text = self.displayedLiveConversionText ?? self.composingText.convertTarget
         let cursorPosition = self.displayedLiveConversionText.map(NSString.init(string:))?.length ?? NSString(string: String(self.composingText.convertTarget.prefix(self.composingText.convertTargetCursorPosition))).length
         let before = self.observedTextState()
-        self.proxy?.setMarkedText(text, selectedRange: NSRange(location: cursorPosition, length: 0))
+        self.applyEdit {
+            self.proxy?.setMarkedText(text, selectedRange: NSRange(location: cursorPosition, length: 0))
+        }
         let after = before.map {
             self.observedStateByApplyingMarkedText(text, selectedRange: NSRange(location: cursorPosition, length: 0), to: $0)
         }
@@ -175,7 +201,7 @@ final public class DisplayedTextManager {
     @MainActor
     private func observeExpectedEdit<T>(on proxy: (any UITextDocumentProxy)? = nil, label: String, _ body: () -> T) -> T {
         let before = self.observedTextState(for: proxy)
-        let result = body()
+        let result = self.applyEdit(body)
         let after = self.observedTextState(for: proxy)
         self.recordExpectedEdit(before: before, after: after, label: label)
         return result
@@ -252,7 +278,9 @@ final public class DisplayedTextManager {
             let before_a = self.proxy?.documentContextAfterInput
             self.moveCursor(count: 1)
             if before_a != self.proxy?.documentContextAfterInput || before_b != self.proxy?.documentContextBeforeInput {
-                self.proxy?.deleteBackward()
+                self.applyEdit {
+                    self.proxy?.deleteBackward()
+                }
             } else {
                 return
             }
@@ -340,15 +368,19 @@ final public class DisplayedTextManager {
                 self.composingText = composingText
                 self.displayedLiveConversionText = nil
             }
+            // 選択中の残りの読みは画面にないので、選択範囲を置き換えるときに合わせて挿入する
+            if isSelected {
+                self.insertText(completedPrefix + composingText.convertTarget)
+                self.moveCursor(count: composingText.convertTargetCursorPosition - composingText.convertTarget.count)
+                return
+            }
             // 例３のケース
             if composingText.isEmpty && completedPrefix == self.displayedLiveConversionText {
                 return
             }
-            // 選択中でない場合、必要なだけ削除を実行する
-            if !isSelected {
-                let count = self.displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
-                self.deleteBackward(count: count)
-            }
+            // 必要なだけ削除を実行する
+            let count = self.displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
+            self.deleteBackward(count: count)
             let delta = self.composingText.convertTarget.count - composingText.convertTarget.count
             let cursorPosition = self.composingText.convertTargetCursorPosition - delta
             self.insertText(completedPrefix + String(self.composingText.convertTargetBeforeCursor.suffix(cursorPosition)))

@@ -440,28 +440,6 @@
         }
       }
     },
-    "シフトキーの以前の挙動を利用します。iOS 18以降では廃止されます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keeps the previous behavior of the shift key. Not available on iOS 18 or later."
-          }
-        }
-      }
-    },
-    "シフトキーの古い挙動を使う" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use the old shift key behavior"
-          }
-        }
-      }
-    },
     "ダーク" : {
       "localizations" : {
         "en" : {
@@ -528,16 +506,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hotfix"
-          }
-        }
-      }
-    },
-    "ライト" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Light"
           }
         }
       }
@@ -631,17 +599,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can say \"%1$@(%2$@)\""
-          }
-        }
-      }
-    },
-    "「2020ねん→令和2年」「れいわ2ねん→2020年」のように西暦と和暦を相互に変換して候補に表示します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Convert between Western and Japanese calendar years and display candidates such as '2020ねん → 令和2年' and 'れいわ2ねん → 2020年'."
           }
         }
       }
@@ -778,17 +735,6 @@
         }
       }
     },
-    "%@というテンプレートが見つかりません。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Template '%@' cannot be found"
-          }
-        }
-      }
-    },
     "%@をタップするとリセットされます。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -883,17 +829,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Released on %@"
-          }
-        }
-      }
-    },
-    "%を新規作成" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Create new template %@"
           }
         }
       }
@@ -1148,26 +1083,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Configuring open access for a custom keyboard | Apple Developer Documentation"
-          }
-        }
-      }
-    },
-    "iOS 17のサポートを終了します" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Support for iOS 17 is ending"
-          }
-        }
-      }
-    },
-    "iOS 18を最新の状態にアップデートすることで、引き続き最新バージョンのKuzuKeyをご利用いただけます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Update iOS 18 to the latest version to continue using the latest version of KuzuKey."
           }
         }
       }
@@ -1597,6 +1512,16 @@
         }
       }
     },
+    "ここから下は、元になったazooKeyの更新履歴です。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Below is the update history of azooKey, on which this app is based."
+          }
+        }
+      }
+    },
     "ここでは「1234/01/23 01:23」という形式のタイムスタンプを作ってみます。" : {
       "localizations" : {
         "en" : {
@@ -1818,16 +1743,6 @@
         }
       }
     },
-    "ぜひiOSをアップデートしてKuzuKeyをご利用ください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please update iOS to continue using KuzuKey."
-          }
-        }
-      }
-    },
     "その他" : {
       "localizations" : {
         "en" : {
@@ -1988,16 +1903,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Version"
-          }
-        }
-      }
-    },
-    "バージョン3.2以降のKuzuKeyではiOS 17のサポートを終了する予定です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey 3.2 and later will no longer support iOS 17."
           }
         }
       }
@@ -2227,17 +2132,6 @@
         }
       }
     },
-    "まず「テンプレートの管理」から新しいテンプレートを作成します。画面右上の%@を押して、テンプレートを追加しましょう。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "First, create a template from Manage Templates. Tap %@ at the top right to add one."
-          }
-        }
-      }
-    },
     "また、フルアクセスをオンにしたあとでも、いつでもフルアクセスをオフにすることができます。" : {
       "localizations" : {
         "en" : {
@@ -2285,17 +2179,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "User Dictionary"
-          }
-        }
-      }
-    },
-    "ユーザ辞書で作成したテンプレートを使う際は、%@という形式で記述します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you use the template in the text replacement, input as '%@'."
           }
         }
       }
@@ -2527,28 +2410,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It is the name of persons, pets, and groups."
-          }
-        }
-      }
-    },
-    "今回は「タイムスタンプ」というテンプレートなので、%@と入力します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Since this template is named “Timestamp,” enter %@."
-          }
-        }
-      }
-    },
-    "以下は、フルアクセスをオンにすることで利用できる設定項目です。フルアクセスを必要とする機能は、すべてデフォルトで無効になっているため、フルアクセスを許可しただけでキーボードの振る舞いが変わることはありません。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The following are the settings that can be used when full access is turned on. As all functions requiring full access are disabled by default, simply granting full access will not change the behavior of the keyboard."
           }
         }
       }
@@ -3015,26 +2876,6 @@
         }
       }
     },
-    "利用規約の更新" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terms of Service Update"
-          }
-        }
-      }
-    },
-    "利用規約を更新しました" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The Terms of Service Have Been Updated"
-          }
-        }
-      }
-    },
     "削除" : {
       "localizations" : {
         "en" : {
@@ -3374,16 +3215,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leftmost value"
-          }
-        }
-      }
-    },
-    "必ずご確認ください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Please make sure to review this."
           }
         }
       }
@@ -3742,12 +3573,762 @@
         }
       }
     },
+    "本アプリケーションはZenzaiのかな漢字変換モデルとしてzenzを使用しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses zenz as the kana-kanji conversion model for Zenzai."
+          }
+        }
+      }
+    },
+    "本アプリケーションはZenzaiのモデルを動かすためにllama.cppを使用しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses llama.cpp to run the Zenzai models."
+          }
+        }
+      }
+    },
     "本アプリケーションはSwift Algorithmsを使用しています。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "This application uses Swift Algorithms."
+          }
+        }
+      }
+    },
+    "本アプリケーションはかな漢字変換エンジンとしてAzooKeyKanaKanjiConverterを使用しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses AzooKeyKanaKanjiConverter as its kana-kanji conversion engine."
+          }
+        }
+      }
+    },
+    "本アプリケーションはswift-tokenizersを使用しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses swift-tokenizers."
+          }
+        }
+      }
+    },
+    "本アプリケーションはJinjaを使用しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses Jinja."
+          }
+        }
+      }
+    },
+    "本アプリケーションはSwiftyMarisaを使用しています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses SwiftyMarisa."
+          }
+        }
+      }
+    },
+    "登録した単語はまだありません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No words added yet"
+          }
+        }
+      }
+    },
+    "着せ替えを保存できませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Save the Theme"
+          }
+        }
+      }
+    },
+    "端末の空き容量を確認して、もう一度お試しください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the free space on your device and try again."
+          }
+        }
+      }
+    },
+    "着せ替え%lld" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Theme %lld"
+          }
+        }
+      }
+    },
+    "%@をライトモードで使用中" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in use for Light Mode"
+          }
+        }
+      }
+    },
+    "%@をダークモードで使用中" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, in use for Dark Mode"
+          }
+        }
+      }
+    },
+    "%@を選択" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Select %@"
+          }
+        }
+      }
+    },
+    "%@をライトモードで使用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@ in Light Mode"
+          }
+        }
+      }
+    },
+    "%@をダークモードで使用" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use %@ in Dark Mode"
+          }
+        }
+      }
+    },
+    "%@を編集" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit %@"
+          }
+        }
+      }
+    },
+    "絵文字の一覧は、キーボードのタブバーにある「絵文字」から表示できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To browse all emoji, open “Emoji” from the keyboard’s tab bar."
+          }
+        }
+      }
+    },
+    "長押し後表示される画面で「大きな文字で表示」をタップします。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the screen that appears, tap “Show in Large Text”."
+          }
+        }
+      }
+    },
+    "カーソルを左に移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cursor left"
+          }
+        }
+      }
+    },
+    "カーソルを右に移動" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move cursor right"
+          }
+        }
+      }
+    },
+    "変換候補を開く" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show all candidates"
+          }
+        }
+      }
+    },
+    "変換候補を閉じる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close candidates"
+          }
+        }
+      }
+    },
+    "大きな文字で表示" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Large Text"
+          }
+        }
+      }
+    },
+    "この候補の学習をリセットする" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset learning for this candidate"
+          }
+        }
+      }
+    },
+    "シフト" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shift"
+          }
+        }
+      }
+    },
+    "大文字固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caps Lock"
+          }
+        }
+      }
+    },
+    "数字と記号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbers and symbols"
+          }
+        }
+      }
+    },
+    "記号一覧" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol list"
+          }
+        }
+      }
+    },
+    "絵文字の大きさを変える" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change emoji size"
+          }
+        }
+      }
+    },
+    "詳細" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Details"
+          }
+        }
+      }
+    },
+    "後で" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Later"
+          }
+        }
+      }
+    },
+    "了解" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
+    "顔と感情" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Smileys and emotion"
+          }
+        }
+      }
+    },
+    "生き物と自然" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animals and nature"
+          }
+        }
+      }
+    },
+    "食事" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Food and drink"
+          }
+        }
+      }
+    },
+    "アクティビティ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activities"
+          }
+        }
+      }
+    },
+    "旅行と場所" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Travel and places"
+          }
+        }
+      }
+    },
+    "物" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Objects"
+          }
+        }
+      }
+    },
+    "記号" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols"
+          }
+        }
+      }
+    },
+    "旗" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flags"
+          }
+        }
+      }
+    },
+    "よく使う絵文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frequently used emoji"
+          }
+        }
+      }
+    },
+    "候補の学習をリセットしました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learning for the candidate was reset"
+          }
+        }
+      }
+    },
+    "誤変換を報告しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wrong conversion reported"
+          }
+        }
+      }
+    },
+    "誤変換の報告に失敗しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Failed to report the wrong conversion"
+          }
+        }
+      }
+    },
+    "Zenzaiを導入しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenzai is now available"
+          }
+        }
+      }
+    },
+    "ニューラル言語モデルを用いた最先端の高精度なかな漢字変換システム「Zenzai」を設定から有効化できます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can turn on Zenzai, a highly accurate kana-kanji conversion system powered by a neural language model, in Settings."
+          }
+        }
+      }
+    },
+    "iOS26.4で「🫈 (イエティ)」「🫪 (ゆがんだ顔)」「🫯 (土煙)」などの新しい絵文字が追加されました。本体アプリを開き、データを更新しますか？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 26.4 added new emoji such as 🫈 (yeti), 🫪 (distorted face), and 🫯 (dust cloud). Open the app to update the data?"
+          }
+        }
+      }
+    },
+    "iOS18.4で「🫩 (眠そうな顔)」「🫆 (指紋)」「🫟 (飛び散った液体)」などの新しい絵文字が追加されました。本体アプリを開き、データを更新しますか？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS 18.4 added new emoji such as 🫩 (face with bags under eyes), 🫆 (fingerprint), and 🫟 (splatter). Open the app to update the data?"
+          }
+        }
+      }
+    },
+    "お願い" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Action needed"
+          }
+        }
+      }
+    },
+    "内部データの更新のため本体アプリを開いてください。\n更新は数秒で終わります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the app to update internal data.\nThe update takes only a few seconds."
+          }
+        }
+      }
+    },
+    "元に戻す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revert"
+          }
+        }
+      }
+    },
+    "決定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Done"
+          }
+        }
+      }
+    },
+    "高さを増やす" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Increase height"
+          }
+        }
+      }
+    },
+    "サイズ調整" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adjust size"
+          }
+        }
+      }
+    },
+    "全幅に戻す" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore full width"
+          }
+        }
+      }
+    },
+    "検索を閉じる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close search"
+          }
+        }
+      }
+    },
+    "絵文字を検索" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Search emoji"
+          }
+        }
+      }
+    },
+    "絵文字キーボードを開く" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open emoji keyboard"
+          }
+        }
+      }
+    },
+    "ピン留め" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
+          }
+        }
+      }
+    },
+    "全て解除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin all"
+          }
+        }
+      }
+    },
+    "全て削除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all"
+          }
+        }
+      }
+    },
+    "固定解除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unpin"
+          }
+        }
+      }
+    },
+    "固定" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pin"
+          }
+        }
+      }
+    },
+    "テキストをコピーするとここに追加されます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copied text appears here"
+          }
+        }
+      }
+    },
+    "azooKeyを元に、KuzuKeyとして作り直しました。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuilt azooKey as KuzuKey."
+          }
+        }
+      }
+    },
+    "キー配列、キーのすき間、文字の大きさを見直しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revised the key layout, key spacing, and label size"
+          }
+        }
+      }
+    },
+    "何も入力していないときはタブバー、入力中は予測候補を表示します" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the tab bar when nothing is being typed, and predictions while typing"
+          }
+        }
+      }
+    },
+    "設定画面を目的別の分類に作り直しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reorganized Settings by purpose"
+          }
+        }
+      }
+    },
+    "KuzuKeyと同じ配色の着せ替えを追加しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added themes with the same colors as KuzuKey"
+          }
+        }
+      }
+    },
+    "KuzuKeyで着せ替えました！" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I changed my keyboard theme with KuzuKey!"
+          }
+        }
+      }
+    },
+    "%@値が無効です。有効な数値を入力してください" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@Invalid value. Enter a valid number."
+          }
+        }
+      }
+    },
+    "%@完了しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@Done"
+          }
+        }
+      }
+    },
+    "着せ替えの変更を保存できませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't save the theme change"
+          }
+        }
+      }
+    },
+    "履歴を読み込めませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn't load the history"
+          }
+        }
+      }
+    },
+    "着せ替えは保存しましたが、使用中にできませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The theme was saved, but couldn't be applied"
           }
         }
       }
@@ -4228,16 +4809,6 @@
         }
       }
     },
-    "絵文字の一覧を表示したい場合、標準の絵文字キーボードをご利用ください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To browse all emoji, use the system emoji keyboard."
-          }
-        }
-      }
-    },
     "絵文字や顔文字の変換候補を表示したい" : {
       "localizations" : {
         "en" : {
@@ -4321,6 +4892,16 @@
         }
       }
     },
+    "自動（ライト／ダーク）" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto (Light/Dark)"
+          }
+        }
+      }
+    },
     "自動に戻す" : {
       "localizations" : {
         "en" : {
@@ -4348,17 +4929,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suggests letters like “𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪” when you type in English."
-          }
-        }
-      }
-    },
-    "英字入力の際に\\n「𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪」のような装飾字体を候補に表示します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show decorative text candidates such as “𝕥𝕪𝕡𝕠𝕘𝕣𝕒𝕡𝕙𝕪” while entering English text."
           }
         }
       }
@@ -4440,17 +5010,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gregorian"
-          }
-        }
-      }
-    },
-    "西暦⇄和暦変換" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gregorian ⇄ Japanese Calendar Conversion"
           }
         }
       }
@@ -4810,16 +5369,6 @@
         }
       }
     },
-    "長押し後表示される画面で「大きな文字で表示する」をタップします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the button 'Zoom in'."
-          }
-        }
-      }
-    },
     "閉じる" : {
       "localizations" : {
         "en" : {
@@ -4966,13 +5515,57 @@
         }
       }
     },
-    "KuzuKeyを開く" : {
+    "オン" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open KuzuKey"
+            "value" : "On"
+          }
+        }
+      }
+    },
+    "オフ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off"
+          }
+        }
+      }
+    },
+    "アプリですべて見る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See All in App"
+          }
+        }
+      }
+    },
+    "アプリで作る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Create in App"
+          }
+        }
+      }
+    },
+    "自作%lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom %lld"
           }
         }
       }

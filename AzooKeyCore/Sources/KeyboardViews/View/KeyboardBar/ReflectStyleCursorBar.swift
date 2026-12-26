@@ -74,7 +74,7 @@ private struct CursorBarState: Equatable, Hashable, Sendable {
 struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     init() {}
 
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
@@ -201,7 +201,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
     @MainActor
     private var background: some View {
         RadialGradient(gradient: Gradient(colors: [centerColor, edgeColor]), center: .center, startRadius: 1, endRadius: viewWidth / 2)
-            .cornerRadius(20)
+            .clipShape(.rect(cornerRadius: 20))
             .gesture(swipeGesture)
     }
 
@@ -242,6 +242,11 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     .font(symbolFont(size: 18))
                     .foregroundStyle(symbolsColor)
                     .padding()
+                    .accessibilityLabel("カーソルを左に移動")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        cursorBarState.move(-1, actionManager: self.action, variableStates: variableStates)
+                    }
                     .overlay {
                         TouchDownAndTouchUpGestureView {
                             self.startLongPress(offset: -1)
@@ -259,6 +264,8 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                                 }
                                 KeyboardFeedback<Extension>.tabOrOtherKey()
                             }
+                        } touchCancelCallBack: {
+                            self.longPressTask?.cancel()
                         }
                     }
                 Spacer()
@@ -271,6 +278,11 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     .font(symbolFont(size: 18))
                     .foregroundStyle(symbolsColor)
                     .padding()
+                    .accessibilityLabel("カーソルを右に移動")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        cursorBarState.move(1, actionManager: self.action, variableStates: variableStates)
+                    }
                     .overlay {
                         TouchDownAndTouchUpGestureView {
                             self.startLongPress(offset: 1)
@@ -287,9 +299,15 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                                 }
                                 KeyboardFeedback<Extension>.tabOrOtherKey()
                             }
+                        } touchCancelCallBack: {
+                            self.longPressTask?.cancel()
                         }
                     }
             }
+        }
+        // バーが消えると指を離した通知が届かないことがある
+        .onDisappear {
+            self.longPressTask?.cancel()
         }
     }
 
@@ -315,6 +333,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
 
     @MainActor
     private func startLongPress(offset: Int) {
+        self.longPressTask?.cancel()
         self.longPressTask = Task {
             // 0.4秒待つ
             try await Task.sleep(nanoseconds: 0_400_000_000)

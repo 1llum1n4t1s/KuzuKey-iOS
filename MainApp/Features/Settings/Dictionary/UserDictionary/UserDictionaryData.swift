@@ -6,11 +6,13 @@
 //  Copyright © 2020 ensan. All rights reserved.
 //
 
+import AzooKeyUtils
 import Foundation
 import SwiftUI
 
-final class EditableUserDictionaryData: ObservableObject {
-    lazy var availableChars: [Character] = {
+@Observable
+final class EditableUserDictionaryData {
+    @ObservationIgnored lazy var availableChars: [Character] = {
         do {
             let string = try String(contentsOfFile: Bundle.main.bundlePath + "/charID.chid", encoding: String.Encoding.utf8)
 
@@ -20,7 +22,7 @@ final class EditableUserDictionaryData: ObservableObject {
         }
     }()
 
-    @Published var data: UserDictionaryData
+    var data: UserDictionaryData
     let id: Int
 
     init(data: UserDictionaryData) {
@@ -87,12 +89,8 @@ final class EditableUserDictionaryData: ObservableObject {
         return result
     }
 
-    func copy() -> EditableUserDictionaryData {
-        .init(data: data)
-    }
-
-    func reset(from copy: EditableUserDictionaryData) {
-        self.data = copy.data
+    func reset(from data: UserDictionaryData) {
+        self.data = data
     }
 }
 
@@ -160,8 +158,11 @@ struct UserDictionaryData: Equatable, Identifiable, Codable {
 // Codable 後方互換: 追加フィールドがない古い保存データを読み込めるようにする
 extension UserDictionaryData {
     private enum CodingKeys: String, CodingKey {
-        case ruby, word, isVerb, isPersonName, isPlaceName, id, shared, isTemplateMode, formatLiteral
+        case ruby, word, isVerb, isPersonName, isPlaceName, id, shared, isTemplateMode, formatLiteral, formatLiteralVersion
     }
+
+    /// 書式の保存形式の版。印のないデータは、文字列を2回エスケープして保存している
+    private static let currentFormatLiteralVersion = 1
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -173,7 +174,10 @@ extension UserDictionaryData {
         self.id = try container.decode(Int.self, forKey: .id)
         self.shared = try? container.decode(Bool.self, forKey: .shared)
         self.isTemplateMode = (try? container.decode(Bool.self, forKey: .isTemplateMode)) ?? false
-        self.formatLiteral = try? container.decode(String.self, forKey: .formatLiteral)
+        let isLegacy = (try? container.decode(Int.self, forKey: .formatLiteralVersion)) == nil
+        self.formatLiteral = (try? container.decode(String.self, forKey: .formatLiteral)).map {
+            TemplateLiteralStorage.sanitizing(isLegacy ? TemplateLiteralStorage.unescapingLegacyRandomStrings($0) : $0)
+        }
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -187,5 +191,6 @@ extension UserDictionaryData {
         try container.encode(shared, forKey: .shared)
         try container.encode(isTemplateMode, forKey: .isTemplateMode)
         try container.encode(formatLiteral, forKey: .formatLiteral)
+        try container.encode(Self.currentFormatLiteralVersion, forKey: .formatLiteralVersion)
     }
 }

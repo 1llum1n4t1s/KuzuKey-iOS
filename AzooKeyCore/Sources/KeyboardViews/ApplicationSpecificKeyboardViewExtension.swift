@@ -12,6 +12,7 @@ public protocol ApplicationSpecificKeyboardViewExtension {
     associatedtype ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable
     associatedtype MessageProvider: ApplicationSpecificKeyboardViewMessageProvider
     associatedtype SettingProvider: ApplicationSpecificKeyboardViewSettingProvider
+    associatedtype ThemeProvider: ApplicationSpecificKeyboardViewThemeProvider where ThemeProvider.ThemeExtension == ThemeExtension
 }
 
 public extension ApplicationSpecificKeyboardViewExtension {

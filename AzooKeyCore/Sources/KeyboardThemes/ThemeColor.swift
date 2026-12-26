@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftUI
+import SwiftUIUtils
 
 public enum ThemeColor<SystemColor: ApplicationSpecificColor>: Sendable {
     case color(Color, blendMode: BlendMode = .normal)
@@ -149,7 +150,8 @@ extension Color: Codable {
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        guard let rgba = self.cgColor?.components else {
+        // 読込みではdisplayP3の成分とみなすので、displayP3に変換して保存する
+        guard let rgba = ColorTools.components(self, in: CGColorSpace.displayP3) else {
             throw EncodeError.dynamicColor(self)
         }
         try container.encode(rgba[0], forKey: .red)

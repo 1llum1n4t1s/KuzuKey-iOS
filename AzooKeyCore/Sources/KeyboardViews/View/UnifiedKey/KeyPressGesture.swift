@@ -31,6 +31,8 @@ struct KeyPressGestureModifier: ViewModifier {
     var flick: KeyPressHandlers
     var linear: KeyPressHandlers
     var onCancelled: () -> Void
+    // memberwise initを保つため`private`を付けない
+    @GestureState var isTouching = false
 
     @ViewBuilder
     func body(content: Content) -> some View {
@@ -71,7 +73,15 @@ struct KeyPressGestureModifier: ViewModifier {
                         .onChanged { linear.onChanged(KeyPressValue($0)) }
                         .onEnded { _ in linear.onEnded() }
                 )
+                .updating($isTouching) { _, state, _ in state = true }
         )
+        // 取り消されると`onEnded`が呼ばれないため、状態の復帰で検出する。
+        // 通常の終了でも呼ばれるので、受け手は終了済みなら何もしない。
+        .onChange(of: isTouching) { _, isTouching in
+            if !isTouching {
+                onCancelled()
+            }
+        }
     }
 }
 
@@ -98,7 +108,6 @@ import UIKit
 // spacing between keys. A recognizer bridged onto the SwiftUI hosting view can
 // miss touches near the candidate bar before touchesBegan is ever called.
 // Deliver the lifecycle directly from UIKit to preserve immediate touch-down.
-@available(iOS 18.0, *)
 struct ImmediateKeyGesture: UIViewRepresentable {
     var onChanged: (KeyPressValue) -> Void
     var onEnded: () -> Void

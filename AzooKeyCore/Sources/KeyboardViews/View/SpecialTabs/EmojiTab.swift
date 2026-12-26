@@ -12,19 +12,20 @@ import SwiftUtils
 
 @MainActor
 struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
 
     private struct EmojiData: Identifiable {
-        init(emoji: String, base: String) {
+        init(emoji: String, base: String, genre: Genre) {
             self.emoji = emoji
             self.base = base
-            self.id = UUID()
+            // 読み直すたびに一覧が作り直されないよう、内容から決める
+            self.id = "\(genre.rawValue):\(base)"
         }
 
         var emoji: String
         var base: String
-        var id: UUID
+        var id: String
     }
 
     private enum Genre: UInt8, CaseIterable, Identifiable {
@@ -206,8 +207,8 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         scrollViewHeight / CGFloat(verticalCount)
     }
 
-    private static func getEmojiDataItem(for emoji: String, replacements: [String: String]) -> EmojiData {
-        .init(emoji: replacements[emoji, default: emoji], base: emoji)
+    private static func getEmojiDataItem(for emoji: String, genre: Genre, replacements: [String: String]) -> EmojiData {
+        .init(emoji: replacements[emoji, default: emoji], base: emoji, genre: genre)
     }
 
     private static func getEmojis(keyboardInternalSettingManager: KeyboardInternalSettingManager) -> [Genre: [EmojiData]] {
@@ -218,7 +219,6 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         } else if #available(iOS 18.4, *) {
             fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E16.0.txt", isDirectory: false)
         } else {
-            // in this case, always satisfies #available(iOS 17.4, *)
             fileURL = Bundle.main.bundleURL.appendingPathComponent("emoji_genre_E15.1.txt", isDirectory: false)
         }
         let genres: [String: Genre] = [
@@ -233,36 +233,26 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         ]
         let ignoredGenre = ["Component"]
         var emojis: [Genre: [String]] = [:]
-        do {
-            let string = try String(contentsOf: fileURL, encoding: .utf8)
-            let lines = string.split(separator: "\n")
-            for line in lines {
-                let splited = line.split(separator: "\t", omittingEmptySubsequences: false)
-                guard splited.count == 2 else {
-                    debug("error", line)
-                    return [:]
-                }
-                if ignoredGenre.contains(String(splited[0])) {
-                    continue
-                }
-                guard let genre = genres[String(splited[0])] else {
-                    debug("unknown genre", line)
-                    return [:]
-                }
-                emojis[genre, default: []].append(contentsOf: splited[1].split(separator: ",").map(String.init))
-            }
-        } catch {
-            debug(error)
+        guard let parsed = EmojiFileCache.load(fileURL) else {
             return [:]
+        }
+        for (name, values) in parsed where !ignoredGenre.contains(name) {
+            guard let genre = genres[name] else {
+                debug("unknown genre", name)
+                return [:]
+            }
+            emojis[genre] = values
         }
         let preference = keyboardInternalSettingManager.tabCharacterPreference
         let recentlyUsed = preference.getRecentlyUsed(for: .system(.emoji), count: 49)
         emojis[.recent] = recentlyUsed
 
         let replacements = preference.getPreferences(for: .system(.emoji))
-        return emojis.mapValues {
-            $0.map {
-                getEmojiDataItem(for: $0, replacements: replacements)
+        return emojis.reduce(into: [:]) { result, element in
+            // 同梱の一覧には同じ絵文字が二度載っている分類がある
+            var seen: Set<String> = []
+            result[element.key] = element.value.filter { seen.insert($0).inserted }.map {
+                getEmojiDataItem(for: $0, genre: element.key, replacements: replacements)
             }
         }
     }
@@ -290,7 +280,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private func genreKey(_ genre: Genre) -> some View {
-        SimpleKeyView<Extension>(model: GenreKeyModel<Extension>(systemImage: genre.icon, unpressedKeyColorType: genre == selectedGenre ? .selected : .unimportant, action: { self.selectedGenre = genre }), width: functionKeyWidth, height: footerHeight)
+        SimpleKeyView<Extension>(model: GenreKeyModel<Extension>(systemImage: genre.icon, title: genre.title, unpressedKeyColorType: genre == selectedGenre ? .selected : .unimportant, action: { self.selectedGenre = genre }), width: functionKeyWidth, height: footerHeight)
     }
 
     private func switchGenreButton(genre: Genre, systemImage: String) -> some View {
@@ -320,6 +310,8 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                             let models = self.emojis[selectedGenre, default: []]
                             if !models.isEmpty {
                                 SimpleKeyView<Extension>(model: SimpleKeyModel<Extension>(keyLabelType: .image(selectedGenre.icon), unpressedKeyColorType: .selected, pressActions: []), width: keySize, height: keySize)
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel(selectedGenre.title)
                                     .id(0)
                                 ForEach(models) { model in
                                     SimpleKeyView<Extension>(model: EmojiKeyModel<Extension>(model.emoji, base: model.base), width: keySize, height: keySize)
@@ -384,6 +376,36 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 }
 
+/// 絵文字ファイルの解析結果を、最後に読んだ1ファイル分だけ持つ。
+@MainActor
+private enum EmojiFileCache {
+    private static var cache: (url: URL, genres: [String: [String]])?
+
+    /// 読めないか形式が違う場合は`nil`を返し、何も保持しない。
+    static func load(_ url: URL) -> [String: [String]]? {
+        if let cache, cache.url == url {
+            return cache.genres
+        }
+        var genres: [String: [String]] = [:]
+        do {
+            let string = try String(contentsOf: url, encoding: .utf8)
+            for line in string.split(separator: "\n") {
+                let splited = line.split(separator: "\t", omittingEmptySubsequences: false)
+                guard splited.count == 2 else {
+                    debug("error", line)
+                    return nil
+                }
+                genres[String(splited[0]), default: []].append(contentsOf: splited[1].split(separator: ",").map(String.init))
+            }
+        } catch {
+            debug(error)
+            return nil
+        }
+        cache = (url, genres)
+        return genres
+    }
+}
+
 private struct ExpandKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
     private var currentLevel: EmojiTabExpandModePreference.Level
     private var action: () -> Void
@@ -414,12 +436,14 @@ private struct ExpandKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
 private struct GenreKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
     private var action: () -> Void
     private var systemImage: String
+    private var title: LocalizedStringKey
     func label(width: CGFloat, states: VariableStates) -> KeyLabel<Extension> {
-        KeyLabel(.image(systemImage), width: width, textSize: .max)
+        KeyLabel(.image(systemImage), width: width, textSize: .max).accessibilityName(title)
     }
 
-    init(systemImage: String, unpressedKeyColorType: SimpleUnpressedKeyColorType, action: @escaping () -> Void) {
+    init(systemImage: String, title: LocalizedStringKey, unpressedKeyColorType: SimpleUnpressedKeyColorType, action: @escaping () -> Void) {
         self.action = action
+        self.title = title
         self.systemImage = systemImage
         self.unpressedKeyColorType = unpressedKeyColorType
     }

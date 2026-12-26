@@ -5,7 +5,7 @@ import SwiftUI
 @MainActor
 struct ContactImportSettingView: View {
     @Environment(\.scenePhase) private var scenePhase
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var setting = SettingUpdater<EnableContactImport>()
     @State private var authorization = CNContactStore.authorizationStatus(for: .contacts)
 

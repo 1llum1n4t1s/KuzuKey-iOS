@@ -23,7 +23,8 @@ struct InKeyboardSearchBar<Extension: ApplicationSpecificKeyboardViewExtension>:
 
     private let configuration: Configuration
     private let initiallyFocused: Bool
-    private let id = UUID()
+    // 親の再評価で変わると、登録したproxyを解除できない
+    @State private var id = UUID()
     @Binding private var text: String
     @State private var proxyWrapper = IKTextDocumentProxyWrapper()
     @Environment(\.userActionManager) private var action
@@ -48,7 +49,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
     @Binding var proxyWrapper: IKTextDocumentProxyWrapper
     @Binding var text: String
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     var configuration: InKeyboardSearchBar<Extension>.Configuration
     var initiallyFocused: Bool
 
@@ -142,6 +143,8 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         func textFieldDidBeginEditing(_ view: UITextField) {
             debug("textFieldDidBeginEditing")
             parent.text = view.text ?? ""
+            // 登録は次の描画まで遅れるので、フォーカスが移ったことを先に伝える
+            parent.action.setTextDocumentProxy(.preference(.ikTextField))
             parent.proxyWrapper.proxy = IKTextDocumentProxy(input: view)
         }
 
@@ -151,6 +154,13 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
 
         @objc func textFieldDidChange(_ view: UITextField) {
             parent.text = view.text ?? ""
+            parent.action.notifyKeyboardTextFieldDidEdit(variableStates: parent.variableStates)
+        }
+
+        func textFieldShouldClear(_ view: UITextField) -> Bool {
+            // 未確定を残すと、次の入力が消えたはずの文字に続いてしまう
+            parent.action.finishComposition()
+            return true
         }
 
         func textFieldDidEndEditing(_ view: UITextField) {
@@ -169,14 +179,13 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
 
         func notifyDidChange(_ textInput: any UITextInput) {
             let proxy = IKTextDocumentProxy(input: textInput)
+            self.parent.action.setTextDocumentProxy(.preference(.ikTextField))
             self.parent.action.notifySomethingDidChange(
                 a_left: proxy.documentContextBeforeInput ?? "",
                 a_center: proxy.selectedText ?? "",
                 a_right: proxy.documentContextAfterInput ?? "",
                 variableStates: self.parent.variableStates
             )
-            self.parent.action.setTextDocumentProxy(.preference(.ikTextField))
-            self.parent.variableStates.setUIReturnKeyType(type: .default)
         }
 
         // MARK: こちらで`textWillChange`などをハンドルすることで、`KeyboardViewController`では扱われなくなる

@@ -34,12 +34,18 @@ public struct TabCharacterPreference: Sendable, Codable, StaticInitialValueAvail
     mutating func setUsed(base: String, for tab: TabIdentifier) {
         var items = recentlyUsedItems[tab, default: []]
         if let index = items.firstIndex(where: {$0.base == base}) {
-            items[index].history.append(Date())
+            items[index].count = items[index].totalCount + 1
+            items[index].history = [Date()]
         } else {
             let newItem = RecentlyUsedItem(base: base, history: [Date()])
             items.append(newItem)
         }
-        // 最後に使った日から現在までの経過時間を、利用回数(history.count)で割ったものでソートする
+        // 使うのは件数と最後の日時だけなので、古い形式の履歴も縮める
+        for index in items.indices where items[index].history.count > 1 {
+            items[index].count = items[index].totalCount
+            items[index].history.removeFirst(items[index].history.count - 1)
+        }
+        // 最後に使った日から現在までの経過時間を、利用回数(totalCount)で割ったものでソートする
         items = items.sorted { lhs, rhs in
             lhs.score() < rhs.score()
         }
@@ -60,7 +66,14 @@ public struct TabCharacterPreference: Sendable, Codable, StaticInitialValueAvail
 
     struct RecentlyUsedItem: Codable {
         var base: String
+        /// 最後に使った日時。旧データは利用のたびの日時をすべて持つ。
         var history: [Date]
+        /// 利用回数。旧データには無い。
+        var count: Int?
+
+        var totalCount: Int {
+            count ?? history.count
+        }
 
         /// 小さいほど良い
         func score() -> Double {
@@ -69,7 +82,7 @@ public struct TabCharacterPreference: Sendable, Codable, StaticInitialValueAvail
             }
             // (最近ほど小さい) / (使われるほど大きい)
             // 差分10000を加える
-            return (-self.history.last!.timeIntervalSinceNow + 10000) / Double(self.history.count)
+            return (-self.history.last!.timeIntervalSinceNow + 10000) / Double(self.totalCount)
         }
     }
 

@@ -2,15 +2,16 @@ import Foundation
 import SwiftUI
 
 @MainActor
-final class AppRouter: ObservableObject {
+@Observable
+final class AppRouter {
     enum Tab: Hashable {
         case tips
         case theme
         case settings
     }
 
-    @Published var selectedTab: Tab = .tips
-    @Published var settingsPath: [SettingsRoute] = []
+    var selectedTab: Tab = .tips
+    var settingsPath: [SettingsRoute] = []
 
     func open(_ url: URL) {
         guard url.scheme?.lowercased() == "kuzukey" else {
@@ -19,6 +20,9 @@ final class AppRouter: ObservableObject {
         if url.host?.lowercased() == "settings", url.lastPathComponent.lowercased() == "zenzai" {
             selectedTab = .settings
             settingsPath = [.category(.conversion), .zenzai]
+        } else if url.host?.lowercased() == "settings" {
+            selectedTab = .settings
+            settingsPath = []
         } else if url.host?.lowercased() == "theme" {
             selectedTab = .theme
         }

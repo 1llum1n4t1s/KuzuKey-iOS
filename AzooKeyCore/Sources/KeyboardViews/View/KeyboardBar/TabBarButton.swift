@@ -10,7 +10,7 @@ import SwiftUI
 /// 予測候補などを表示しているときに、タブバーを開くボタン。
 struct TabBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     var body: some View {
         KeyboardBarButton<Extension>(label: .azooKeyIcon) {

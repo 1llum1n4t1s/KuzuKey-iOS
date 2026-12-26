@@ -12,7 +12,7 @@ import SwiftUIUtils
 
 @MainActor
 struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Binding private var isResultViewExpanded: Bool
 
     private var buttonWidth: CGFloat {

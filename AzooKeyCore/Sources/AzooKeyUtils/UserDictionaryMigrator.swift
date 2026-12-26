@@ -128,14 +128,14 @@ public enum UserDictionaryMigrator {
                         migratedEntries.append(entry)
                         continue
                     }
-                    // 純粋なランダム（前後なし）は移行
-                    let resolved = t.literal.export()
+                    // 純粋なランダム（前後なし）は移行。テンプレートは文字列を2回エスケープする版だけが保存している
+                    let resolved = TemplateLiteralStorage.sanitizing(TemplateLiteralStorage.unescapingLegacyRandomStrings(TemplateLiteralStorage.export(t.literal)))
                     entry.isTemplateMode = true
                     entry.formatLiteral = resolved
                     entry.word = ""
                 } else {
                     // それ以外（例: ランダム）は外側に連結
-                    let resolved = t.literal.export()
+                    let resolved = TemplateLiteralStorage.export(t.literal)
                     entry.isTemplateMode = true
                     entry.formatLiteral = prefix + resolved + suffix
                     entry.word = ""
@@ -181,8 +181,8 @@ public struct UserDictionaryMigrationCoordinator {
         if store.bool(forKey: flagKey) {
             return (currentEntries, false)
         }
-        // Skip for fresh installs on or after nextVersion
-        if let initial = SharedStore.initialAppVersion, initial >= .azooKey_v3_0_1 {
+        // KuzuKeyは最初の版から新しい形式で保存している
+        if SharedStore.initialAppVersion != nil {
             store.set(true, forKey: flagKey)
             return (currentEntries, false)
         }

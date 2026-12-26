@@ -37,15 +37,26 @@ public struct ClipboardHistoryManager {
 
     var items: [ClipboardHistoryItem] = []
     var config: any ClipboardHistoryManagerConfiguration
-    private var collapsed = false
-    private var previousChangedCount = 0
+    /// 履歴を読み込めていない。中身を失わないよう、この間は保存しない。
+    private(set) var collapsed = false
+    /// 今の`items`に取り込み済みの`changeCount`。履歴を保存できたときに記録する。
+    private var processedChangeCount: Int?
+    /// 読み取っても本文を得られなかった`changeCount`。許可の確認を繰り返さないために持つ。
+    private var unreadableChangeCount: Int?
+    private static let processedChangeCountKey = "clipboard_history_processed_change_count"
+    private let userDefaults: UserDefaults
+    /// `nil`のときは`UIPasteboard.general`を使う。
+    private let pasteboard: (any ClipboardPasteboard)?
 
     @MainActor private var enabled: Bool {
         config.enabled
     }
 
-    init(config: any ClipboardHistoryManagerConfiguration) {
+    init(config: any ClipboardHistoryManagerConfiguration, userDefaults: UserDefaults = .standard, pasteboard: (any ClipboardPasteboard)? = nil) {
         self.config = config
+        self.userDefaults = userDefaults
+        self.pasteboard = pasteboard
+        self.processedChangeCount = userDefaults.object(forKey: Self.processedChangeCountKey) as? Int
         // TODO: メモリ対策をやる必要がある。
         do {
             self.items = try Self.load(config: config)
@@ -63,6 +74,8 @@ public struct ClipboardHistoryManager {
             let newItems = try Self.load(config: config)
             self.items = newItems
             self.collapsed = false
+            // 保存できていない項目はここで失われるので、取り込み済みの記録も保存した時点へ戻す
+            self.processedChangeCount = userDefaults.object(forKey: Self.processedChangeCountKey) as? Int
         } catch {
             debug("ClipboardHistoryManager.reload: load failed", error)
             self.collapsed = true
@@ -80,6 +93,10 @@ public struct ClipboardHistoryManager {
         }
         do {
             try Self.save(self.items, config: config)
+            // 保存できないまま記録すると、次の起動で取り込み直せない
+            if let processedChangeCount {
+                userDefaults.set(processedChangeCount, forKey: Self.processedChangeCountKey)
+            }
         } catch {
             debug("ClipboardHistoryManager.init: save failed", error)
         }
@@ -93,18 +110,20 @@ public struct ClipboardHistoryManager {
         guard self.enabled else {
             return
         }
-        if UIPasteboard.general.changeCount == self.previousChangedCount {
+        let pasteboard: any ClipboardPasteboard = self.pasteboard ?? UIPasteboard.general
+        let changeCount = pasteboard.changeCount
+        if changeCount == self.processedChangeCount || changeCount == self.unreadableChangeCount {
             return
         }
-        if !UIPasteboard.general.hasStrings {
+        if !pasteboard.hasStrings {
             return
         }
-        self.previousChangedCount = UIPasteboard.general.changeCount
-
-        let text = (UIPasteboard.general.strings ?? []).joined(separator: " ")
+        let text = (pasteboard.strings ?? []).joined(separator: " ")
         guard !text.isEmpty else {
+            self.unreadableChangeCount = changeCount
             return
         }
+        self.processedChangeCount = changeCount
         var item = ClipboardHistoryItem(content: .text(text), createdData: Date())
             if let index = self.items.firstIndex(where: {item.content == $0.content}) {
                 let oldItem = self.items.remove(at: index)
@@ -144,8 +163,22 @@ public struct ClipboardHistoryManager {
             }
             return []
         }
-        let items = try JSONDecoder().decode([ClipboardHistoryItem].self, from: encoded)
-        return items
+        do {
+            // 読めない項目があっても、残りの項目は失わないようにする
+            return try JSONDecoder().decode([DecodedItem].self, from: encoded).compactMap(\.item)
+        } catch {
+            // 壊れたファイルは読み直しても直らないので、空から作り直す
+            debug("ClipboardHistoryManager.load: broken history", error)
+            return []
+        }
+    }
+
+    private struct DecodedItem: Decodable {
+        var item: ClipboardHistoryItem?
+
+        init(from decoder: any Decoder) {
+            self.item = try? ClipboardHistoryItem(from: decoder)
+        }
     }
 
     enum IOError: Error {
@@ -167,9 +200,18 @@ public struct ClipboardHistoryManager {
         let encoder = JSONEncoder()
         let encoded = try encoder.encode(items)
 
-        try encoded.write(to: historyFileURL)
+        try encoded.write(to: historyFileURL, options: .atomic)
     }
 }
+
+@MainActor
+protocol ClipboardPasteboard {
+    var changeCount: Int { get }
+    var hasStrings: Bool { get }
+    var strings: [String]? { get }
+}
+
+extension UIPasteboard: ClipboardPasteboard {}
 
 #if DEBUG
 extension ClipboardHistoryItem.Content: CustomDebugStringConvertible {

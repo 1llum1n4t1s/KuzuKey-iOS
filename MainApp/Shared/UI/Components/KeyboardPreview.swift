@@ -109,7 +109,7 @@ struct KeyboardPreview: View {
     private let orientationOverride: KeyboardOrientation?
     @State private var availableWidth: CGFloat
     @State private var measuredDisplayWidth: CGFloat = 0
-    @StateObject private var variableStates: VariableStates
+    @State private var variableStates: VariableStates
 
     init(
         theme: AzooKeyTheme? = nil,
@@ -146,7 +146,7 @@ struct KeyboardPreview: View {
             CandidateMock(text: "くずきー"),
             CandidateMock(text: "クズキー"),
         ])
-        self._variableStates = StateObject(wrappedValue: variableStates)
+        self._variableStates = State(initialValue: variableStates)
     }
 
     var body: some View {
@@ -159,7 +159,7 @@ struct KeyboardPreview: View {
             .overlay(alignment: .top) {
                 if availableWidth > 0 {
                     KeyboardView<AzooKeyKeyboardViewExtension>(defaultTab: defaultTab)
-                        .environmentObject(variableStates)
+                        .environment(variableStates)
                         .themeEnvironment(theme)
                         .environment(\.showMessage, false)
                         .frame(
@@ -206,6 +206,7 @@ struct KeyboardPreview: View {
                 guard scenePhase == .active else {
                     return
                 }
+                variableStates.settingsDidChange()
                 updateCurrentLayout()
             }
     }

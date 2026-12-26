@@ -1,3 +1,4 @@
+import CustardKit
 @testable import KeyboardViews
 import XCTest
 
@@ -66,6 +67,14 @@ final class TabManagerTests: XCTestCase {
         XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
     }
 
+    func test_closingDropsTheTemporaryTabWithoutReloading() {
+        let states = makeStates()
+        states.setKeyboardType(.numberPad)
+        states.closeKeyboard()
+        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+    }
+
     func test_temporaryTabOverASpecialTabKeepsTheTextTabToReturnTo() {
         let states = makeStates()
         states.setTab(.system(.user_english))
@@ -78,6 +87,28 @@ final class TabManagerTests: XCTestCase {
         states.initialize()
         states.setTab(.system(.last_tab))
         XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+    }
+
+    func test_settingPanelsAreNotReopenedWithTheKeyboard() {
+        for tab in [TabData.SystemTab.quick_settings_tab, .theme_list_tab] {
+            let states = makeStates()
+            states.setTab(.system(.user_english))
+            states.setTab(.system(tab))
+            states.closeKeyboard()
+            states.initialize()
+            XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+            XCTAssertEqual(states.keyboardLanguage, .en_US)
+        }
+    }
+
+    func test_closingOnASettingPanelRestoresTheInputStyleWithoutReloading() {
+        let states = makeStates()
+        states.setTab(.system(.qwerty_japanese))
+        states.setTab(.system(.quick_settings_tab))
+        states.closeKeyboard()
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_hira)
+        XCTAssertEqual(states.inputStyle, .roman2kana)
+        XCTAssertEqual(states.keyboardLanguage, .ja_JP)
     }
 
     func test_backFromSpecialTabRestoresTheLanguageOfALanguagelessTab() {

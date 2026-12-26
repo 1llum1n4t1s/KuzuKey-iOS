@@ -10,8 +10,8 @@ import KeyboardViews
 import SwiftUI
 
 struct TipsHomeView: View {
-    @EnvironmentObject private var onboarding: OnboardingState
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(OnboardingState.self) private var onboarding
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     var body: some View {
         NavigationStack {
             Form {

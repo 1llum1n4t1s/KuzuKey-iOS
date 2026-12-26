@@ -50,15 +50,17 @@ public enum MemoryResetCondition: Int, Savable {
         SharedStore.userDefaults.set(value.saveValue, forKey: key)
     }
 
-    @MainActor public static func shouldReset() -> Bool {
-        if let object = SharedStore.userDefaults.object(forKey: key),
-           let identifier = identifier(object) {
-            if let finished = UserDefaults.standard.string(forKey: "finished_reset"), finished == identifier {
-                return false
-            }
-            UserDefaults.standard.set(identifier, forKey: "finished_reset")
-            return true
+    /// まだ実行していない消去の要求の識別子。実行したら`markFinished`で記録する。
+    @MainActor public static func pendingResetIdentifier() -> String? {
+        guard let object = SharedStore.userDefaults.object(forKey: key),
+              let identifier = identifier(object),
+              UserDefaults.standard.string(forKey: "finished_reset") != identifier else {
+            return nil
         }
-        return false
+        return identifier
+    }
+
+    @MainActor public static func markFinished(_ identifier: String) {
+        UserDefaults.standard.set(identifier, forKey: "finished_reset")
     }
 }

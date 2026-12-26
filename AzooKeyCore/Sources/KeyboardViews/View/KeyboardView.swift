@@ -18,7 +18,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
 
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.showMessage) private var showMessage
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     private let defaultTab: KeyboardTab.ExistentialTab?
 
@@ -104,6 +104,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
 
     @MainActor
     public var body: some View {
+        @Bindable var variableStates = variableStates
         ZStack { [unowned variableStates] in
             ZStack(alignment: .bottom) {
                 if #available(iOS 26, *), variableStates.keyboardOrientation == .vertical {
@@ -143,6 +144,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                     } else {
                         ReservedRegionAvoidingContent {
                             KeyboardBarView<Extension>(isResultViewExpanded: $isResultViewExpanded)
+                                .id(variableStates.settingsRevision)
                         }
                             .frame(
                                 height: Design.keyboardBarHeight(
@@ -152,7 +154,9 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                             )
                             // 上下の余白もタップできるよう、6ptずつ候補バーに含めています。
                             .contentShape(Rectangle())
-                        keyboardView(tab: defaultTab ?? variableStates.tabManager.existentialTab())
+                        let tab = defaultTab ?? variableStates.tabManager.existentialTab()
+                        keyboardView(tab: tab)
+                            .id(tab.isSpecial ? 0 : variableStates.settingsRevision)
                             .zIndex(1)
                     }
                 }
@@ -222,6 +226,10 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                 EmojiTab<Extension>()
             case .symbol_list:
                 SymbolListTab<Extension>()
+            case .theme_list:
+                ThemeListTab<Extension>()
+            case .quick_settings:
+                QuickSettingsTab<Extension>()
             }
         }
     }

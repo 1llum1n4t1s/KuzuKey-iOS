@@ -71,7 +71,6 @@ final class KeyPressGestureTests: XCTestCase {
     }
 
     func testRemovingSurfaceCancelsPendingPressWithoutCommitting() throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("UIKit surface requires iOS 18") }
         let surface = ImmediateKeyGesture.TouchSurface()
         var cancellations = 0
         var endings = 0
@@ -85,7 +84,6 @@ final class KeyPressGestureTests: XCTestCase {
     }
 
     func testTouchDownStartsImmediatelyAndMovesKeepOrigin() throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("UIKit gesture bridge requires iOS 18") }
         let recognizer = ImmediateKeyGesture.Recognizer()
         let touch = Touch()
         let event = UIEvent()
@@ -101,7 +99,6 @@ final class KeyPressGestureTests: XCTestCase {
     }
 
     func testCancellationDoesNotCommitAndOnlyNotifiesOnce() throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("UIKit gesture bridge requires iOS 18") }
         let recognizer = ImmediateKeyGesture.Recognizer()
         let touch = Touch()
         let event = UIEvent()
@@ -118,7 +115,6 @@ final class KeyPressGestureTests: XCTestCase {
     }
 
     func testResetCancelsActivePressButNotCompletedPress() throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("UIKit gesture bridge requires iOS 18") }
         let recognizer = ImmediateKeyGesture.Recognizer()
         let touch = Touch()
         let event = UIEvent()
@@ -139,7 +135,6 @@ final class KeyPressGestureTests: XCTestCase {
     }
 
     func testAdditionalTouchDoesNotRestartOrCancelTheTrackedPress() throws {
-        guard #available(iOS 18.0, *) else { throw XCTSkip("UIKit gesture bridge requires iOS 18") }
         let recognizer = ImmediateKeyGesture.Recognizer()
         let first = Touch(), second = Touch()
         let event = UIEvent()

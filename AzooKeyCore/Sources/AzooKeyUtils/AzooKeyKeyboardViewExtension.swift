@@ -8,6 +8,8 @@
 
 import Foundation
 import KeyboardViews
+import SwiftUI
+import SwiftUtils
 
 public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtension {
     public typealias ThemeExtension = AzooKeySpecificTheme
@@ -15,6 +17,38 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
     public typealias MessageProvider = AzooKeyMessageProvider
 
     public typealias SettingProvider = AzooKeySettingProvider
+
+    public typealias ThemeProvider = AzooKeyThemeProvider
+}
+
+@MainActor public enum AzooKeyThemeProvider: ApplicationSpecificKeyboardViewThemeProvider {
+    public static func themeChoices() -> [KeyboardThemeChoice<AzooKeySpecificTheme>] {
+        let manager = ThemeIndexManager.load()
+        return manager.indices.compactMap { index in
+            guard let theme = try? manager.theme(at: index, maxPictureSize: 300) else { return nil }
+            return .init(id: index, title: manager.themeTitle(at: index), theme: theme)
+        }
+    }
+
+    public static func selectedThemeID(for colorScheme: ColorScheme) -> Int {
+        let manager = ThemeIndexManager.load()
+        return colorScheme == .dark ? manager.selectedIndexInDarkMode : manager.selectedIndex
+    }
+
+    public static func selectTheme(id: Int, for colorScheme: ColorScheme) {
+        var manager = ThemeIndexManager.load()
+        do {
+            if manager.selectedIndex == manager.selectedIndexInDarkMode {
+                try manager.select(at: id)
+            } else if colorScheme == .dark {
+                try manager.selectForDarkMode(at: id)
+            } else {
+                try manager.selectForLightMode(at: id)
+            }
+        } catch {
+            debug(error)
+        }
+    }
 }
 
 @MainActor public enum AzooKeySettingProvider: ApplicationSpecificKeyboardViewSettingProvider {
@@ -24,6 +58,34 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
 
     public static var englishKeyboardLayout: KeyboardViews.LanguageLayout {
         EnglishKeyboardLayout.value
+    }
+
+    public static func setJapaneseKeyboardLayout(_ layout: KeyboardViews.LanguageLayout) {
+        JapaneseKeyboardLayout.value = layout
+    }
+
+    public static func setEnglishKeyboardLayout(_ layout: KeyboardViews.LanguageLayout) {
+        EnglishKeyboardLayout.value = layout
+    }
+
+    public static var quickToggles: [KeyboardQuickToggle] {
+        var toggles = [
+            quickToggle(LiveConversionInputMode.self, systemImage: "wand.and.stars"),
+            quickToggle(EnableZenzai.self, systemImage: "cpu"),
+            quickToggle(UseNextCandidateKey.self, systemImage: "arrow.right.to.line"),
+            quickToggle(EnableKeySound.self, systemImage: "speaker.wave.2"),
+        ]
+        if SemiStaticStates.shared.hapticsAvailable {
+            toggles.append(quickToggle(EnableKeyHaptics.self, systemImage: "iphone.radiowaves.left.and.right"))
+        }
+        toggles.append(quickToggle(EnableClipboardHistoryManagerTab.self, systemImage: "doc.badge.clock"))
+        return toggles
+    }
+
+    private static func quickToggle<Key: BoolKeyboardSettingKey>(_ key: Key.Type, systemImage: String) -> KeyboardQuickToggle {
+        .init(id: key.key, title: key.title, systemImage: systemImage, requiresFullAccess: key.requireFullAccess, isOn: key.value) {
+            key.value = $0
+        }
     }
 
     public static var flickSensitivity: Double {

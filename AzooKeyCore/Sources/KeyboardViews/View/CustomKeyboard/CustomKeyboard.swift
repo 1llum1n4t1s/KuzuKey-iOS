@@ -308,7 +308,7 @@ struct CustomKeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>: 
             layoutContext: variableStates.layoutContext
         )
     }
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @State private var activeSuggestKeys: Set<String> = []
 
     init(custard: Custard) {

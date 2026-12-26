@@ -4,7 +4,7 @@ import SwiftUI
 struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     private var candidates: [ResultData] {
         Array(variableStates.resultModel.supplementaryCandidates)
@@ -80,7 +80,7 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
                         userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
                     )
                 )
-                .underline(true, color: .accentColor)
+                .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
             }
         case .systemImage(let name, let accessibilityLabel):
             Button {

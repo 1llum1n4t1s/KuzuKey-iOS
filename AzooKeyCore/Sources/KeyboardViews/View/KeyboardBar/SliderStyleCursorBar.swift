@@ -21,7 +21,7 @@ struct SliderStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension>
 
     init() {}
 
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @State private var swipeGestureState: SwipeGestureState = .inactive
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
@@ -122,6 +122,7 @@ struct SliderStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension>
                 .padding()
             }
         }
+        .accessibilityLabel("カーソルを左に移動")
     }
 
     @ViewBuilder private var moveRightButton: some View {
@@ -142,11 +143,12 @@ struct SliderStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension>
                 .padding()
             }
         }
+        .accessibilityLabel("カーソルを右に移動")
     }
 
     var body: some View {
         RadialGradient(gradient: Gradient(colors: [centerColor, edgeColor]), center: .center, startRadius: 1, endRadius: 200)
-            .cornerRadius(20)
+            .clipShape(.rect(cornerRadius: 20))
             .gesture(swipeGesture)
             .overlay {
                 HStack {

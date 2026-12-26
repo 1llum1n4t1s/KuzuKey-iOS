@@ -94,7 +94,7 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     typealias Position = (current: CGPoint, initial: CGPoint)
     @State private var top_left_edge: Position
     @State private var bottom_right_edge: Position
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     private let lineWidth: CGFloat = 6
     private let edgeRatio: CGFloat = 1 / 5
@@ -135,6 +135,9 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     func updateUserDefaults() {
+        guard !variableStates.ignoresStoredSize else {
+            return
+        }
         // UserDefaultsのデータを更新する
         variableStates.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
             value.set(
@@ -280,8 +283,10 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 let r = min(cur, max)
                 Button {
                     KeyboardFeedback<Extension>.reset()
-                    variableStates.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-                        value.setUserHasOverwrittenKeyboardHeightSetting(orientation: variableStates.keyboardOrientation)
+                    if !variableStates.ignoresStoredSize {
+                        variableStates.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
+                            value.setUserHasOverwrittenKeyboardHeightSetting(orientation: variableStates.keyboardOrientation)
+                        }
                     }
                     withAnimation(.interactiveSpring()) {
                         variableStates.resetOneHandedModeSetting()
@@ -297,6 +302,7 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                 .font(Font.system(size: r * 0.5))
                         }
                 }
+                .accessibilityLabel("元に戻す")
                 Button {
                     if self.position == .zero && self.size == self.initialSize && self.bottomOffset == 0 {
                         variableStates.setResizingMode(.fullwidth)
@@ -304,8 +310,10 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                         variableStates.setResizingMode(.onehanded)
                     }
                     variableStates.heightScaleFromKeyboardHeightSetting = 1
-                    variableStates.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-                        value.setUserHasOverwrittenKeyboardHeightSetting(orientation: variableStates.keyboardOrientation)
+                    if !variableStates.ignoresStoredSize {
+                        variableStates.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
+                            value.setUserHasOverwrittenKeyboardHeightSetting(orientation: variableStates.keyboardOrientation)
+                        }
                     }
                 } label: {
                     Circle()
@@ -317,6 +325,7 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                 .font(Font.system(size: r * 0.5))
                         }
                 }
+                .accessibilityLabel("決定")
                 Button {
                     let orientation = variableStates.keyboardOrientation
                     let baseline = Design
@@ -342,6 +351,7 @@ struct ResizingRect<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                 .font(.system(size: r * 0.5))
                         }
                 }
+                .accessibilityLabel("高さを増やす")
             }
         }
     }
@@ -353,7 +363,7 @@ struct ResizingBindingFrame<Extension: ApplicationSpecificKeyboardViewExtension>
     @Binding private var position: CGPoint
     @Binding private var size: CGSize
     @Binding private var bottomOffset: CGFloat
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     private var hideResetButtonInOneHandedMode: Bool {
         Extension.SettingProvider.hideResetButtonInOneHandedMode
     }
@@ -371,7 +381,7 @@ struct ResizingBindingFrame<Extension: ApplicationSpecificKeyboardViewExtension>
 
     private var isAtDefaultWidth: Bool {
         // 浮動小数点数の計算誤差を考慮し、0.1ポイント未満の差は「同じ」と見なします
-        self.size.width.isApproximatelyEqual(to: self.initialSize.width, absoluteTolerance: 0.1)
+        abs(self.size.width - self.initialSize.width) <= 0.1
     }
 
     @ViewBuilder
@@ -406,6 +416,7 @@ struct ResizingBindingFrame<Extension: ApplicationSpecificKeyboardViewExtension>
                     }
                     .frame(width: r, height: r)
                     .contentShape(Circle())
+                    .accessibilityLabel("サイズ調整")
                     Button {
                         variableStates.setResizingMode(.fullwidth)
                         variableStates.heightScaleFromKeyboardHeightSetting = 1
@@ -417,6 +428,7 @@ struct ResizingBindingFrame<Extension: ApplicationSpecificKeyboardViewExtension>
                     }
                     .frame(width: r, height: r)
                     .contentShape(Circle())
+                    .accessibilityLabel("全幅に戻す")
                 }
                 Spacer()
             }

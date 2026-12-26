@@ -5,7 +5,7 @@ import SwiftUI
 /// 設定1項目の表示と操作。
 @MainActor
 struct SettingsItemView: View {
-    @EnvironmentObject private var router: AppRouter
+    @Environment(AppRouter.self) private var router
 
     let item: SettingsItem
 

@@ -31,10 +31,9 @@ analyzer_rules:
 included:
   - MainApp
   - Keyboard
-  - Shared
   - azooKeyTests
   - AzooKeyCore
-  - DictionaryDebugger
+  - MainAppUITests
 excluded:
   - AzooKeyCore/.build
 type_name:

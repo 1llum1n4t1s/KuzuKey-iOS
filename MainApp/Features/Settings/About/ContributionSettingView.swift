@@ -15,7 +15,7 @@ struct ContributionSettingLinks: View {
 }
 
 struct ContributionDetailView: View {
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var reportEnabled = SettingUpdater<EnableWrongConversionReport>()
     @State private var frequency = SettingUpdater<WrongConversionReportFrequencySettingKey>()
     @State private var nickname = SettingUpdater<WrongConversionReportUserNicknameKey>()
@@ -120,7 +120,7 @@ struct ContributionDetailView: View {
 }
 
 private struct MockReportSuggestionView: View {
-    @StateObject private var variableStates = VariableStates(
+    @State private var variableStates = VariableStates(
         interfaceWidth: UIScreen.main.bounds.width,
         orientation: MainAppDesign.keyboardOrientation,
         clipboardHistoryManagerConfig: ClipboardHistoryManagerConfig(),
@@ -130,7 +130,7 @@ private struct MockReportSuggestionView: View {
     )
     var body: some View {
         ReportSuggestionView<AzooKeyKeyboardViewExtension>(content: .candidateRankingMismatch(top: .init(displayText: "間違い候補", rank: 0), selected: .init(displayText: "候補", rank: 2)))
-            .environmentObject(variableStates)
+            .environment(variableStates)
             .disabled(true)
             .clipShape(RoundedRectangle(cornerRadius: 8))
     }

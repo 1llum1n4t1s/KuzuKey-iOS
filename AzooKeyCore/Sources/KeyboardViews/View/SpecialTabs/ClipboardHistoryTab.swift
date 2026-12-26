@@ -10,9 +10,10 @@ import SwiftUI
 import SwiftUIUtils
 import SwiftUtils
 
-private final class ClipboardHistory: ObservableObject {
-    @Published private(set) var pinnedItems: [ClipboardHistoryItem] = []
-    @Published private(set) var notPinnedItems: [ClipboardHistoryItem] = []
+@Observable
+private final class ClipboardHistory {
+    private(set) var pinnedItems: [ClipboardHistoryItem] = []
+    private(set) var notPinnedItems: [ClipboardHistoryItem] = []
 
     func updatePinnedItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem]) -> Void) {
         var copied = self.pinnedItems
@@ -51,8 +52,8 @@ private final class ClipboardHistory: ObservableObject {
 
 @MainActor
 struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
-    @StateObject private var target = ClipboardHistory()
+    @Environment(VariableStates.self) private var variableStates
+    @State private var target = ClipboardHistory()
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
@@ -85,7 +86,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
         switch item.content {
         case .text(let string):
             action.registerAction(.input(string), variableStates: variableStates)
-            variableStates.undoAction = .init(action: .replaceLastCharacters([string: ""]), textChangedCount: variableStates.textChangedCount)
+            variableStates.undoAction = .init(pastedText: string, textChangedCount: variableStates.textChangedCount)
             KeyboardFeedback<Extension>.click()
         }
     }
@@ -136,7 +137,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
                 }
 
                 if self.target.notPinnedItems.isEmpty {
-                    EmptyHistoryView()
+                    EmptyHistoryView(loadFailed: variableStates.clipboardHistoryManager.collapsed)
                 } else {
                     ClipboardSection(
                         title: "履歴",
@@ -344,9 +345,11 @@ private struct ClipboardSection<TileView: View, MenuView: View>: View {
 }
 
 private struct EmptyHistoryView: View {
+    let loadFailed: Bool
+
     var body: some View {
         VStack {
-            Text("テキストをコピーするとここに追加されます")
+            Text(loadFailed ? "履歴を読み込めませんでした" : "テキストをコピーするとここに追加されます")
                 .font(.system(size: 12))
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)

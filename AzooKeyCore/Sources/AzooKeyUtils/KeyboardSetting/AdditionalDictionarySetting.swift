@@ -73,6 +73,11 @@ public struct AdditionalSystemDictionarySettingKey: KeyboardSettingKey, StoredIn
 
     public typealias Value = AdditionalSystemDictionarySetting
 
+    /// 本体アプリに旧形式の値`stored`が保存されていなければ、既定で使う辞書の名前にする
+    public static func enabledDictionaryNames(stored: [String]?) -> [String] {
+        stored ?? defaultValue.systemDictionarySettings.filter(\.value.enabled).map(\.key.rawValue)
+    }
+
     public static var value: Value {
         get {
             get() ?? defaultValue

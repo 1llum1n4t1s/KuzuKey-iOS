@@ -14,7 +14,7 @@ import SwiftUtils
 struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Binding private var isResultViewExpanded: Bool
 
     private var buttonWidth: CGFloat {
@@ -84,7 +84,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                             .id(data.id)
                                         } else {
                                             Text(Design.fonts.forceJapaneseFont(text: value, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
-                                                .underline(true, color: .accentColor)
+                                                .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
                                         }
                                     case .systemImage(let name, let accessibilityLabel):
                                         Button {
@@ -128,6 +128,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                             }
                         }
                         .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
+                        .accessibilityLabel("変換候補を開く")
                         .padding(.trailing, 10)
                     }
                 }
@@ -147,7 +148,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 }
 
 struct ResultContextMenuView: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(\.userActionManager) private var action
     private let candidate: any ResultViewItemData
     private let index: Int?
@@ -257,7 +258,7 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
             .padding(.all, 5)
             .foregroundStyle(foregroundColor(configuration: configuration)) // 文字色は常に不透明度1で描画する
             .background(AnyShapeStyle(background(configuration: configuration)))
-            .cornerRadius(5.0)
+            .clipShape(.rect(cornerRadius: 5.0))
             .compositingGroup()
             // 候補の見た目はそのままで、間の余白もタップできるようにしています。
             .padding(.horizontal, hitHeight == nil ? 0 : 5)

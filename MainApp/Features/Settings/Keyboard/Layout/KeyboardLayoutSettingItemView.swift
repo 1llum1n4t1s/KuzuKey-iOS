@@ -21,7 +21,7 @@ struct LanguageLayoutSettingView<SettingKey: LanguageLayoutKeyboardSetting>: Vie
         case english
     }
 
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var setting: SettingUpdater<SettingKey>
     private let language: Language
     private let setTogether: Bool
@@ -92,7 +92,7 @@ struct LanguageLayoutSettingView<SettingKey: LanguageLayoutKeyboardSetting>: Vie
             }
         }
         .padding(.vertical, 4)
-        .onAppear {
+        .onReloadSettings {
             setting.reload()
         }
     }

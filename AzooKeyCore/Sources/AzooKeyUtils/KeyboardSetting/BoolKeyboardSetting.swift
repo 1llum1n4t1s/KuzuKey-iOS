@@ -15,12 +15,11 @@ public protocol BoolKeyboardSettingKey: KeyboardSettingKey, StoredInUserDefault 
 public extension StoredInUserDefault where Value == Bool {
     @MainActor
     static func get() -> Value? {
-        let object = SharedStore.userDefaults.object(forKey: key)
-        return object as? Bool
+        SharedStore.settings.object(forKey: key) as? Bool
     }
     @MainActor
     static func set(newValue: Value) {
-        SharedStore.userDefaults.set(newValue, forKey: key)
+        SharedStore.settings.set(newValue, forKey: key)
     }
 }
 
@@ -260,12 +259,5 @@ private enum DeprecatedSetting {
         public static let explanation: LocalizedStringResource = "ローマ字入力の英語キーボードで、左下をシフトキーにします。数字キーは右隣へ移り、Aaキーはなくなります。"
         public static let defaultValue = false
         public static let key: String = "use_shift_key"
-    }
-
-    public struct KeepDeprecatedShiftKeyBehavior: BoolKeyboardSettingKey {
-        public static let title: LocalizedStringResource = "シフトキーの古い挙動を使う"
-        public static let explanation: LocalizedStringResource = "シフトキーの以前の挙動を利用します。iOS 18以降では廃止されます。"
-        public static let defaultValue: Bool = true
-        public static let key: String = "keep_deprecated_shift_key_behavior"
     }
 }

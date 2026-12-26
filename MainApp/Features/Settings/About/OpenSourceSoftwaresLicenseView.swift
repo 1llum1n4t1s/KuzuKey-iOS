@@ -178,6 +178,28 @@ struct OpenSourceSoftwaresLicenseView: View {
                         destination: "https://github.com/azooKey/CustardKit"
                     )
                 }
+                Section {
+                    Text(verbatim: "AzooKeyKanaKanjiConverter").font(.title).padding()
+                    Text("本アプリケーションはかな漢字変換エンジンとしてAzooKeyKanaKanjiConverterを使用しています。")
+                    Text(verbatim: "Copyright (c) 2023 Miwa / Ensan")
+                    FallbackLink("License", destination: "https://github.com/azooKey/AzooKeyKanaKanjiConverter/blob/main/LICENSE")
+                    FallbackLink(verbatim: "AzooKeyKanaKanjiConverter", destination: "https://github.com/azooKey/AzooKeyKanaKanjiConverter")
+                }
+                Group {
+                    Section {
+                        Text(verbatim: "zenz").font(.title).padding()
+                        Text("本アプリケーションはZenzaiのかな漢字変換モデルとしてzenzを使用しています。")
+                        FallbackLink(verbatim: "CC BY-SA 4.0", destination: "https://creativecommons.org/licenses/by-sa/4.0/")
+                        FallbackLink(verbatim: "zenz-v3.2-small-gguf", destination: "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf")
+                        FallbackLink(verbatim: "zenz-v3.2-xsmall-gguf", destination: "https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf")
+                    }
+                    Section {
+                        Text(verbatim: "llama.cpp").font(.title).padding()
+                        Text("本アプリケーションはZenzaiのモデルを動かすためにllama.cppを使用しています。")
+                        FallbackLink("License", destination: "https://github.com/azooKey/llama.cpp/blob/master/LICENSE")
+                        FallbackLink(verbatim: "llama.cpp", destination: "https://github.com/azooKey/llama.cpp")
+                    }
+                }
                 Group {
                     Section {
                         Text(verbatim: "Swift Algorithms").font(.title).padding()
@@ -197,6 +219,24 @@ struct OpenSourceSoftwaresLicenseView: View {
                             destination: "https://github.com/apple/swift-collections"
                         )
                     }
+                    Section {
+                        Text(verbatim: "swift-tokenizers").font(.title).padding()
+                        Text("本アプリケーションはswift-tokenizersを使用しています。")
+                        FallbackLink(verbatim: "Apache License 2.0", destination: "https://github.com/ensan-hcl/swift-tokenizers/blob/main/LICENSE")
+                        FallbackLink(verbatim: "swift-tokenizers", destination: "https://github.com/ensan-hcl/swift-tokenizers")
+                    }
+                    Section {
+                        Text(verbatim: "Jinja").font(.title).padding()
+                        Text("本アプリケーションはJinjaを使用しています。")
+                        FallbackLink(verbatim: "Apache License 2.0", destination: "https://github.com/huggingface/swift-jinja/blob/main/LICENSE")
+                        FallbackLink(verbatim: "Jinja", destination: "https://github.com/huggingface/swift-jinja")
+                    }
+                    Section {
+                        Text(verbatim: "SwiftyMarisa").font(.title).padding()
+                        Text("本アプリケーションはSwiftyMarisaを使用しています。")
+                        FallbackLink("License", destination: "https://github.com/ensan-hcl/SwiftyMarisa/blob/master/LICENSE.md")
+                        FallbackLink(verbatim: "SwiftyMarisa", destination: "https://github.com/ensan-hcl/SwiftyMarisa")
+                    }
                 }
             }
             Section {
@@ -208,7 +248,8 @@ struct OpenSourceSoftwaresLicenseView: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .navigationBarTitle(Text("オープンソースソフトウェア"), displayMode: .inline)
+        .navigationTitle(Text("オープンソースソフトウェア"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

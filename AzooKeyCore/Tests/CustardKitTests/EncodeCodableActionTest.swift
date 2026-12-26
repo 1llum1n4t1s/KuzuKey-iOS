@@ -49,11 +49,11 @@ final class EncodeCodableActionTest: XCTestCase {
 
     func testEncodeSmartMoveCursor() {
         do {
-            let target = CodableActionData.smartDelete(.init(targets: ["…"], direction: .backward))
+            let target = CodableActionData.smartMoveCursor(.init(targets: ["…"], direction: .backward))
             XCTAssertEqual(target.quickEncodeDecode(), target)
         }
         do {
-            let target = CodableActionData.smartDelete()
+            let target = CodableActionData.smartMoveCursor()
             XCTAssertEqual(target.quickEncodeDecode(), target)
         }
     }

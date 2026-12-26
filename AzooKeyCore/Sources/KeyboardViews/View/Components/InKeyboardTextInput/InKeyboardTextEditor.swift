@@ -21,7 +21,7 @@ struct InKeyboardTextEditor: View {
     }
 
     private let configuration: Configuration
-    private let id = UUID()
+    @State private var id = UUID()
     @Binding private var text: String
     @State private var proxyWrapper = IKTextDocumentProxyWrapper()
     @Environment(\.userActionManager) private var action
@@ -47,7 +47,7 @@ private final class IKTextView: UITextView {}
 private struct TextViewWrapper: UIViewRepresentable {
     @Binding var proxyWrapper: IKTextDocumentProxyWrapper
     @Binding var text: String
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(\.userActionManager) private var action
     var configuration: InKeyboardTextEditor.Configuration
 
@@ -90,6 +90,8 @@ private struct TextViewWrapper: UIViewRepresentable {
 
         func textViewDidBeginEditing(_ view: UITextView) {
             parent.text = view.text ?? ""
+            // 登録は次の描画まで遅れるので、フォーカスが移ったことを先に伝える
+            parent.action.setTextDocumentProxy(.preference(.ikTextField))
             parent.proxyWrapper.proxy = IKTextDocumentProxy(input: view)
         }
 
@@ -117,14 +119,13 @@ private struct TextViewWrapper: UIViewRepresentable {
 
         func notifyDidChange(_ textInput: any UITextInput) {
             let proxy = IKTextDocumentProxy(input: textInput)
+            self.parent.action.setTextDocumentProxy(.preference(.ikTextField))
             self.parent.action.notifySomethingDidChange(
                 a_left: proxy.documentContextBeforeInput ?? "",
                 a_center: proxy.selectedText ?? "",
                 a_right: proxy.documentContextAfterInput ?? "",
                 variableStates: self.parent.variableStates
             )
-            self.parent.action.setTextDocumentProxy(.preference(.ikTextField))
-            self.parent.variableStates.setUIReturnKeyType(type: .default)
         }
 
         // MARK: こちらで`textWillChange`などをハンドルすることで、`KeyboardViewController`では扱われなくなる

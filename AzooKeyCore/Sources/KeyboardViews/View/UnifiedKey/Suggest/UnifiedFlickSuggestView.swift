@@ -4,7 +4,7 @@ import SwiftUI
 
 @MainActor
 struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.colorScheme) private var colorScheme
     private let model: any UnifiedKeyModelProtocol<Extension>
@@ -186,7 +186,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
                         .zIndex(1)
                     Rectangle()
                         .strokeAndFill(
-                            fillContent: theme.keyAccentColor ?? .blue,
+                            fillContent: theme.keyAccentColor ?? Design.colors.keyAccentColor,
                             strokeContent: .gray,
                             lineWidth: 0.5
                         )

@@ -2,18 +2,18 @@ import SwiftUI
 
 @main
 struct MainApp: App {
-    @StateObject private var router = AppRouter()
-    @StateObject private var keyboardConfiguration = KeyboardConfigurationState()
-    @StateObject private var onboarding = OnboardingState()
-    @StateObject private var reviewPrompt = RequestReviewManager()
+    @State private var router = AppRouter()
+    @State private var keyboardConfiguration = KeyboardConfigurationState()
+    @State private var onboarding = OnboardingState()
+    @State private var reviewPrompt = RequestReviewManager()
 
     var body: some Scene {
         WindowGroup {
             AppRootView()
-                .environmentObject(router)
-                .environmentObject(keyboardConfiguration)
-                .environmentObject(onboarding)
-                .environmentObject(reviewPrompt)
+                .environment(router)
+                .environment(keyboardConfiguration)
+                .environment(onboarding)
+                .environment(reviewPrompt)
                 .onAppear {
                     AppLaunchTasks.performInitialSetup()
                 }

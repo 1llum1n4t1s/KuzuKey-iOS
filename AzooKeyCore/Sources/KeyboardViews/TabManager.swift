@@ -43,6 +43,10 @@ extension TabData {
                 return .existential(.special(.emoji))
             case .symbol_list_tab:
                 return .existential(.special(.symbol_list))
+            case .theme_list_tab:
+                return .existential(.special(.theme_list))
+            case .quick_settings_tab:
+                return .existential(.special(.quick_settings))
             }
         case .custom:
             return .existential(.custard(.errorMessage))
@@ -154,9 +158,24 @@ public struct TabManager {
         self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
     }
 
-    mutating func closeKeyboard() {
+    @MainActor mutating func closeKeyboard(variableStates: VariableStates) {
+        var changesTab = false
+        if case let .existential(.special(tab)) = self.currentTab, tab.closesWithKeyboard {
+            self.currentTab = self.lastTab ?? Self.getDefaultTab(config: config).managerTab
+            self.lastTab = nil
+            changesTab = true
+        }
         // 一時的なタブは入力欄に合わせたものなので、次に開く入力欄へは持ち越さない
+        if self.temporalTab != nil {
+            self.temporalTab = nil
+            changesTab = true
+        }
         self.lastTemporalTab = nil
+        // 同じ画面が作り直されずに再び表示されることがあるので、入力方式と言語もここで戻す
+        if changesTab {
+            let actualTab = Self.existentialTab(of: self.tab, config: config)
+            self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language ?? self.lastTextLanguage)
+        }
     }
 
     private mutating func rememberTab() {

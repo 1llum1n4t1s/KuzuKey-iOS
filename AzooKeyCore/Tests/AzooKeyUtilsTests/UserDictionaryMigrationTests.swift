@@ -67,6 +67,78 @@ final class UserDictionaryMigrationTests: XCTestCase {
         XCTAssertEqual(TemplateData(template: migrated[0].formatLiteral!, name: "").literal.export(), tpl.literal.export())
     }
 
+    func test_random_strings_survive_export_and_import() {
+        let strings = ["Good morning", "a\"b", "c\\d"]
+        var literal: any TemplateLiteralProtocol = RandomTemplateLiteral(value: .string(strings))
+        for _ in 0 ..< 2 {
+            let exported = TemplateLiteralStorage.export(literal)
+            literal = TemplateData(template: exported, name: "").literal
+            XCTAssertEqual((literal as? RandomTemplateLiteral)?.value, .string(strings))
+        }
+    }
+
+    func test_legacy_random_strings_are_unescaped_once() {
+        let strings = ["Good morning", "a\"b", "c\\d", "e\\sf"]
+        // 変換器のexport()は、以前の版が保存していた2回エスケープした形になる
+        let legacy = RandomTemplateLiteral(value: .string(strings)).export()
+
+        let restored = TemplateLiteralStorage.unescapingLegacyRandomStrings(legacy)
+        XCTAssertEqual((TemplateData(template: restored, name: "").literal as? RandomTemplateLiteral)?.value, .string(strings))
+
+        let (migrated, _) = UserDictionaryMigrator.migrate(
+            entries: [makeEntry(id: 9, word: "{{挨拶}}")],
+            templates: [TemplateData(template: legacy, name: "挨拶")]
+        )
+        XCTAssertEqual((TemplateData(template: migrated[0].formatLiteral!, name: "").literal as? RandomTemplateLiteral)?.value, .string(strings))
+    }
+
+    func test_random_double_range_is_made_finite() {
+        for (from, to) in [(Double.nan, 1), (-Double.infinity, .infinity), (-Double.greatestFiniteMagnitude, .greatestFiniteMagnitude)] {
+            let literal = TemplateLiteralStorage.sanitizing(RandomTemplateLiteral(value: .double(from: from, to: to)).export())
+            guard case let .double(from: left, to: right) = (TemplateData(template: literal, name: "").literal as? RandomTemplateLiteral)?.value else {
+                XCTFail("Expected a double range"); continue
+            }
+            XCTAssertTrue(left <= right && (right - left).isFinite)
+        }
+        let valid = RandomTemplateLiteral(value: .double(from: -0.5, to: 1.5)).export()
+        XCTAssertEqual(TemplateLiteralStorage.sanitizing(valid), valid)
+        XCTAssertNil(TemplateLiteralStorage.double(from: "inf"))
+        XCTAssertNil(TemplateLiteralStorage.double(from: "1e308"))
+        XCTAssertEqual(TemplateLiteralStorage.double(from: "1.5"), 1.5)
+    }
+
+    func test_out_of_range_date_delta_is_clamped() {
+        let date = DateTemplateLiteral(format: "yyyy", type: .western, language: .japanese, delta: "200000000000000", deltaUnit: 86400)
+        let clamped = TemplateLiteralStorage.clampingDateDelta(date.export())
+        XCTAssertEqual((TemplateData(template: clamped, name: "").literal as? DateTemplateLiteral)?.delta, "1000000000")
+    }
+
+    func test_dictionary_lines_register_each_part_of_speech() {
+        var entry = makeEntry(id: 7, word: "a\tb\nc")
+        entry.isPersonName = true
+        entry.isPlaceName = true
+        let columns = UserDictionaryLineBuilder.lines(for: entry).map { $0.split(separator: "\t").map(String.init) }
+        XCTAssertEqual(columns.map(\.count), [6, 6])
+        XCTAssertEqual(columns.map { $0[1] }, ["a b c", "a b c"])
+        XCTAssertNotEqual(columns[0][2], columns[1][2])
+    }
+
+    func test_dictionary_lines_do_not_conjugate_templates() {
+        var entry = makeEntry(id: 8, word: "走る")
+        entry.ruby = "はしる"
+        entry.isVerb = true
+        entry.isTemplateMode = true
+        entry.formatLiteral = TemplateLiteralStorage.export(RandomTemplateLiteral(value: .int(from: 1, to: 6)))
+        let lines = UserDictionaryLineBuilder.lines(for: entry)
+        XCTAssertEqual(lines.count, 1)
+        XCTAssertEqual(lines.first?.split(separator: "\t").dropFirst().first.map(String.init), entry.formatLiteral)
+    }
+
+    func test_missing_legacy_dictionary_setting_uses_default() {
+        XCTAssertEqual(AdditionalSystemDictionarySettingKey.enabledDictionaryNames(stored: nil), ["emoji"])
+        XCTAssertEqual(AdditionalSystemDictionarySettingKey.enabledDictionaryNames(stored: []), [])
+    }
+
     func test_date_prefix_suffix_are_quoted_in_format() {
         // prefix contains ASCII letters that could be interpreted as pattern letters if not quoted
         let date = DateTemplateLiteral(format: "yyyy", type: .western, language: .japanese, delta: "0", deltaUnit: 1)

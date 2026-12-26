@@ -31,19 +31,25 @@ public struct KeyboardSetting<T: KeyboardSettingKey> {
 /// 生の`SettingKey`の値を`@State`で宣言した場合、更新の反映ができない。
 /// `SettingUpdater`で包むことで、設定の更新を行いつつUIの更新も行われるようにできる。
 @MainActor public struct SettingUpdater<Wrapped: KeyboardSettingKey> {
+    private var currentValue: Wrapped.Value
+
     public var value: Wrapped.Value {
-        didSet {
-            let newValue = value
+        get {
+            currentValue
+        }
+        set {
+            currentValue = newValue
             Wrapped.value = newValue
         }
     }
 
     public init() {
-        self.value = Wrapped.value
+        self.currentValue = Wrapped.value
     }
 
+    /// 保存されている値を読み直す。書き戻すと、キーボード側で変えた値が古いものとして捨てられるので、読むだけにする。
     public mutating func reload() {
-        self.value = Wrapped.value
+        self.currentValue = Wrapped.value
     }
 }
 

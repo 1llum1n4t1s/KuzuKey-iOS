@@ -4,7 +4,6 @@ import SwiftUI
 /// KuzuKey（Windows版）の配色にそろえた、アプリに付属する着せ替え。
 /// 値は保存済みの選択（`ThemeIndices`）で使うので変えない。負の値にして、利用者が作った着せ替えの番号と重ならないようにする。
 enum KuzuKeyTheme: Int, CaseIterable {
-    case light = -2
     case dark = -3
     case oneDark = -4
     case pastelPink = -5
@@ -14,7 +13,6 @@ enum KuzuKeyTheme: Int, CaseIterable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .light: "ライト"
         case .dark: "ダーク"
         case .oneDark: "OneDark"
         case .pastelPink: "パステルピンク"
@@ -26,7 +24,6 @@ enum KuzuKeyTheme: Int, CaseIterable {
 
     var theme: AzooKeyTheme {
         switch self {
-        case .light: Self.lightTheme
         case .dark: Self.darkTheme
         case .oneDark: Self.oneDarkTheme
         case .pastelPink: Self.pastelPinkTheme
@@ -36,10 +33,6 @@ enum KuzuKeyTheme: Int, CaseIterable {
         }
     }
 
-    private static let lightTheme = make(
-        background: 0xE4E4E5, key: 0xFFFFFF, specialKey: 0xCDCDD1, pushedKey: 0xB9B9BF,
-        text: 0x1D1D1F, border: 0xD8D8DB, suggest: 0xFFFFFF, accent: 0x0071E3, accentText: 0xFFFFFF
-    )
     private static let darkTheme = make(
         background: 0x1C1C1E, key: 0x48484A, specialKey: 0x2C2C2E, pushedKey: 0x5E5E61,
         text: 0xF5F5F7, border: 0x3A3A3C, suggest: 0x48484A, accent: 0x0A6CFF, accentText: 0xFFFFFF

@@ -12,7 +12,7 @@ import SwiftUIUtils
 
 @MainActor
 struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Binding private var isResultViewExpanded: Bool
     @Environment(Extension.Theme.self) private var theme
     // CursorBarは操作がない場合に非表示にする。これをハンドルするためのタスク
@@ -115,12 +115,25 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
         case systemImage(String)
     }
     @Environment(Extension.Theme.self) private var theme
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     private var action: () -> Void
     private let label: LabelType
+    private let accessibilityName: LocalizedStringKey?
 
-    init(label: LabelType, action: @escaping () -> Void) {
+    /// 読み上げ名が要らないラベル。画像だけのラベルは、もう一方の`init`で名前を渡す。
+    enum SelfDescribingLabelType {
+        case azooKeyIcon
+    }
+
+    init(label _: SelfDescribingLabelType, action: @escaping () -> Void) {
+        self.label = .azooKeyIcon
+        self.accessibilityName = nil
+        self.action = action
+    }
+
+    init(label: LabelType, accessibilityLabel: LocalizedStringKey, action: @escaping () -> Void) {
         self.label = label
+        self.accessibilityName = accessibilityLabel
         self.action = action
     }
 
@@ -159,6 +172,7 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
                     Image(systemName: name)
                         .frame(width: iconSize, height: iconSize)
                         .foregroundStyle(buttonLabelColor)
+                        .accessibilityLabel(accessibilityName ?? "")
                 }
             }
         }

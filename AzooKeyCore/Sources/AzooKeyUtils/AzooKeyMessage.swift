@@ -14,13 +14,13 @@ public enum MessageIdentifier: String, CaseIterable, MessageIdentifierProtocol {
     case ver3_0_zenzai_introduction = "ver3.0_zenzai_introduction"
     case iOS26_4_new_emoji = "iOS_26_4_new_emoji_commit"                    // MARK: frozen
     case iOS18_4_new_emoji = "iOS_18_4_new_emoji_commit"                    // MARK: frozen
-    case iOS17_4_new_emoji = "iOS_17_4_new_emoji_commit"                    // MARK: frozen
     case ver1_9_user_dictionary_update = "ver1_9_user_dictionary_update_release" // MARK: frozen
 
     // MARK: 過去にプロダクションで用いていたメッセージID
     // ver1_9_user_dictionary_updateが実行されれば不要になるので、この宣言は削除
     // case ver1_5_update_loudstxt = "ver1_5_update_loudstxt"           // MARK: frozen
-    // iOS17_4_new_emojiが実行されれば不要になるので、これらの宣言は削除
+    // 対応するiOSの下限を上げて不要になったので、これらの宣言は削除
+    // case iOS17_4_new_emoji = "iOS_17_4_new_emoji_commit"                    // MARK: frozen
     // case iOS16_4_new_emoji = "iOS_16_4_new_emoji_commit"                    // MARK: frozen
     // case iOS14_5_new_emoji = "iOS_14_5_new_emoji_fixed_ver_1_6_1"    // MARK: frozen
     // case iOS15_4_new_emoji = "iOS_15_4_new_emoji"                    // MARK: frozen
@@ -36,7 +36,7 @@ public enum MessageIdentifier: String, CaseIterable, MessageIdentifierProtocol {
         switch self {
         case .ver1_9_user_dictionary_update:
             return true
-        case .iOS26_4_new_emoji, .iOS18_4_new_emoji, .iOS17_4_new_emoji, .mock, .ver3_0_zenzai_introduction:
+        case .iOS26_4_new_emoji, .iOS18_4_new_emoji, .mock, .ver3_0_zenzai_introduction:
             return false
         }
     }
@@ -79,11 +79,8 @@ public enum AzooKeyMessageProvider: ApplicationSpecificKeyboardViewMessageProvid
                     }
                 },
                 silentDoneCondition: {
-                    // ダウンロードがv3.0.3以降の場合はDone
-                    if (SharedStore.initialAppVersion ?? .azooKey_v1_7_1) >= .azooKey_v3_0_3 {
-                        return true
-                    }
-                    return false
+                    // 辞書の作り直しは本体アプリの起動時に自動で行う
+                    true
                 },
                 containerAppShouldMakeItDone: { false }
             ),
@@ -100,32 +97,8 @@ public enum AzooKeyMessageProvider: ApplicationSpecificKeyboardViewMessageProvid
                     }
                 },
                 silentDoneCondition: {
-                    // ダウンロードがv2.4.0以降の場合はDone
-                    if (SharedStore.initialAppVersion ?? .azooKey_v1_7_1) >= .azooKey_v2_4_0 {
-                        return true
-                    }
-                    return false
-                },
-                containerAppShouldMakeItDone: { false }
-            ),
-            MessageData(
-                id: .iOS17_4_new_emoji,
-                title: "お知らせ",
-                description: "iOS17.4で「🙂‍↕️️ (うなづく顔)」「🙂‍↔️️ (首を振る顔)」「🐦‍🔥️ (不死鳥)」などの新しい絵文字が追加されました。本体アプリを開き、データを更新しますか？",
-                button: .two(primary: .openContainerURL(text: "更新", url: "kuzukey://", autoDone: false), secondary: .later),
-                precondition: {
-                    if #available(iOS 17.4, *) {
-                        return true
-                    } else {
-                        return false
-                    }
-                },
-                silentDoneCondition: {
-                    // ダウンロードがv2.2.3以降の場合はDone
-                    if (SharedStore.initialAppVersion ?? .azooKey_v1_7_1) >= .azooKey_v2_2_3 {
-                        return true
-                    }
-                    return false
+                    // 辞書の作り直しは本体アプリの起動時に自動で行う
+                    true
                 },
                 containerAppShouldMakeItDone: { false }
             ),
@@ -141,11 +114,8 @@ public enum AzooKeyMessageProvider: ApplicationSpecificKeyboardViewMessageProvid
                     return FileManager.default.fileExists(atPath: binaryFilePath)
                 },
                 silentDoneCondition: {
-                    // ダウンロードがv1.9以降の場合はDone
-                    if (SharedStore.initialAppVersion ?? .azooKey_v1_7_1) >= .azooKey_v1_9 {
-                        return true
-                    }
-                    return false
+                    // 辞書の作り直しは本体アプリの起動時に自動で行う
+                    true
                 },
                 containerAppShouldMakeItDone: {
                     // ユーザ辞書に登録がない場合はDoneにして良い。

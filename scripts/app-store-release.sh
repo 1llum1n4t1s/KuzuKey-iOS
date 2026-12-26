@@ -257,6 +257,8 @@ if [[ "${ACTION}" != "upload-only" ]]; then
     )
     ARCHIVE_COMMAND+=("${AUTHENTICATION_ARGS[@]}")
     ARCHIVE_COMMAND+=("DEVELOPMENT_TEAM=${TEAM_ID}")
+    # Archive時のSwiftLintが自動修正でソースを書き換えないようにする（記録したコミットと一致させるため）
+    ARCHIVE_COMMAND+=("CI=true")
 
     if [[ -n "${BUILD_NUMBER}" ]]; then
         ARCHIVE_COMMAND+=("CURRENT_PROJECT_VERSION=${BUILD_NUMBER}")

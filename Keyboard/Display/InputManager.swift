@@ -162,7 +162,6 @@ final class InputManager {
             halfWidthKanaCandidate: true,
             learningType: learningType,
             maxMemoryCount: 65536,
-            shouldResetMemory: MemoryResetCondition.shouldReset(),
             memoryDirectoryURL: Self.memoryDirectoryURL,
             sharedContainerURL: Self.sharedContainerURL,
             textReplacer: self.textReplacer,
@@ -247,7 +246,6 @@ final class InputManager {
         } else if #available(iOS 18.4, *) {
             Bundle.main.bundleURL.appendingPathComponent("emoji_all_E16.0.txt", isDirectory: false)
         } else {
-            // in this case, always satisfies #available(iOS 17.4, *)
             Bundle.main.bundleURL.appendingPathComponent("emoji_all_E15.1.txt", isDirectory: false)
         }
     })
@@ -273,6 +271,8 @@ final class InputManager {
         guard self.isSelected || self.composingText.isEmpty else {
             return
         }
+        // 選択中に左隣の文字の候補を出しても、選択範囲を消さずには置き換えられない
+        let left = center.isEmpty ? left : ""
         let results = self.textReplacer.getReplacementCandidate(left: left, center: center, right: right, target: target)
         if let updateResult {
             updateResult {
@@ -427,8 +427,30 @@ final class InputManager {
         debug("closeKeyboard: キーボードが閉じます")
         self.kanaKanjiConverter.commitUpdateLearningData()
         self.kanaKanjiConverter.updateUserDictionaryURL(Self.sharedContainerURL, forceReload: true)
+        // 検索欄の未確定は、proxyを外すと本文へ向かうので先に終える
+        if self.displayedTextManager.isEditingInKeyboardTextField {
+            self.stopComposition()
+        }
         self.displayedTextManager.closeKeyboard()
         _ = self.enter()
+        // カーソルより後ろの未確定が、次の入力欄へ残らないようにする
+        self.stopComposition()
+    }
+
+    /// 貼り付けた文字列を取り消す。直前にあると確かめられないときは何も消さない
+    @MainActor func deletePastedText(_ text: String) {
+        // 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
+        if self.isSelected || !(self.displayedTextManager.selectedText ?? "").isEmpty {
+            return
+        }
+        if !self.composingText.isEmpty {
+            guard self.composingText.convertTargetBeforeCursor.hasSuffix(text) else {
+                return
+            }
+            self.deleteBackward(convertTargetCount: text.count)
+        } else if self.displayedTextManager.documentContextBeforeInput()?.hasSuffix(text) == true {
+            self.displayedTextManager.deleteBackward(count: text.count)
+        }
     }
 
     /// 「現在入力中として表示されている文字列で確定する」というセマンティクスを持った操作である。
@@ -566,7 +588,8 @@ final class InputManager {
             return
         }
         // 選択状態ではオール削除になる
-        if self.isSelected {
+        // 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
+        if self.isSelected || (self.composingText.isEmpty && !(self.displayedTextManager.selectedText ?? "").isEmpty) {
             // 選択部分を削除する
             self.displayedTextManager.deleteBackward(count: 1)
             // 変換をリセットする
@@ -596,8 +619,11 @@ final class InputManager {
     ///  - returns: 削除した文字列
     @MainActor func smoothDelete(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
         // 選択状態ではオール削除になる
-        if self.isSelected {
-            let targetText = self.composingText.convertTarget
+        // 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
+        let selectedText = self.displayedTextManager.selectedText ?? ""
+        if self.isSelected || !selectedText.isEmpty {
+            // 読みではなく、画面で選択していた文字列を返す
+            let targetText = selectedText.isEmpty ? self.composingText.convertTarget : selectedText
             // 選択部分を完全に削除する
             self.displayedTextManager.deleteBackward(count: 1)
             // Compositionをリセットする
@@ -617,11 +643,8 @@ final class InputManager {
                 self.stopComposition()
                 return targetText
             }
-            // カーソルを先頭に移動する
-            self.moveCursor(count: self.composingText.convertTarget.count)
-            if requireSetResult {
-                setResult()
-            }
+            // 残った文字列を変換できるように、カーソルを末尾に移動する
+            self.moveCursor(count: self.composingText.convertTarget.count, requireSetResult: requireSetResult)
             return targetText
         }
 
@@ -631,8 +654,13 @@ final class InputManager {
             if nexts.contains(last) {
                 break
             } else {
-                targetText.insert(last, at: targetText.startIndex)
+                let context = self.surroundingContext()
                 self.displayedTextManager.deleteBackward(count: 1)
+                // ホストが削除を受け付けないと終わらなくなる
+                if context == self.surroundingContext() {
+                    return targetText
+                }
+                targetText.insert(last, at: targetText.startIndex)
                 deletedCount += 1
             }
         }
@@ -645,12 +673,18 @@ final class InputManager {
         return targetText
     }
 
+    /// 削除やカーソル移動が効いたかを確かめるための、カーソル前後の文字列
+    @MainActor private func surroundingContext() -> [String?] {
+        [self.displayedTextManager.documentContextBeforeInput(), self.displayedTextManager.documentContextAfterInput]
+    }
+
     /// テキストの進行方向に、特定の文字まで削除する
     /// 入力中はカーソルから右側を全部消す
     @MainActor func smoothDeleteForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
         // 選択状態ではオール削除になる
-        if self.isSelected {
-            let targetText = self.composingText.convertTarget
+        let selectedText = self.displayedTextManager.selectedText ?? ""
+        if self.isSelected || !selectedText.isEmpty {
+            let targetText = selectedText.isEmpty ? self.composingText.convertTarget : selectedText
             // 完全に削除する
             self.displayedTextManager.deleteBackward(count: 1)
             // Compositionをリセットする
@@ -679,7 +713,11 @@ final class InputManager {
             if nexts.contains(first) {
                 break
             } else {
+                let context = self.surroundingContext()
                 self.displayedTextManager.deleteForward(count: 1)
+                if context == self.surroundingContext() {
+                    return targetText
+                }
                 targetText.append(first)
                 deletedCount += 1
             }
@@ -720,7 +758,11 @@ final class InputManager {
             if nexts.contains(last) {
                 break
             } else {
+                let context = self.surroundingContext()
                 self.displayedTextManager.moveCursor(count: -1)
+                if context == self.surroundingContext() {
+                    return
+                }
                 movedCount += 1
             }
         }
@@ -755,7 +797,11 @@ final class InputManager {
             if nexts.contains(first) {
                 break
             } else {
+                let context = self.surroundingContext()
                 self.displayedTextManager.moveCursor(count: 1)
+                if context == self.surroundingContext() {
+                    return
+                }
                 movedCount += 1
             }
         }
@@ -825,6 +871,14 @@ final class InputManager {
         }
         // 言語の指定がない場合は、入力中のテキストの範囲でreplaceを実施する。
         if keyboardLanguage == .none {
+            // 選択中の削除は選択範囲を消すので、選択した文字列そのものだけを置き換える
+            if let selectedText = displayedTextManager.selectedText, !selectedText.isEmpty {
+                if let replace = table[selectedText] {
+                    self.displayedTextManager.deleteBackward(count: 1)
+                    self.displayedTextManager.insertText(replace)
+                }
+                return
+            }
             let leftside = displayedTextManager.documentContextBeforeInput() ?? ""
             for count in (counts.min...counts.max).reversed() where count <= leftside.count {
                 if let replace = table[String(leftside.suffix(count))] {
@@ -858,14 +912,14 @@ final class InputManager {
 
     /// キーボード経由でのカーソル移動
     @MainActor func moveCursor(count: Int, requireSetResult: Bool = true) {
-        if self.isSelected {
-            // ただ横に動かす(選択解除)
-            self.displayedTextManager.moveCursor(count: 1)
-            // 解除する
-            self.stopComposition()
+        if count == 0 {
             return
         }
-        if count == 0 {
+        if self.isSelected {
+            // 向きの側へ動かして選択を解除する
+            self.displayedTextManager.moveCursor(count: count < 0 ? -1 : 1)
+            // 解除する
+            self.stopComposition()
             return
         }
         // 入力中の文字が空の場合は普通に動かす
@@ -902,6 +956,8 @@ final class InputManager {
         }
         // ライブ変換有効
         if liveConversionEnabled {
+            // 移動先で差分編集すると本文を壊すので、ここで入力を終える
+            self.stopComposition()
             return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
         }
         let actualCount = composingText.moveCursorFromCursorPosition(count: count)
@@ -970,7 +1026,8 @@ final class InputManager {
 
     // ユーザが文章を選択した場合、その部分を入力中であるとみなす(再変換)
     @MainActor func userSelectedText(text: String, lengthLimit: Int) {
-        self.composingText.stopComposition()
+        // 表示側に前の未確定が残ると、次の差分編集で選択の左まで消える
+        self.stopComposition()
         // 文字がない場合
         if text.isEmpty
             // 文字数が多すぎる場合
@@ -979,7 +1036,8 @@ final class InputManager {
             || text.hasPrefix("http")
             // 扱いにくい文字を含む場合
             || text.contains("\n") || text.contains("\r") || text.contains(" ") || text.contains("\t") {
-            self.setResult()
+            // setResultは空文字の挿入で選択を消しうるので呼ばない。候補はstopCompositionで消えている
+            updateResult? { $0.resetSupplementaryCandidates() }
             return
         }
         // 過去のログを見て、再変換に利用する
@@ -995,13 +1053,27 @@ final class InputManager {
         self.stopComposition()
     }
 
+    /// 変換し、学習の消去が要求されていれば消去してから変換し直す
+    @MainActor private func requestCandidatesResettingMemoryIfNeeded(_ inputData: ComposingText, options: ConvertRequestOptions) -> ConversionResult {
+        let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        // 変換器が学習の保存先を知るのは、文字のある変換を一度通したあと
+        guard !inputData.convertTarget.isEmpty, let identifier = MemoryResetCondition.pendingResetIdentifier() else {
+            return results
+        }
+        self.kanaKanjiConverter.resetMemory()
+        MemoryResetCondition.markFinished(identifier)
+        // 消去前の学習を含む途中結果を捨てる
+        self.kanaKanjiConverter.stopComposition()
+        return self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+    }
+
     /// 変換リクエストを送信し、結果をDisplayed Textにも反映する関数
     @MainActor func setResult() {
         let inputData = composingText.prefixToCursorPosition()
         debug("InputManager.setResult: value to be input", inputData)
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
         debug("InputManager.setResult: options", options)
-        let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        let results = self.requestCandidatesResettingMemoryIfNeeded(inputData, options: options)
 
         // 表示を更新する
         if !self.isSelected {

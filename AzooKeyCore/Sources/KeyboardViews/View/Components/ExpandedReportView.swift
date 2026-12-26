@@ -3,7 +3,7 @@ import SwiftUI
 @MainActor
 struct ExpandedReportView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     let state: ReportDetailState
 

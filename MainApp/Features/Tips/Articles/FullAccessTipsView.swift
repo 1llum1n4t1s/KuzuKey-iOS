@@ -10,7 +10,7 @@ import KeyboardViews
 import SwiftUI
 
 struct FullAccessTipsView: View {
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     var body: some View {
         TipsContentView("フルアクセスについて") {
             TipsContentParagraph {

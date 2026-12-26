@@ -3,7 +3,7 @@ import SwiftUI
 
 @MainActor
 struct BoolSettingView<SettingKey: BoolKeyboardSettingKey>: View {
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var setting: SettingUpdater<SettingKey>
 
     init(_ key: SettingKey) {
@@ -21,7 +21,7 @@ struct BoolSettingView<SettingKey: BoolKeyboardSettingKey>: View {
             Toggle(isOn: $setting.value) {
                 SettingLabel(title: SettingKey.title, explanation: SettingKey.explanation)
             }
-            .onAppear {
+            .onReloadSettings {
                 setting.reload()
             }
         }

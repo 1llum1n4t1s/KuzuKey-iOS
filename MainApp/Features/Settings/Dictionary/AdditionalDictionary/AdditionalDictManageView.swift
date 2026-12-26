@@ -61,14 +61,15 @@ struct AdditionalDictBlockManager: OnOffSettingSet {
     }
 }
 
-final class AdditionalDictManager: ObservableObject {
-    @MainActor @Published var systemDict: AdditionalSystemDictManager {
+@Observable
+final class AdditionalDictManager {
+    @MainActor var systemDict: AdditionalSystemDictManager {
         didSet {
             self.userDictUpdate()
         }
     }
 
-    @MainActor @Published var blockTargets: AdditionalDictBlockManager {
+    @MainActor var blockTargets: AdditionalDictBlockManager {
         didSet {
             self.userDictUpdate()
         }
@@ -76,7 +77,7 @@ final class AdditionalDictManager: ObservableObject {
 
     @MainActor init() {
         let systemDictList = UserDefaults.standard.array(forKey: "additional_dict") as? [String]
-        self.systemDict = .init(dataList: systemDictList ?? [])
+        self.systemDict = .init(dataList: AdditionalSystemDictionarySettingKey.enabledDictionaryNames(stored: systemDictList))
 
         let blockList = UserDefaults.standard.array(forKey: "additional_dict_blocks") as? [String]
         self.blockTargets = .init(dataList: blockList ?? [])
@@ -131,7 +132,7 @@ final class AdditionalDictManager: ObservableObject {
 @MainActor
 private struct ClassicAdditionalDictManageViewMain: View {
     let style: AdditionalDictManageViewMain.Style
-    @StateObject private var viewModel = AdditionalDictManager()
+    @State private var viewModel = AdditionalDictManager()
 
     var body: some View {
         Section(header: Text("利用するもの")) {
@@ -239,12 +240,13 @@ struct AdditionalDictManageViewMain: View {
 }
 
 struct AdditionalDictManageView: View {
-    @EnvironmentObject private var reviewPrompt: RequestReviewManager
+    @Environment(RequestReviewManager.self) private var reviewPrompt
     var body: some View {
         Form {
             AdditionalDictManageViewMain()
         }
-        .navigationBarTitle(Text("絵文字と顔文字"), displayMode: .inline)
+        .navigationTitle(Text("絵文字と顔文字"))
+        .navigationBarTitleDisplayMode(.inline)
         .onDisappear {
             reviewPrompt.shouldTryRequestReview = true
         }

@@ -22,7 +22,7 @@ struct KanjiLargeTextTipsView: View {
             }
 
             TipsContentParagraph {
-                Text("長押し後表示される画面で「大きな文字で表示する」をタップします。")
+                Text("長押し後表示される画面で「大きな文字で表示」をタップします。")
                 TipsImage(.largeTextTips2)
             }
 

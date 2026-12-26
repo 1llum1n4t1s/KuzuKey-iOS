@@ -30,9 +30,10 @@ extension LanguageLayout: Savable {
 
 public extension StoredInUserDefault where Value == LanguageLayout {
     @MainActor static func get() -> Value? {
-        if let data = SharedStore.userDefaults.data(forKey: key), let type = LanguageLayout.get(data) {
+        let object = SharedStore.settings.object(forKey: key)
+        return if let object, let type = LanguageLayout.get(object) {
             type
-        } else if let string = SharedStore.userDefaults.string(forKey: key) {
+        } else if let string = object as? String {
             switch string {
             case "flick": .flick
             case "roman": .qwerty
@@ -43,7 +44,7 @@ public extension StoredInUserDefault where Value == LanguageLayout {
         }
     }
     @MainActor static func set(newValue: Value) {
-        SharedStore.userDefaults.set(newValue.saveValue, forKey: key)
+        SharedStore.settings.set(newValue.saveValue, forKey: key)
     }
 }
 

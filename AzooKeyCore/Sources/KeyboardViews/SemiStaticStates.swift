@@ -11,17 +11,16 @@ import Foundation
 import SwiftUI
 
 /// 実行しないと値が確定しないが、実行されれば全く変更されない値。収容アプリでも共有できる形にすること。
+@Observable
 public final class SemiStaticStates: @unchecked Sendable {
     public static let shared = SemiStaticStates()
     private init() {}
 
     @MainActor public func setup() {
-        if !self.setupFinished {
-            self.needsInputModeSwitchKey = UIInputViewController().needsInputModeSwitchKey
-            self.hasFullAccess = UIInputViewController().hasFullAccess
-        }
+        // 許可の状態は変わりうるので、呼ばれるたびに読み直す
+        self.needsInputModeSwitchKey = UIInputViewController().needsInputModeSwitchKey
+        self.hasFullAccess = UIInputViewController().hasFullAccess
     }
-    private var setupFinished = false
 
     // MARK: 端末依存の値
     private(set) public var needsInputModeSwitchKey = true
@@ -29,7 +28,7 @@ public final class SemiStaticStates: @unchecked Sendable {
         self.needsInputModeSwitchKey = bool
     }
 
-    private(set) public lazy var hapticsAvailable = false
+    private(set) public var hapticsAvailable = false
     public func setHapticsAvailable() {
         self.hapticsAvailable = CHHapticEngine.capabilitiesForHardware().supportsHaptics
     }

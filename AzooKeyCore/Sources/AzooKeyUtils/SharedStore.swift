@@ -12,6 +12,20 @@ import SwiftUtils
 
 public enum SharedStore {
     @MainActor public static let userDefaults = UserDefaults(suiteName: Self.appGroupKey)!
+    @MainActor private(set) static var settings = LayeredSettings(shared: userDefaults, local: nil, canWriteShared: { true })
+
+    /// キーボードの起動時に呼ぶ。フルアクセスがない間の設定の変更を、キーボード側に保存するようにする。
+    @MainActor public static func useKeyboardLocalSettings() {
+        settings = LayeredSettings(shared: userDefaults, local: .standard, canWriteShared: { SemiStaticStates.shared.hasFullAccess })
+    }
+
+    /// フルアクセスがない間に変えた設定を、本体アプリからも見えるようにする。
+    @MainActor public static func shareKeyboardLocalSettings() {
+        guard SemiStaticStates.shared.hasFullAccess else { return }
+        settings.moveOverridesToShared(except: [ThemeIndexManager.selectionKey])
+        ThemeIndexManager.shareLocalSelection()
+    }
+
     public static let bundleName = "com.kuzukey.app.keyboard"
     public static let appGroupKey = "group.com.kuzukey.app"
 

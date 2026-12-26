@@ -20,7 +20,8 @@ struct ContactView: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .navigationBarTitle(Text("お問い合わせ"), displayMode: .inline)
+        .navigationTitle(Text("お問い合わせ"))
+        .navigationBarTitleDisplayMode(.inline)
 
     }
 }

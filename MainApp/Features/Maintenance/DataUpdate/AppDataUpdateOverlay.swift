@@ -11,7 +11,7 @@ struct AppDataUpdateOverlay: View {
                 switch data.id {
                 case .mock, .ver3_0_zenzai_introduction:
                     EmptyView()
-                case .ver1_9_user_dictionary_update, .iOS17_4_new_emoji, .iOS18_4_new_emoji, .iOS26_4_new_emoji:
+                case .ver1_9_user_dictionary_update, .iOS18_4_new_emoji, .iOS26_4_new_emoji:
                     DataUpdateView(id: data.id, manager: $messageManager) {
                         AdditionalDictManager().userDictUpdate()
                     }

@@ -9,7 +9,7 @@
 import SwiftUI
 
 struct UseContactInfoSettingTipsView: View {
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     var body: some View {
         TipsContentView("連絡先の名前を変換に使う") {
             TipsContentParagraph {

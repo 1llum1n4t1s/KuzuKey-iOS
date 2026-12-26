@@ -13,7 +13,7 @@ import SwiftUIUtils
 @MainActor
 public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     private let model: any SimpleKeyModelProtocol<Extension>
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
@@ -34,6 +34,18 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
 
     @State private var isPressed = false
     @State private var pressStartDate = Date()
+    /// 指が大きく動いた押下は入力しない。
+    @State private var isPressAbandoned = false
+    /// 離す時点では状態が変わり得るので、予約した長押しを覚えて終了する。
+    @State private var reservedLongPress: LongpressActionType?
+
+    private func endReservedLongPress() {
+        guard let reserved = reservedLongPress else {
+            return
+        }
+        reservedLongPress = nil
+        action.registerLongPressActionEnd(reserved)
+    }
 
     private func label(width: CGFloat) -> some View {
         model.label(width: keyViewWidth, states: variableStates)
@@ -74,26 +86,32 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
                         TouchDownAndTouchUpGestureView {
                             isPressed = true
                             pressStartDate = Date()
+                            isPressAbandoned = false
                             model.feedback(variableStates: variableStates)
-                            action.reserveLongPressAction(self.model.longPressActions(variableStates: variableStates), taskStartDuration: self.longpressDuration, variableStates: variableStates)
+                            let longPressActions = self.model.longPressActions(variableStates: variableStates)
+                            reservedLongPress = longPressActions
+                            action.reserveLongPressAction(longPressActions, taskStartDuration: self.longpressDuration, variableStates: variableStates)
                         } touchMovedCallBack: { state  in
                             if state.distance > 15 {
                                 isPressed = false
-                                pressStartDate = Date()
-                                action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
+                                isPressAbandoned = true
+                                endReservedLongPress()
                             }
                         } touchUpCallBack: {state in
                             isPressed = false
-                            action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
-                            if Date().timeIntervalSince(pressStartDate) < longpressDuration && state.distance < 30 {
+                            endReservedLongPress()
+                            if !isPressAbandoned && state.distance <= 15 && Date().timeIntervalSince(pressStartDate) < longpressDuration {
                                 action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
                                 self.model.additionalOnPress(variableStates: variableStates)
                             }
+                        } touchCancelCallBack: {
+                            isPressed = false
+                            endReservedLongPress()
                         }
                     }
                 }
                 .onDisappear {
-                    action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
+                    endReservedLongPress()
                 }
             }
             .frame(width: keyViewWidth, height: keyViewHeight)

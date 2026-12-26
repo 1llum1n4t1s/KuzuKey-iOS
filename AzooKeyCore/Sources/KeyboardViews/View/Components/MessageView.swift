@@ -12,7 +12,7 @@ import SwiftUI
 struct MessageView<ID: MessageIdentifierProtocol>: View {
     private let data: MessageData<ID>
     @Binding private var manager: MessageManager<ID>
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(\.userActionManager) private var action
 
     init(data: MessageData<ID>, manager: Binding<MessageManager<ID>>) {

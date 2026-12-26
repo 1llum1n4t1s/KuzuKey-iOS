@@ -8,6 +8,11 @@
 
 import SwiftUI
 
+/// 未確定の文字列（MarkedText）があるかを答えられる`UITextDocumentProxy`
+public protocol MarkedTextReportingProxy: UITextDocumentProxy {
+    var hasMarkedText: Bool { get }
+}
+
 public enum AnyTextDocumentProxy {
     /// メインの`UITextDocumentProxy`の設定に用いる
     case mainProxy((any UITextDocumentProxy)?)

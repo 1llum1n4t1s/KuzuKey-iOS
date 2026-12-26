@@ -67,13 +67,15 @@ components:
 - **押したキー**: 文字キーと機能キーの間の明るさ（`HighlightedKeyColor`）。
 - **キーボードの背景**: ライトは `BackGroundColor_iOS15`（Display P3 の 209, 210, 216）、ダークは黒。
 
+この節のキーと背景の値は、着せ替えを読めないときの代わりの表示と、配列設定のプレビューで使う（`AzooKeySpecificTheme.default`）。既定の着せ替え「自動」は、OS のキーボードの背景にソフトライトで重ねるので、色は OS に従う。
+
 ### Named Rules
 
 **The One Accent Rule.** アクセントは1つの着せ替えに1色だけ。付属の配色は `ThemeData.accentColor` に自分の色を持つ。利用者が作った着せ替えには青を重ねず、`keyAccentColor` が nil を返して、選択中を背景の明るさで示す。
 
 ### 付属の配色
 
-Windows 版の KuzuKey と同じ7種（ライト、ダーク、OneDark、パステルピンク、パステルブルー、パステルオーロラ、WindowsXP 風）。値は `KuzuKeyTheme.swift` が正本。文字と地の対比は 4.5 以上にする（押している間だけは除く）。
+既定は、端末の外観モードに合わせてライトとダークが切り替わる「自動」。ほかに Windows 版の KuzuKey と同じ6種（ダーク、OneDark、パステルピンク、パステルブルー、パステルオーロラ、WindowsXP 風）。値は `KuzuKeyTheme.swift` が正本。文字と地の対比は 4.5 以上にする（押している間だけは除く）。
 
 ## Typography
 
@@ -111,6 +113,10 @@ Windows 版の KuzuKey と同じ7種（ライト、ダーク、OneDark、パス�
 ### Keyboard Bar
 
 SF Symbols を同じ大きさで等間隔に並べる。一時的に開いた表示には、右端に閉じるボタン（`xmark.circle.fill`）を置く。
+
+### Keyboard Panels
+
+タブバーのボタンは、すべてキーボードの中で完結させる。設定と着せ替えは `PanelTabContainer` のパネルで開き、本体アプリへ移るのは、パネルの右下にある `arrow.up.forward.app` 付きのボタンだけにする。オンとオフは色だけでなく文字でも示す。
 
 ### Setting Rows
 

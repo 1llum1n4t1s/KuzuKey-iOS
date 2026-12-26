@@ -6,11 +6,16 @@
 //  Copyright © 2023 ensan. All rights reserved.
 //
 
+import KeyboardExtensionUtils
 import SwiftUtils
 import UIKit
 
-final class IKTextDocumentProxy: NSObject, UITextDocumentProxy {
+final class IKTextDocumentProxy: NSObject, MarkedTextReportingProxy {
     private var input: any UITextInput
+
+    var hasMarkedText: Bool {
+        self.input.markedTextRange != nil
+    }
 
     var documentContextBeforeInput: String? {
         if self.input.markedTextRange != nil {

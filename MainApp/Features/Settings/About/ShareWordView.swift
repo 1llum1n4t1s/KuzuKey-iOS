@@ -62,7 +62,8 @@ struct ShareWordView: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .navigationBarTitle(Text("azooKeyに単語の追加を提案"), displayMode: .inline)
+        .navigationTitle(Text("azooKeyに単語の追加を提案"))
+        .navigationBarTitleDisplayMode(.inline)
 
     }
 }

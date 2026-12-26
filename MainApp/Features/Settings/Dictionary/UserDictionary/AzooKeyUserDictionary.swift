@@ -17,13 +17,12 @@ import SwiftUI
 import SwiftUIUtils
 import SwiftUtils
 
-private final class UserDictManagerVariables: ObservableObject {
-    @Published var items: [UserDictionaryData] = [
-        UserDictionaryData(ruby: "くずきー", word: "KuzuKey", isVerb: false, isPersonName: true, isPlaceName: false, id: 0)
-    ]
-    @Published var mode: Mode = .list
-    @Published var selectedItem: EditableUserDictionaryData?
-    @Published var templates = TemplateData.load()
+@Observable
+private final class UserDictManagerVariables {
+    var items: [UserDictionaryData] = []
+    var mode: Mode = .list
+    var selectedItem: EditableUserDictionaryData?
+    var templates = TemplateData.load()
 
     enum Mode {
         case list, details
@@ -46,8 +45,8 @@ private final class UserDictManagerVariables: ObservableObject {
 }
 
 struct AzooKeyUserDictionaryView: View {
-    @ObservedObject private var variables: UserDictManagerVariables = UserDictManagerVariables()
-    @EnvironmentObject private var reviewPrompt: RequestReviewManager
+    @State private var variables = UserDictManagerVariables()
+    @Environment(RequestReviewManager.self) private var reviewPrompt
 
     var body: some View {
         UserDictionaryDataListView(variables: variables)
@@ -61,17 +60,35 @@ struct AzooKeyUserDictionaryView: View {
 private struct UserDictionaryDataListView: View {
     private let exceptionKey = "その他"
 
-    @ObservedObject private var variables: UserDictManagerVariables
+    private let variables: UserDictManagerVariables
     @State private var editMode = EditMode.inactive
+    @State private var addsFirstWord = false
 
     init(variables: UserDictManagerVariables) {
         self.variables = variables
+    }
+
+    private var newWordEditor: UserDictionaryDataEditor {
+        let id = variables.items.map { $0.id }.max()
+        return UserDictionaryDataEditor(
+            UserDictionaryData.emptyData(id: (id ?? -1) + 1),
+            variables: variables
+        )
     }
 
     var body: some View {
         Form {
             Section {
                 Text("変換候補に単語を追加することができます。iOSの標準のユーザ辞書とは異なります。")
+            }
+            if variables.items.isEmpty {
+                Section {
+                    Text("登録した単語はまだありません")
+                        .foregroundStyle(.secondary)
+                    Button("追加する", systemImage: "plus") {
+                        addsFirstWord = true
+                    }
+                }
             }
             let currentGroupedItems: [String: [UserDictionaryData]] = Dictionary(grouping: variables.items, by: {$0.ruby.first.map {String($0)} ?? exceptionKey}).mapValues {$0.sorted {$0.id < $1.id}}
             let keys = currentGroupedItems.keys
@@ -81,7 +98,7 @@ private struct UserDictionaryDataListView: View {
                     Section(header: Text(key)) {
                         ForEach(currentGroupedItems[key]!) {data in
                             NavigationLink {
-                                UserDictionaryDataEditor(data.makeEditableData(), variables: variables)
+                                UserDictionaryDataEditor(data, variables: variables)
                             } label: {
                                 LabeledContent {
                                     Text(data.ruby)
@@ -119,15 +136,15 @@ private struct UserDictionaryDataListView: View {
         .onAppear {
             variables.templates = TemplateData.load()
         }
-        .navigationBarTitle(Text("ユーザ辞書"), displayMode: .inline)
+        .navigationDestination(isPresented: $addsFirstWord) {
+            newWordEditor
+        }
+        .navigationTitle(Text("ユーザ辞書"))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
-                    let id = variables.items.map { $0.id }.max()
-                    UserDictionaryDataEditor(
-                        UserDictionaryData.emptyData(id: (id ?? -1) + 1).makeEditableData(),
-                        variables: variables
-                    )
+                    newWordEditor
                 } label: {
                     Label("追加する", systemImage: "plus")
                 }
@@ -155,30 +172,34 @@ private struct UserDictionaryDataListView: View {
 
 @MainActor
 private struct UserDictionaryDataEditor: CancelableEditor {
-    @ObservedObject private var item: EditableUserDictionaryData
-    @ObservedObject private var variables: UserDictManagerVariables
+    // 一覧が作り直されても、編集中の内容を保つ
+    @State private var item: EditableUserDictionaryData
+    /// 編集を始めたときに、まだ登録されていなかったかどうか
+    @State private var isNew: Bool
+    private let variables: UserDictManagerVariables
     @Environment(\.dismiss) private var dismiss
     // 日付・時刻変換用のテンプレート編集一時領域
-    @State private var templateLiteralData: TemplateData = TemplateData(template: DateTemplateLiteral.example.export(), name: "")
+    @State private var templateLiteralData: TemplateData
 
     // CancelableEditor Conformance
-    typealias EditTarget = (EditableUserDictionaryData, [TemplateData])
-    fileprivate let base: EditTarget
+    typealias EditTarget = (UserDictionaryData, [TemplateData])
+    @State fileprivate var base: EditTarget
 
-    init(_ item: EditableUserDictionaryData, variables: UserDictManagerVariables) {
-        self.item = item
+    /// - note: ここで監視対象の値を読むと、呼び出し元の一覧が編集のたびに作り直されるので、値型で受け取る
+    init(_ data: UserDictionaryData, variables: UserDictManagerVariables) {
         self.variables = variables
-        self.base = (item.copy(), variables.templates)
-        if let literal = item.data.formatLiteral {
-            self._templateLiteralData = State(initialValue: TemplateData(template: literal, name: ""))
-        } else {
-            self._templateLiteralData = State(initialValue: TemplateData(template: DateTemplateLiteral.example.export(), name: ""))
-        }
+        self._item = State(initialValue: data.makeEditableData())
+        self._isNew = State(initialValue: !variables.items.contains(where: {$0.id == data.id}))
+        self._base = State(initialValue: (data, variables.templates))
+        self._templateLiteralData = State(
+            initialValue: TemplateData(template: data.formatLiteral ?? DateTemplateLiteral.example.export(), name: "")
+        )
     }
 
     @State private var shareThisWord = false
     @State private var showConfirmationDialogue = false
     @State private var sending = false
+    @State private var isCancelled = false
     @FocusState private var focusOnWordField: Bool?
 
     @ViewBuilder
@@ -255,13 +276,15 @@ private struct UserDictionaryDataEditor: CancelableEditor {
             }
             if item.data.isTemplateMode {
                 TemplateEditorView($templateLiteralData) { template in
-                    item.data.formatLiteral = template.literal.export()
+                    // 取消のあとに届く終了時の保存で、戻した内容を上書きしない
+                    guard !isCancelled else { return }
+                    item.data.formatLiteral = TemplateLiteralStorage.export(template.literal)
                     templateLiteralData = template
                 }
             }
             if ExternalSubmission.isEnabled,
                !item.data.isTemplateMode,
-               self.base.0.data.shared != true || (self.base.0.data != self.item.data) {
+               self.base.0.shared != true || (self.base.0 != self.item.data) {
                 Toggle(isOn: $shareThisWord) {
                     HStack {
                         Text("この単語をシェアする")
@@ -333,14 +356,24 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     }
 
     fileprivate func cancel() {
+        isCancelled = true
         item.reset(from: base.0)
         variables.templates = base.1
+        // アプリが背面へ回ったときに保存した、書きかけの内容を取り消す
+        if let index = variables.items.firstIndex(where: {$0.id == self.item.id}) {
+            if self.isNew {
+                variables.items.remove(at: index)
+            } else {
+                variables.items[index] = base.0
+            }
+            variables.save()
+        }
         dismiss()
     }
 
     @MainActor
     private func save() {
-        if item.error == nil {
+        if !isCancelled && item.error == nil {
             if let itemIndex = variables.items.firstIndex(where: {$0.id == self.item.id}) {
                 variables.items[itemIndex] = item.makeStableData()
             } else {
@@ -384,20 +417,13 @@ private struct UserDictionaryShareConfirmationView: View {
                 .textFieldStyle(.roundedBorder)
                 .padding(.vertical)
 
-            var secondaryColor: AnyShapeStyle {
-                if #available(iOS 17, *) {
-                    AnyShapeStyle(.blue.secondary)
-                } else {
-                    AnyShapeStyle(.blue)
-                }
-            }
             Button("シェアせずに保存", role: .cancel) {
                 self.saveWithoutShareAction()
             }
             .foregroundStyle(.white)
             .font(.headline)
             .fontWeight(.regular)
-            .buttonStyle(LargeButtonStyle(backgroundStyle: secondaryColor))
+            .buttonStyle(LargeButtonStyle(backgroundStyle: .blue.secondary))
             Button("シェアして保存") {
                 self.saveWithShareAction(note)
             }

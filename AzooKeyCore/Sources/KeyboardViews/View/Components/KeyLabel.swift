@@ -73,9 +73,10 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     private var textColor: Color?
     private var textSize: Design.Fonts.LabelFontSizeStrategy
     private var isOnAccent = false
+    private var accessibilityName: LocalizedStringKey?
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     private var mainKeyColor: Color {
         if let textColor {
@@ -156,10 +157,17 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                     .allowsHitTesting(false)
             }
         case let .image(imageName):
-            Image(systemName: imageName)
-                .font(Design.fonts.iconImageFont(self.textSize, theme: theme))
-                .foregroundStyle(mainKeyColor)
-                .allowsHitTesting(false)
+            let image = Image(systemName: imageName)
+            Group {
+                if let label = accessibilityName ?? Self.accessibilityName(forSystemImage: imageName) {
+                    image.accessibilityLabel(label)
+                } else {
+                    image
+                }
+            }
+            .font(Design.fonts.iconImageFont(self.textSize, theme: theme))
+            .foregroundStyle(mainKeyColor)
+            .allowsHitTesting(false)
 
         case let .customImage(imageName):
             Image(imageName)
@@ -206,6 +214,30 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     consuming func onAccent() -> Self {
         self.isOnAccent = true
         return self
+    }
+
+    /// 画像だけのキーの読み上げ名を、用途に合わせて指定する。
+    consuming func accessibilityName(_ name: LocalizedStringKey) -> Self {
+        self.accessibilityName = name
+        return self
+    }
+
+    private static func accessibilityName(forSystemImage name: String) -> LocalizedStringKey? {
+        switch name {
+        case "delete.left": "削除"
+        case "shift", "shift.fill": "シフト"
+        case "capslock", "capslock.fill": "大文字固定"
+        case "textformat.123": "数字と記号"
+        case "ellipsis.bubble": "記号一覧"
+        case "arrow.left": "カーソルを左に移動"
+        case "arrow.right": "カーソルを右に移動"
+        case "arrowtriangle.left.and.line.vertical.and.arrowtriangle.right": "カーソル移動"
+        case "arrow.uturn.backward": "戻る"
+        case "face.smiling": "絵文字"
+        case "doc.on.clipboard": "ペースト"
+        case "arrow.up.left.and.arrow.down.right", "arrow.down.right.and.arrow.up.left": "絵文字の大きさを変える"
+        default: nil
+        }
     }
 
     consuming func textColor(_ color: Color?) -> Self {

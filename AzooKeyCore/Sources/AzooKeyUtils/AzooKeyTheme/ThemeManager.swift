@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import ImageIO
 import KeyboardThemes
 import SwiftUI
 import SwiftUtils
@@ -14,7 +15,8 @@ import UIKit
 
 struct ThemeIndices: Codable, Equatable {
     static var defaultThemeIndex: Int { 0 }
-    static var classicDefaultThemeIndex: Int { -1 }
+    /// 自動の着せ替えに統合した、以前の「Classic」と「ライト」の番号。別の着せ替えに使い回さない。
+    private static let mergedThemeIndices: Set<Int> = [-1, -2]
     var currentIndices: [Int] = [0]
     var selectedIndex: Int = 0
     var selectedIndex_dark: Int = 0
@@ -34,19 +36,28 @@ struct ThemeIndices: Codable, Equatable {
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.currentIndices = try container.decode([Int].self, forKey: .currentIndices)
-        self.selectedIndex = try container.decode(Int.self, forKey: .selectedIndex)
-        let selectedIndex_dark = try? container.decode(Int.self, forKey: .selectedIndex_dark)
+        let selectedIndex = try container.decode(Int.self, forKey: .selectedIndex)
+        let selectedIndex_dark = (try? container.decode(Int.self, forKey: .selectedIndex_dark)) ?? selectedIndex
+        self.selectedIndex = Self.resolvingMerged(selectedIndex)
+        self.selectedIndex_dark = Self.resolvingMerged(selectedIndex_dark)
+    }
 
-        if let selectedIndex_dark {
-            self.selectedIndex_dark = selectedIndex_dark
-        } else {
-            self.selectedIndex_dark = selectedIndex
-        }
+    private static func resolvingMerged(_ index: Int) -> Int {
+        mergedThemeIndices.contains(index) ? defaultThemeIndex : index
     }
 }
 
 public struct ThemeIndexManager: Equatable {
+    static let selectionKey = "theme_selection"
+
     private var index: ThemeIndices
+    /// ファイルに保存されている選択。キーボード側の控えが今も有効かどうかを見分けるために使う。
+    private var savedSelection: [Int]
+
+    private init(index: ThemeIndices) {
+        self.index = index
+        self.savedSelection = [index.selectedIndex, index.selectedIndex_dark]
+    }
 
     private static func fileURL(name: String) -> URL {
         let directoryPath = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
@@ -68,7 +79,29 @@ public struct ThemeIndexManager: Equatable {
         }
     }
 
-    public static func load() -> Self {
+    @MainActor public static func load() -> Self {
+        var manager = loadFile()
+        // 選んだあとに本体アプリで削除された着せ替えは使わない
+        if let selection = SharedStore.settings.resolve(manager.savedSelection, forKey: selectionKey) as? [Int],
+           selection.count == 2, selection.allSatisfy(manager.indices.contains) {
+            manager.index.selectedIndex = selection[0]
+            manager.index.selectedIndex_dark = selection[1]
+        }
+        return manager
+    }
+
+    @MainActor static func shareLocalSelection() {
+        var manager = load()
+        if manager.savedSelection != manager.selection {
+            do {
+                try manager.saveSelection()
+            } catch {
+                debug(error)
+            }
+        }
+    }
+
+    private static func loadFile() -> Self {
         directoryExistCheck()
         let themeIndexURL = fileURL(name: "themes/index.json")
         do {
@@ -77,38 +110,55 @@ public struct ThemeIndexManager: Equatable {
             return self.init(index: themeIndex)
         } catch {
             debug(error)
-            return self.init(index: ThemeIndices())
+            // 一覧を失うと、次に作る着せ替えが今あるファイルを上書きするので、残っているファイルから作り直す
+            return self.init(index: ThemeIndices(currentIndices: [ThemeIndices.defaultThemeIndex] + savedThemeIndices()))
         }
     }
 
-    public func save() {
-        let themeIndexURL = Self.fileURL(name: "themes/index.json")
+    private static func savedThemeIndices() -> [Int] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: fileURL(name: "themes").path)) ?? []
+        return names.compactMap { name in
+            guard name.hasPrefix("theme_"), name.hasSuffix(".theme") else { return nil }
+            return Int(name.dropFirst(6).dropLast(6))
+        }.sorted()
+    }
+
+    private var selection: [Int] {
+        [index.selectedIndex, index.selectedIndex_dark]
+    }
+
+    @MainActor private mutating func saveSelection() throws {
         do {
-            let data = try JSONEncoder().encode(self.index)
-            try data.write(to: themeIndexURL, options: .atomicWrite)
+            try SharedStore.settings.store(selection, over: savedSelection, forKey: Self.selectionKey) {
+                try self.writeIndex()
+                self.savedSelection = self.selection
+            }
         } catch {
-            debug(error)
+            // 保存できなかった選択を、選んだように見せない
+            self = Self.load()
+            throw error
         }
+    }
+
+    private func writeIndex() throws {
+        let data = try JSONEncoder().encode(self.index)
+        try data.write(to: Self.fileURL(name: "themes/index.json"), options: .atomic)
     }
 
     public func themeTitle(at index: Int) -> LocalizedStringKey? {
         switch index {
-        case ThemeIndices.classicDefaultThemeIndex:
-            "Classic"
         case ThemeIndices.defaultThemeIndex:
-            "Default"
+            "自動（ライト／ダーク）"
         default:
             KuzuKeyTheme(rawValue: index)?.title
         }
     }
 
-    public func theme(at index: Int) throws -> AzooKeyTheme {
+    /// - Parameter maxPictureSize: 背景画像の長辺の上限（ピクセル）。一覧のように多くの着せ替えを同時に読むときに指定する。
+    public func theme(at index: Int, maxPictureSize: Int? = nil) throws -> AzooKeyTheme {
         // 特殊ケース
         if index == ThemeIndices.defaultThemeIndex {
             return AzooKeySpecificTheme.native
-        }
-        if index == ThemeIndices.classicDefaultThemeIndex {
-            return AzooKeySpecificTheme.default
         }
         if let theme = KuzuKeyTheme(rawValue: index) {
             return theme.theme
@@ -119,15 +169,31 @@ public struct ThemeIndexManager: Equatable {
 
         // 背景画像を設定する
         if case let .path(path) = themeData.picture,
-           let data = try? Data(contentsOf: Self.fileURL(name: path)),
-           let uiImage = UIImage(data: data) {
+           let uiImage = Self.picture(at: Self.fileURL(name: path), maxSize: maxPictureSize) {
             themeData.picture = .uiImage(uiImage)
         }
 
         return themeData
     }
 
-    public mutating func saveTheme(theme: AzooKeyTheme) throws -> Int {
+    private static func picture(at url: URL, maxSize: Int?) -> UIImage? {
+        guard let maxSize else {
+            return (try? Data(contentsOf: url)).flatMap(UIImage.init(data:))
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxSize,
+        ]
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        return UIImage(cgImage: image)
+    }
+
+    @MainActor public mutating func saveTheme(theme: AzooKeyTheme) throws -> Int {
+        // キーボードの中で変えた選択を、古い値で上書きしない
+        self = Self.load()
         var saveData = theme
         let id: Int
         if let _id = saveData.id {
@@ -138,11 +204,16 @@ public struct ThemeIndexManager: Equatable {
             saveData.id = id
         }
 
-        // 背景画像を設定する
+        // 背景画像を設定する。着せ替えを書けなかったときに背景だけが変わらないよう、別名で書いて最後に置き換える
+        let imagePath = "themes/theme_\(id)_bg.png"
+        let pendingImageURL = Self.fileURL(name: "themes/theme_\(id)_bg_new.png")
+        defer {
+            try? FileManager.default.removeItem(at: pendingImageURL)
+        }
+        var hasPendingImage = false
         if case let .uiImage(image) = saveData.picture, let pngImageData = image.pngData() {
-            let imagePath = "themes/theme_\(id)_bg.png"
-            let fileURL = Self.fileURL(name: imagePath)
-            try pngImageData.write(to: fileURL)
+            try pngImageData.write(to: pendingImageURL, options: .atomic)
+            hasPendingImage = true
             saveData.picture = .path(imagePath)
         }
 
@@ -151,37 +222,52 @@ public struct ThemeIndexManager: Equatable {
             let encoder = JSONEncoder()
             let data = try encoder.encode(saveData)
             let fileURL = Self.fileURL(name: "themes/theme_\(id).theme")
-            try data.write(to: fileURL)
+            try data.write(to: fileURL, options: .atomic)
+        }
+        if hasPendingImage, rename(pendingImageURL.path, Self.fileURL(name: imagePath).path) != 0 {
+            throw CocoaError(.fileWriteUnknown)
         }
 
-        if !self.index.currentIndices.contains(id) {
-            self.index.currentIndices.append(id)
+        // 一覧にある着せ替えの編集では、一覧は変わらない
+        if self.index.currentIndices.contains(id) {
+            return id
         }
-        self.save()
+        self.index.currentIndices.append(id)
+        // 一覧に載らなければ保存できていないので、失敗を呼び出し元に伝える
+        do {
+            try self.writeIndex()
+        } catch {
+            self = Self.load()
+            throw error
+        }
         return id
     }
 
-    public mutating func select(at index: Int) {
+    @MainActor public mutating func select(at index: Int) throws {
+        self = Self.load()
         self.index.selectedIndex = index
         self.index.selectedIndex_dark = index
-        self.save()
+        try self.saveSelection()
     }
 
-    public mutating func selectForLightMode(at index: Int) {
+    @MainActor public mutating func selectForLightMode(at index: Int) throws {
+        self = Self.load()
         self.index.selectedIndex = index
-        self.save()
+        try self.saveSelection()
     }
 
-    public mutating func selectForDarkMode(at index: Int) {
+    @MainActor public mutating func selectForDarkMode(at index: Int) throws {
+        self = Self.load()
         self.index.selectedIndex_dark = index
-        self.save()
+        try self.saveSelection()
     }
 
-    public mutating func remove(index: Int) {
+    @MainActor public mutating func remove(index: Int) throws {
         // アプリに付属する着せ替えは削除しない
         if index <= 0 {
             return
         }
+        self = Self.load()
         self.index.currentIndices = self.index.currentIndices.filter {$0 != index}
         if index == self.index.selectedIndex {
             self.index.selectedIndex = ThemeIndices.defaultThemeIndex
@@ -189,7 +275,13 @@ public struct ThemeIndexManager: Equatable {
         if index == self.index.selectedIndex_dark {
             self.index.selectedIndex_dark = ThemeIndices.defaultThemeIndex
         }
-        self.save()
+        do {
+            try self.writeIndex()
+        } catch {
+            // 一覧に残っている着せ替えのファイルを消さない
+            self = Self.load()
+            throw error
+        }
         // 背景画像のない着せ替えもあるので、あるファイルだけを消す
         for name in ["themes/theme_\(index).theme", "themes/theme_\(index)_bg.png"] {
             let path = Self.fileURL(name: name).path
@@ -207,7 +299,7 @@ public struct ThemeIndexManager: Equatable {
     /// 選ぶ画面に出す順番。利用者が作ったものを新しい順に並べ、そのあとに付属の着せ替えを続ける。
     public var indices: [Int] {
         index.currentIndices.filter {$0 > 0}.sorted(by: >)
-            + [ThemeIndices.defaultThemeIndex, ThemeIndices.classicDefaultThemeIndex]
+            + [ThemeIndices.defaultThemeIndex]
             + KuzuKeyTheme.allCases.map(\.rawValue)
     }
 

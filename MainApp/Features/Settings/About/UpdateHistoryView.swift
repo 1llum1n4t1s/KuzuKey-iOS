@@ -12,6 +12,17 @@ import SwiftUI
 struct UpdateHistoryView: View {
     var body: some View {
         Form {
+            VersionView("1.0.0", releaseDate: "2026年12月26日") {
+                ParagraphView(String(localized: "azooKeyを元に、KuzuKeyとして作り直しました。")) {
+                    String(localized: "キー配列、キーのすき間、文字の大きさを見直しました")
+                    String(localized: "何も入力していないときはタブバー、入力中は予測候補を表示します")
+                    String(localized: "設定画面を目的別の分類に作り直しました")
+                    String(localized: "KuzuKeyと同じ配色の着せ替えを追加しました")
+                }
+            }
+            Section {
+                Text("ここから下は、元になったazooKeyの更新履歴です。")
+            }
             // version 3系
             Group {
                 // version 3.1系
@@ -33,11 +44,6 @@ struct UpdateHistoryView: View {
                     }
                 }
                 VersionView("3.1", releaseDate: "2026年08月26日") {
-                    if #unavailable(iOS 18) {
-                        ParagraphView("お知らせ。") {
-                            "バージョン3.2以降でiOS 17のサポートを終了します。iOS 18を最新の状態にアップデートすることで、引き続きご利用いただけます。ご不便をおかけしますが、よろしくお願いいたします"
-                        }
-                    }
                     ParagraphView("新機能を追加しました。") {
                         "QWERTY形式のカスタムタブを作成・編集できるようになりました"
                         "かな漢字変換を行わずに文字を入力する「直接入力」アクションを追加しました"
@@ -132,11 +138,6 @@ struct UpdateHistoryView: View {
                         }
                     }
                     VersionView("2.4", releaseDate: "2025年05月15日") {
-                        if #unavailable(iOS 17) {
-                            ParagraphView("お知らせ。") {
-                                "バージョン2.5以降でiOS 16のサポートを終了します。iOS 17以上で引き続きご利用いただけます。ご不便をおかけしますが、よろしくお願いいたします"
-                            }
-                        }
                         ParagraphView("デフォルトテーマを一新しました") {
                             "デフォルトテーマを刷新し、よりOS標準に近いクリアなデザインを採用しました"
                             "従来のテーマは「Classic」として引き続き提供します"
@@ -213,11 +214,6 @@ struct UpdateHistoryView: View {
                         }
                     }
                     VersionView("2.2", releaseDate: "2023年11月3日") {
-                        if #unavailable(iOS 16) {
-                            ParagraphView("お知らせ。") {
-                                "バージョン2.3以降でiOS 15のサポートを終了します。iOS 16以上で引き続きご利用いただけます。ご不便をおかけしますが、よろしくお願いいたします"
-                            }
-                        }
                         ParagraphView("予測変換を大幅に強化しました。") {
                             "確定したあとに続けて打つ文字を予測するようになりました"
                             "より妥当な予測候補が表示されるようになりました"
@@ -622,7 +618,8 @@ struct UpdateHistoryView: View {
                     ParagraphView("azooKeyを公開しました。")
                 }
             }
-        }.navigationBarTitle(Text("更新履歴"), displayMode: .inline)
+        }.navigationTitle(Text("更新履歴"))
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

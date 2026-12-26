@@ -16,7 +16,7 @@ public protocol MessageIdentifierProtocol: Hashable, Identifiable, Sendable {
 }
 
 public struct MessageData<ID: MessageIdentifierProtocol>: Sendable {
-    public init(id: ID, title: String, description: String, button: MessageData<ID>.MessageButtonStyle, precondition: @Sendable @escaping () -> Bool, silentDoneCondition: @Sendable @escaping @MainActor () -> Bool, containerAppShouldMakeItDone: @Sendable @escaping () -> Bool) {
+    public init(id: ID, title: LocalizedStringResource, description: LocalizedStringResource, button: MessageData<ID>.MessageButtonStyle, precondition: @Sendable @escaping () -> Bool, silentDoneCondition: @Sendable @escaping @MainActor () -> Bool, containerAppShouldMakeItDone: @Sendable @escaping () -> Bool) {
         self.id = id
         self.title = title
         self.description = description
@@ -30,10 +30,10 @@ public struct MessageData<ID: MessageIdentifierProtocol>: Sendable {
     public let id: ID
 
     /// タイトル
-    let title: String
+    let title: LocalizedStringResource
 
     /// 説明
-    let description: String
+    let description: LocalizedStringResource
 
     /// ボタン
     let button: MessageButtonStyle
@@ -65,7 +65,7 @@ public struct MessageData<ID: MessageIdentifierProtocol>: Sendable {
 
     public enum MessagePrimaryButtonStyle: Sendable {
         /// 指定した文字列でボタンを表示し、押した場合 指定URLで収容アプリを開く
-        case openContainerURL(text: String, url: String, autoDone: Bool = false)
+        case openContainerURL(text: LocalizedStringResource, url: String, autoDone: Bool = false)
 
         /// 「了解」と表示し、押した場合メッセージのステータスを完了に変更する
         case OK

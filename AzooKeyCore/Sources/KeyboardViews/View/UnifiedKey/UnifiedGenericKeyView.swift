@@ -97,6 +97,8 @@ private struct PressLifecycle: Sendable {
     // Pointers
     var flickStartLocation: CGPoint?
     var doublePress = DoublePressTracker()
+    /// このキーが予約した長押し。離す時点では状態が変わり得るので、予約した値で終了する。
+    var reservedLongPress: LongpressActionType?
     enum Outcome: Sendable, Equatable {
         case linearVariation
         case action
@@ -137,7 +139,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     @State private var flickSuggestType: FlickSuggestType?
     @State private var qwertySuggestType: QwertySuggestType?
 
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
@@ -207,6 +209,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         let duration = longpressDuration(variation.longPressActions)
         lifecycle.longPressTask?.cancel()
         lifecycle.longPressTask = nil
+        lifecycle.reservedLongPress = variation.longPressActions
         action.reserveLongPressAction(
             variation.longPressActions,
             taskStartDuration: duration,
@@ -220,6 +223,14 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 return true
             }
         )
+    }
+
+    private func endReservedLongPress() {
+        guard let reserved = lifecycle.reservedLongPress else {
+            return
+        }
+        lifecycle.reservedLongPress = nil
+        action.registerLongPressActionEnd(reserved)
     }
 
     // Fixed policy: decide long-press outcome with priority
@@ -270,6 +281,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     self.lifecycle.longPressTask = nil
                     if self.decideLongPressOutcome() == .action {
                         let longpressActions = self.model.longPressActions(variableStates: variableStates)
+                        self.lifecycle.reservedLongPress = longpressActions
                         self.action.reserveLongPressAction(longpressActions, taskStartDuration: self.longpressDuration, variableStates: variableStates, onStart: {
                             guard case .started = lifecycle.state else {
                                 return false
@@ -316,7 +328,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                         self.isSuggesting = true
                         self.lifecycle.state = .flickOneSuggested(d, Date())
                         self.lifecycle.flickSuggestDismissTask?.cancel()
-                        self.action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
+                        self.endReservedLongPress()
                         self.lifecycle.flickAllSuggestTask?.cancel()
                         reserveFlickLongPress(for: d)
                     }
@@ -336,9 +348,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                             // Reflect latest direction into state and marker
                             if d != prevDirection {
                                 // end previous direction's reserved longpress
-                                if let vPrev = variation(for: prevDirection) {
-                                    self.action.registerLongPressActionEnd(vPrev.longPressActions)
-                                }
+                                self.endReservedLongPress()
                                 self.lifecycle.state = .flickOneSuggested(d, Date())
                                 // reserve for new direction
                                 reserveFlickLongPress(for: d)
@@ -355,9 +365,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                                 self.flickSuggestType = .flick(d)
                             }
                             // end previous longpress and start new one
-                            if let vPrev = variation(for: direction) {
-                                self.action.registerLongPressActionEnd(vPrev.longPressActions)
-                            }
+                            self.endReservedLongPress()
                             self.lifecycle.state = .flickOneSuggested(d, Date())
                             reserveFlickLongPress(for: d)
                         }
@@ -378,7 +386,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                             self.lifecycle.state = .flickOneSuggested(d, Date())
                             self.lifecycle.state = .flickOneSuggested(d, Date())
                             // End long-press reservation now that we moved into a direction
-                            self.action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
+                            self.endReservedLongPress()
                             self.lifecycle.flickAllSuggestTask?.cancel()
                             reserveFlickLongPress(for: d)
                         }
@@ -392,6 +400,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 guard !self.flickMap().isEmpty else { return }
                 let dismiss: Task<Void, Never> = Task { @MainActor in
                     try? await Task.sleep(nanoseconds: 70_000_000)
+                    // 次の押下で取り消された場合は、新しい拡大表示を消さない
+                    guard !Task.isCancelled else { return }
                     self.qwertySuggestType = nil
                     self.flickSuggestType = nil
                     self.isSuggesting = false
@@ -399,17 +409,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 self.lifecycle.flickSuggestDismissTask = dismiss
                 self.lifecycle.longPressTask?.cancel()
                 self.lifecycle.longPressTask = nil
-                self.action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
+                self.endReservedLongPress()
                 self.lifecycle.flickAllSuggestTask?.cancel()
-                // End any reserved variation longpress for current direction
-                switch lifecycle.state {
-                case let .flickOneSuggested(direction, _):
-                    if let v = variation(for: direction) { self.action.registerLongPressActionEnd(v.longPressActions) }
-                case let .longFlicked(direction):
-                    if let v = variation(for: direction) { self.action.registerLongPressActionEnd(v.longPressActions) }
-                default:
-                    break
-                }
                 switch lifecycle.state {
                 case .idle:
                     break
@@ -481,7 +482,9 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     self.lifecycle.state = .started(now)
                     self.lifecycle.doublePress.update(touchDownDate: now)
                     if self.decideLongPressOutcome() == .action {
-                        self.action.reserveLongPressAction(self.model.longPressActions(variableStates: variableStates), taskStartDuration: longpressDuration, variableStates: variableStates, onStart: {
+                        let longpressActions = self.model.longPressActions(variableStates: variableStates)
+                        self.lifecycle.reservedLongPress = longpressActions
+                        self.action.reserveLongPressAction(longpressActions, taskStartDuration: longpressDuration, variableStates: variableStates, onStart: {
                             guard case .started = lifecycle.state else {
                                 return false
                             }
@@ -558,7 +561,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 // Linear専用ハンドラ
                 let endDate = Date()
                 self.lifecycle.doublePress.update(touchUpDate: endDate)
-                self.action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
+                self.endReservedLongPress()
                 self.qwertySuggestType = nil
                 self.isSuggesting = false
                 self.lifecycle.longPressTask?.cancel()
@@ -600,15 +603,9 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     }
 
     private func cancelPress() {
-        self.action.registerLongPressActionEnd(self.model.longPressActions(variableStates: variableStates))
-        switch lifecycle.state {
-        case let .flickOneSuggested(direction, _), let .longFlicked(direction):
-            if let variation = variation(for: direction) {
-                self.action.registerLongPressActionEnd(variation.longPressActions)
-            }
-        default:
-            break
-        }
+        // 通常の終了後に呼ばれても、doublePressと拡大表示の終了処理を壊さない
+        guard lifecycle.state.isActive else { return }
+        self.endReservedLongPress()
         self.lifecycle.reset()
         self.flickSuggestType = nil
         self.qwertySuggestType = nil
@@ -654,9 +651,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         ))
         .onDisappear {
             // 長押しでタブが替わると、指を離した通知がこのViewに届かない
-            if lifecycle.state.isActive {
-                cancelPress()
-            }
+            cancelPress()
         }
         .overlay { self.model.label(width: size.width, theme: theme, states: variableStates, color: nil) }
         .overlay(alignment: .center) {

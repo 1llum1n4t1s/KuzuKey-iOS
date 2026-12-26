@@ -6,7 +6,7 @@ Windows 版は [KuzuKey](https://github.com/1llum1n4t1s/KuzuKey) です。
 
 ## 入手
 
-まだ公開していません。使うにはソースからビルドします。対応は iOS / iPadOS 17.6 以上です。
+まだ公開していません。使うにはソースからビルドします。対応は iOS / iPadOS 18 以上です。
 
 ## ビルド
 

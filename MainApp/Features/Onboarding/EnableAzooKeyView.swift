@@ -20,7 +20,7 @@ enum EnableAzooKeyViewProgress: String, Hashable, Codable, Sendable {
 
 @MainActor
 struct EnableAzooKeyView: View {
-    @EnvironmentObject private var onboarding: OnboardingState
+    @Environment(OnboardingState.self) private var onboarding
     @State private var step: EnableAzooKeyViewProgress = .menu {
         didSet {
             self.onboarding.setTutorialProgress(step)

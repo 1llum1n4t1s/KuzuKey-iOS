@@ -34,20 +34,31 @@ struct UserDictionaryUpdater {
         self.denylist = denylist
     }
 
+    /// 今のOSで使う絵文字辞書
+    private static var emojiDictionaryFileName: String {
+        if #available(iOS 26.4, *) {
+            "emoji_dict_E17.0.txt"
+        } else if #available(iOS 18.4, *) {
+            "emoji_dict_E16.0.txt"
+        } else {
+            "emoji_dict_E15.1.txt"
+        }
+    }
+
+    private static let builtEmojiDictionaryKey = "user_dict_built_emoji_dictionary"
+
+    /// 辞書をまだ作っていないか、OSの更新で使う絵文字辞書が変わった場合に`true`
+    static var needsRebuild: Bool {
+        UserDefaults.standard.string(forKey: builtEmojiDictionaryKey) != emojiDictionaryFileName
+    }
+
     func loadUserDictInfo() -> (paths: [String], useradds: [UserDictionaryData], hotfixDictionary: [HotfixDictionaryV1.Entry]) {
 
         // データファイル名
         let paths: [String] = self.additionalSystemDictionaries.flatMap {
             switch $0 {
             case .emoji:
-                if #available(iOS 26.4, *) {
-                    ["emoji_dict_E17.0.txt"]
-                } else if #available(iOS 18.4, *) {
-                    ["emoji_dict_E16.0.txt"]
-                } else {
-                    // in this case, always satisfies #available(iOS 17.4, *)
-                    ["emoji_dict_E15.1.txt"]
-                }
+                [Self.emojiDictionaryFileName]
             case .kaomoji:
                 ["kaomoji_dict.tsv"]
             }
@@ -87,33 +98,16 @@ struct UserDictionaryUpdater {
     }
 
     func makeDictionaryForm(_ data: UserDictionaryData) -> [String] {
-        let katakanaRuby = data.ruby.toKatakana()
-        if data.isVerb {
-            let cid = 772
-            let conjugations = JapaneseConjugationBuilder.conjugations(
-                for: (word: data.word, ruby: katakanaRuby, cid: cid),
-                includingStandardForm: true
-            )
-            return conjugations.map {
-                "\($0.ruby)\t\($0.word)\t\($0.cid)\t\($0.cid)\t\(501)\t-5.0000"
-            }
-        }
-        let cid: Int
-        if data.isPersonName {
-            cid = CIDData.人名一般.cid
-        } else if data.isPlaceName {
-            cid = CIDData.地名一般.cid
-        } else {
-            cid = CIDData.固有名詞.cid
-        }
-        // 変換モード: 直接リテラル（<date …> / <random …> など）を埋め込む
-        let exportedWord: String
-        if data.isTemplateMode, let literal = data.formatLiteral, !literal.isEmpty {
-            exportedWord = literal
-        } else {
-            exportedWord = data.word
-        }
-        return ["\(katakanaRuby)\t\(exportedWord)\t\(cid)\t\(cid)\t\(501)\t-5.0000"]
+        UserDictionaryLineBuilder.lines(for: UserDictionaryEntryCore(
+            ruby: data.ruby,
+            word: data.word,
+            isVerb: data.isVerb,
+            isPersonName: data.isPersonName,
+            isPlaceName: data.isPlaceName,
+            id: data.id,
+            isTemplateMode: data.isTemplateMode,
+            formatLiteral: data.formatLiteral
+        ))
     }
 
     func makeDictionaryForm(_ data: HotfixDictionaryV1.Entry) -> [String] {
@@ -202,6 +196,7 @@ struct UserDictionaryUpdater {
 
             var manager = MessageManager()
             manager.done(.ver1_9_user_dictionary_update)
+            UserDefaults.standard.set(Self.emojiDictionaryFileName, forKey: Self.builtEmojiDictionaryKey)
         } catch {
             debug(#function, "failed to export dictionary:", error)
         }

@@ -86,4 +86,74 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         XCTAssertEqual(setting.item(orientation: .vertical).position, CGPoint(x: -30, y: 0))
         XCTAssertEqual(setting.bottomOffset(orientation: .horizontal), 0)
     }
+
+    private struct TabConfig: TabManagerConfiguration {
+        var japaneseLayout: LanguageLayout { .flick }
+        var englishLayout: LanguageLayout { .qwerty }
+    }
+
+    private struct ClipboardConfig: ClipboardHistoryManagerConfiguration {
+        var enabled: Bool { false }
+        var saveDirectory: URL? { nil }
+        var maxCount: Int { 0 }
+    }
+
+    @MainActor private func makeStates(width: CGFloat, idiom: KeyboardLayoutIdiom) -> VariableStates {
+        VariableStates(
+            interfaceWidth: width,
+            orientation: .vertical,
+            clipboardHistoryManagerConfig: ClipboardConfig(),
+            tabManagerConfig: TabConfig(),
+            userDefaults: UserDefaults(suiteName: "OneHandedModeTests.\(UUID().uuidString)")!,
+            layoutIdiom: idiom
+        )
+    }
+
+    @MainActor func test_floatingPadIgnoresTheHeightStoredForFullWidth() {
+        let states = makeStates(width: 800, idiom: .pad)
+        states.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {
+            $0.set(orientation: .vertical, size: CGSize(width: 800, height: 500), position: .zero, bottomOffset: 0)
+        }
+
+        states.setContainerWidth(320, orientation: .vertical)
+        states.setResizingMode(.fullwidth)
+
+        XCTAssertEqual(states.interfaceSize.height, Design.keyboardHeight(context: states.layoutContext))
+    }
+
+    @MainActor func test_floatingPadResizesFromTheContainerWidth() {
+        let states = makeStates(width: 800, idiom: .pad)
+        states.setContainerWidth(320, orientation: .vertical)
+
+        states.setResizingMode(.resizing)
+        XCTAssertEqual(states.interfaceSize.width, 320)
+        states.setContainerWidth(330, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize.width, 330)
+        states.setResizingMode(.onehanded)
+
+        XCTAssertFalse(states.keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: .vertical).isLastOnehandedMode)
+    }
+
+    @MainActor func test_dockingRestoresTheStoredState() {
+        let states = makeStates(width: 800, idiom: .pad)
+        states.setContainerWidth(800, orientation: .vertical)
+        states.setResizingMode(.onehanded)
+
+        states.setContainerWidth(320, orientation: .vertical)
+        states.setResizingMode(.fullwidth)
+        states.setContainerWidth(800, orientation: .vertical)
+
+        XCTAssertEqual(states.resizingState, .onehanded)
+    }
+
+    @MainActor func test_resetStoresTheDefaultHeight() {
+        let states = makeStates(width: 390, idiom: .phone)
+
+        states.resetOneHandedModeSetting()
+
+        XCTAssertEqual(
+            states.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: .vertical).height,
+            Design.keyboardHeight(context: states.layoutContext)
+        )
+    }
 }

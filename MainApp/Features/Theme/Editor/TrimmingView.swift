@@ -194,7 +194,8 @@ struct TrimmingView: View {
         .onChange(of: position) { (_, value) in
             validation(magnifyValue: magnify, positionValue: value)
         }
-        .navigationBarTitle(Text("画像をトリミング"), displayMode: .inline)
+        .navigationTitle(Text("画像をトリミング"))
+        .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

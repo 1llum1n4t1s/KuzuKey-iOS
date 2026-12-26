@@ -1,9 +1,10 @@
 import SwiftUI
 
 struct AppTabView: View {
-    @EnvironmentObject private var router: AppRouter
+    @Environment(AppRouter.self) private var router
 
     var body: some View {
+        @Bindable var router = router
         TabView(selection: $router.selectedTab) {
             TipsHomeView()
                 .tabItem {

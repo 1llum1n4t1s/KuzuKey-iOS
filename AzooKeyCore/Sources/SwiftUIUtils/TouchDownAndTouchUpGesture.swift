@@ -13,15 +13,17 @@ import SwiftUtils
 #if os(iOS)
 import UIKit
 public struct TouchDownAndTouchUpGestureView: UIViewRepresentable {
-    public init(touchDownCallBack: @escaping () -> Void, touchMovedCallBack: @escaping (TouchDownAndTouchUpGestureView.GestureState) -> Void, touchUpCallBack: @escaping (TouchDownAndTouchUpGestureView.GestureState) -> Void) {
+    public init(touchDownCallBack: @escaping () -> Void, touchMovedCallBack: @escaping (TouchDownAndTouchUpGestureView.GestureState) -> Void, touchUpCallBack: @escaping (TouchDownAndTouchUpGestureView.GestureState) -> Void, touchCancelCallBack: @escaping () -> Void) {
         self.touchDownCallBack = touchDownCallBack
         self.touchMovedCallBack = touchMovedCallBack
         self.touchUpCallBack = touchUpCallBack
+        self.touchCancelCallBack = touchCancelCallBack
     }
 
     let touchDownCallBack: () -> Void
     let touchMovedCallBack: (GestureState) -> Void
     let touchUpCallBack: (GestureState) -> Void
+    let touchCancelCallBack: () -> Void
 
     public struct GestureState {
         public var distance: CGFloat
@@ -40,13 +42,15 @@ public struct TouchDownAndTouchUpGestureView: UIViewRepresentable {
         var touchDownCallback: () -> Void
         var touchMovedCallBack: (GestureState) -> Void
         var touchUpCallback: (GestureState) -> Void
+        var touchCancelCallback: () -> Void
 
         var touchStart: Date = Date()
 
-        init(touchDownCallback: @escaping () -> Void, touchMovedCallBack: @escaping (GestureState) -> Void, touchUpCallback: @escaping (GestureState) -> Void) {
+        init(touchDownCallback: @escaping () -> Void, touchMovedCallBack: @escaping (GestureState) -> Void, touchUpCallback: @escaping (GestureState) -> Void, touchCancelCallback: @escaping () -> Void) {
             self.touchDownCallback = touchDownCallback
             self.touchMovedCallBack = touchMovedCallBack
             self.touchUpCallback = touchUpCallback
+            self.touchCancelCallback = touchCancelCallback
         }
 
         @objc fileprivate func tap(gesture: SingleScrollAndLongpressGestureRecognizer) {
@@ -58,7 +62,9 @@ public struct TouchDownAndTouchUpGestureView: UIViewRepresentable {
                 self.touchMovedCallBack(GestureState(distance: gesture.distance, time: Date().timeIntervalSince(self.touchStart)))
             case .ended:
                 self.touchUpCallback(GestureState(distance: gesture.distance, time: Date().timeIntervalSince(self.touchStart)))
-            case .possible, .cancelled, .failed:
+            case .cancelled, .failed:
+                self.touchCancelCallback()
+            case .possible:
                 break
             @unknown default:
                 debug("未知のケース", gesture.state)
@@ -71,13 +77,14 @@ public struct TouchDownAndTouchUpGestureView: UIViewRepresentable {
 
     }
     public func makeCoordinator() -> Coordinator {
-        Coordinator(touchDownCallback: touchDownCallBack, touchMovedCallBack: touchMovedCallBack, touchUpCallback: touchUpCallBack)
+        Coordinator(touchDownCallback: touchDownCallBack, touchMovedCallBack: touchMovedCallBack, touchUpCallback: touchUpCallBack, touchCancelCallback: touchCancelCallBack)
     }
 
     public func updateUIView(_ uiView: UIView, context: UIViewRepresentableContext<Self>) {
         context.coordinator.touchDownCallback = self.touchDownCallBack
         context.coordinator.touchMovedCallBack = self.touchMovedCallBack
         context.coordinator.touchUpCallback = self.touchUpCallBack
+        context.coordinator.touchCancelCallback = self.touchCancelCallBack
     }
 }
 

@@ -10,7 +10,7 @@ related_targets: []
 - Scope: 本体アプリの「設定」タブ（最初の画面、5つの分類、検索、項目の行）
 - Mode: Operate
 - Audience / job: 直したい項目を1つ見つけて変える人
-- Constraints: iOS 17.6 以上、SwiftUI 標準部品、日本語と英語、フルアクセスが必要な項目がある
+- Constraints: iOS 18 以上、SwiftUI 標準部品、日本語と英語、フルアクセスが必要な項目がある
 - Open decisions: 実機での見た目の確認
 
 ## Direction contract

@@ -16,6 +16,9 @@ enum AppLaunchTasks {
 
     @MainActor
     static func performMaintenance() async {
+        if UserDictionaryUpdater.needsRebuild {
+            AdditionalDictManager().userDictUpdate()
+        }
         do {
             try await HotfixDictionaryV1.updateIfRequired()
         } catch {

@@ -6,10 +6,10 @@ import SwiftUI
 @MainActor
 struct SettingsHomeView: View {
     @Environment(\.requestReview) private var requestReview
-    @EnvironmentObject private var router: AppRouter
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
-    @EnvironmentObject private var onboarding: OnboardingState
-    @EnvironmentObject private var reviewPrompt: RequestReviewManager
+    @Environment(AppRouter.self) private var router
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
+    @Environment(OnboardingState.self) private var onboarding
+    @Environment(RequestReviewManager.self) private var reviewPrompt
     @State private var searchQuery = ""
     @State private var zenzaiEnabled = EnableZenzai.value
     @State private var userDictionaryCount = UserDictionary.get()?.items.count
@@ -19,6 +19,7 @@ struct SettingsHomeView: View {
     }
 
     var body: some View {
+        @Bindable var router = router
         NavigationStack(path: $router.settingsPath) {
             Form {
                 if trimmedQuery.isEmpty {
@@ -50,8 +51,8 @@ struct SettingsHomeView: View {
                 // 検索結果の中で設定を変えたときに、分類の現在値へ反映する
                 reloadCurrentValues()
             }
+            .onReloadSettings(perform: reloadCurrentValues)
             .onAppear {
-                reloadCurrentValues()
                 if reviewPrompt.shouldTryRequestReview, reviewPrompt.shouldRequestReview() {
                     requestReview()
                 }

@@ -12,7 +12,7 @@ import SwiftUI
 struct LargeTextView: View {
     private let text: String
     @Binding private var isViewOpen: Bool
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     init(text: String, isViewOpen: Binding<Bool>) {
         self.text = text

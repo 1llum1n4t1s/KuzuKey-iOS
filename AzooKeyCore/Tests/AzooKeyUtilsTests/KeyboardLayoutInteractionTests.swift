@@ -54,7 +54,7 @@ final class KeyboardLayoutInteractionTests: XCTestCase {
             let content = KeyboardBarView<AzooKeyKeyboardViewExtension>(isResultViewExpanded: .constant(false))
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeight = $0 }
                 .frame(width: 760, height: height + 12)
-                .environmentObject(states)
+                .environment(states)
                 .themeEnvironment(AzooKeyTheme.base)
             let controller = UIHostingController(rootView: content)
             let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 760, height: height + 12))

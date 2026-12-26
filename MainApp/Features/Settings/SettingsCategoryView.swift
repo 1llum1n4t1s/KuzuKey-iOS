@@ -3,7 +3,7 @@ import func SwiftUtils.debug
 
 @MainActor
 struct SettingsCategoryView: View {
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
 
     let category: SettingsCategory
 

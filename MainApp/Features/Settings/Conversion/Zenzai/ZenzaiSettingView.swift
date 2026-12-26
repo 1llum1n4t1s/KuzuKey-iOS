@@ -22,7 +22,7 @@ struct ZenzaiSettingItemView: View {
                 }
             }
         }
-        .onAppear {
+        .onReloadSettings {
             effort.reload()
             enabled.reload()
         }

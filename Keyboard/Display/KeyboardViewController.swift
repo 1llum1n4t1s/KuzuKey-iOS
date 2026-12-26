@@ -7,7 +7,6 @@
 //
 
 import AzooKeyUtils
-import Combine
 import Contacts
 import KanaKanjiConverterModule
 import KeyboardViews
@@ -48,6 +47,73 @@ extension UIKeyboardType: @retroactive CustomDebugStringConvertible {
     }
 }
 
+/// 連絡先の氏名から変換の辞書を作る。読み出せないときは空を返す
+private func loadContactDictionary() -> [DicdataElement] {
+    let keys = [
+        CNContactFamilyNameKey,
+        CNContactPhoneticFamilyNameKey,
+        CNContactMiddleNameKey,
+        CNContactPhoneticMiddleNameKey,
+        CNContactGivenNameKey,
+        CNContactPhoneticGivenNameKey,
+        CNContactOrganizationNameKey,
+        CNContactPhoneticOrganizationNameKey,
+    ] as [NSString]
+
+    struct NamePair: Hashable {
+        var name: String
+        var phoneticName: String
+        var isValid: Bool {
+            !name.isEmpty && !phoneticName.isEmpty
+        }
+    }
+
+    var familyNames: Set<NamePair> = []
+    var middleNames: Set<NamePair> = []
+    var givenNames: Set<NamePair> = []
+    var orgNames: Set<NamePair> = []
+    var fullNames: Set<NamePair> = []
+
+    do {
+        try CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
+            familyNames.update(with: NamePair(name: contact.familyName, phoneticName: contact.phoneticFamilyName))
+            middleNames.update(with: NamePair(name: contact.middleName, phoneticName: contact.phoneticMiddleName))
+            givenNames.update(with: NamePair(name: contact.givenName, phoneticName: contact.phoneticGivenName))
+            orgNames.update(with: NamePair(name: contact.organizationName, phoneticName: contact.phoneticOrganizationName))
+            fullNames.update(with: NamePair(
+                name: contact.familyName + contact.middleName + contact.givenName,
+                phoneticName: contact.phoneticFamilyName + contact.phoneticMiddleName + contact.phoneticGivenName
+            ))
+        }
+    } catch {
+        debug("連絡先を読み込めません", error)
+        return []
+    }
+
+    // 変換器はカタカナの読みで照合する
+    func element(_ item: NamePair, cid: Int, mid: Int, value: PValue) -> DicdataElement {
+        DicdataElement(word: item.name, ruby: item.phoneticName.toKatakana(), cid: cid, mid: mid, value: value)
+    }
+
+    var dict: [DicdataElement] = []
+    for item in familyNames where item.isValid {
+        dict.append(element(item, cid: CIDData.人名姓.cid, mid: MIDData.人名姓.mid, value: -6))
+    }
+    for item in middleNames where item.isValid {
+        dict.append(element(item, cid: CIDData.人名一般.cid, mid: MIDData.一般.mid, value: -6))
+    }
+    for item in givenNames where item.isValid {
+        dict.append(element(item, cid: CIDData.人名名.cid, mid: MIDData.人名名.mid, value: -6))
+    }
+    for item in fullNames where item.isValid {
+        dict.append(element(item, cid: CIDData.人名一般.cid, mid: MIDData.一般.mid, value: -10))
+    }
+    for item in orgNames where item.isValid {
+        dict.append(element(item, cid: CIDData.固有名詞組織.cid, mid: MIDData.組織.mid, value: -7))
+    }
+    return dict
+}
+
 final class KeyboardViewController: UIInputViewController {
     private static var keyboardViewHost: KeyboardHostingController<Keyboard>?
     private static var loadedInstanceCount: Int = 0
@@ -65,7 +131,7 @@ final class KeyboardViewController: UIInputViewController {
             KeyboardView<AzooKeyKeyboardViewExtension>()
                 .themeEnvironment(theme)
                 .environment(\.userActionManager, KeyboardViewController.action)
-                .environmentObject(KeyboardViewController.variableStates)
+                .environment(KeyboardViewController.variableStates)
         }
     }
 
@@ -74,12 +140,17 @@ final class KeyboardViewController: UIInputViewController {
     private var hostViewWidthConstraint: NSLayoutConstraint?
     private var hostViewHeightConstraint: NSLayoutConstraint?
     private var hostViewBottomConstraint: NSLayoutConstraint?
-    private var cancellables = Set<AnyCancellable>()
+    /// 値の監視で最後に求めた高さ
+    private var lastObservedHeight: CGFloat?
+    private var lastSharedKeyboardSize: (size: CGSize, orientation: KeyboardOrientation)?
     private var lastKnownContainerSize: CGSize = .zero
 
     private var lastKnownSafeAreaInsets: UIEdgeInsets = .zero
     private var lastKnownOrientation: KeyboardOrientation?
     private var lastKnownReservedFrames: [CGRect] = []
+    private var dictionaryImportTask: Task<Void, Never>?
+    private var lastDocumentIdentifier: UUID?
+    private var hostReturnKeyType: UIReturnKeyType = .default
 
     private var keyboardPresentation: KeyboardPresentation {
         guard let scene = view.window?.windowScene else {
@@ -152,67 +223,72 @@ final class KeyboardViewController: UIInputViewController {
         debug(#function, "loadedInstanceCount:", KeyboardViewController.loadedInstanceCount)
         super.viewDidLoad()
         SemiStaticStates.shared.setup()
+        // 変換の管理が設定を読み始める前に呼ぶ
+        SharedStore.useKeyboardLocalSettings()
         KeyboardViewController.loadedInstanceCount += 1
         // 初期化の順序としてこの位置に置くこと
         KeyboardViewController.variableStates.initialize()
 
         self.setupInitialKeyboardHeight()
 
-        KeyboardViewController.variableStates
-            .$interfaceSize
-            .combineLatest(
-                KeyboardViewController.variableStates.$resizingState,
-                KeyboardViewController.variableStates.$maximumHeight,
-                KeyboardViewController.variableStates.$upsideComponent
-            )
-            .combineLatest(
-                KeyboardViewController.variableStates.$boolStates
-                    .map { $0["isTextMagnifying"] ?? false }
-                    .removeDuplicates()
-            )
-            .combineLatest(KeyboardViewController.variableStates.$interfaceBottomOffset)
-            .receive(on: DispatchQueue.main)
-            .sink { [weak self] combinedValues, bottomOffset in
-                guard let self = self else { return }
-                let (values, isTextMagnifying) = combinedValues
-                let (interfaceSize, state, maxH, upsideComponent) = values
-                // In resizing mode use the dynamic maxH; otherwise default to interfaceSize.height
-                // 1. upsideComponentの高さを計算する（存在しない場合は0）
-                let upsideComponentHeight = upsideComponent.map { component in
-                    Design.upsideComponentHeight(
-                        component,
-                        context: KeyboardViewController.variableStates.layoutContext
-                    )
-                } ?? 0
+        DispatchQueue.main.async { [weak self] in
+            self?.observeKeyboardHeight()
+        }
+    }
 
-                let currentBodyHeight = (state == .resizing)
-                    ? maxH
-                    : interfaceSize.height + bottomOffset
-                let bodyHeight = if isTextMagnifying {
-                    max(
-                        currentBodyHeight,
-                        Design.keyboardHeight(
-                            context: KeyboardViewController.variableStates.layoutContext
-                        )
-                    )
-                } else {
-                    currentBodyHeight
-                }
-
-                // 3. 全体の高さを「本体の高さ + upsideComponentの高さ」として計算する
-                let totalHeight = bodyHeight + upsideComponentHeight + Design.keyboardScreenBottomPadding
-                SharedStore.setResolvedKeyboardSize(
-                    CGSize(
-                        width: KeyboardViewController.variableStates.containerWidth,
-                        height: interfaceSize.height + bottomOffset + Design.keyboardScreenBottomPadding
-                    ),
-                    orientation: KeyboardViewController.variableStates.keyboardOrientation
-                )
-
-                // 4. 計算した全体の高さを制約に設定する
-                self.setKeyboardHeight(to: totalHeight)
+    /// 高さを決める値が変わるたびに、キーボードの高さの制約を更新する
+    private func observeKeyboardHeight() {
+        // 画面の配置まで監視の中で行うと、無関係な値の変化でも呼ばれるので、計算だけを監視する
+        let height = withObservationTracking {
+            self.resolveKeyboardHeight()
+        } onChange: { [weak self] in
+            // 値が変わる直前に呼ばれるので、新しい値は次の処理の順番で読む
+            Task { @MainActor [weak self] in
+                self?.observeKeyboardHeight()
             }
-            .store(in: &cancellables)
+        }
+        // Shiftの状態などが変わっただけでも呼ばれるので、高さが変わったときだけ画面へ反映する
+        if self.lastObservedHeight != height {
+            self.lastObservedHeight = height
+            self.setKeyboardHeight(to: height)
+        }
+    }
+
+    /// 今の状態に合うキーボード全体の高さを求め、本体アプリのプレビュー用に大きさを共有する
+    private func resolveKeyboardHeight() -> CGFloat {
+        let states = KeyboardViewController.variableStates
+        let size = CGSize(
+            width: states.containerWidth,
+            height: states.interfaceSize.height + states.interfaceBottomOffset + Design.keyboardScreenBottomPadding
+        )
+        let orientation = states.keyboardOrientation
+        if self.lastSharedKeyboardSize.map({ $0 != (size, orientation) }) ?? true {
+            self.lastSharedKeyboardSize = (size, orientation)
+            SharedStore.setResolvedKeyboardSize(size, orientation: orientation)
+        }
+        return self.keyboardHeight(with: states.upsideComponent)
+    }
+
+    /// 上に出す部品を`component`としたときの、キーボード全体の高さ
+    private func keyboardHeight(with component: UpsideComponent?) -> CGFloat {
+        let states = KeyboardViewController.variableStates
+        let componentHeight = component.map {
+            Design.upsideComponentHeight($0, context: states.layoutContext)
+        } ?? 0
+        let bodyHeight = if states.boolStates["isTextMagnifying"] ?? false {
+            max(self.currentBodyHeight, Design.keyboardHeight(context: states.layoutContext))
+        } else {
+            self.currentBodyHeight
+        }
+        return bodyHeight + componentHeight + Design.keyboardScreenBottomPadding
+    }
+
+    private var currentBodyHeight: CGFloat {
+        let states = KeyboardViewController.variableStates
+        // リサイズ中は、変化するmaximumHeightを使う
+        return states.resizingState == .resizing
+            ? states.maximumHeight
+            : states.interfaceSize.height + states.interfaceBottomOffset
     }
 
     private func setupKeyboardView() {
@@ -248,6 +324,16 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardViewController.action.setResultViewUpdateCallback(Self.variableStates)
     }
 
+    /// キーボードの中で設定が変わったときに呼ぶ
+    func reloadSettings() {
+        KeyboardViewController.variableStates.settingsDidChange()
+        self.reloadTheme()
+    }
+
+    private func reloadTheme() {
+        KeyboardViewController.keyboardViewHost?.rootView.theme = self.getCurrentTheme()
+    }
+
     private func getCurrentTheme() -> AzooKeyTheme {
         let indexManager = ThemeIndexManager.load()
         let defaultTheme = AzooKeySpecificTheme.default
@@ -263,8 +349,6 @@ final class KeyboardViewController: UIInputViewController {
 
     private func setupInitialKeyboardHeight() {
         @KeyboardSetting(.keyboardHeightScale) var keyboardHeightScale: Double
-
-        guard keyboardHeightScale != 1 else { return }
 
         let hasOverwritten = Self.variableStates.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: Self.variableStates.keyboardOrientation).userHasOverwrittenKeyboardHeightSetting
 
@@ -285,8 +369,17 @@ final class KeyboardViewController: UIInputViewController {
                 orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .vertical : .horizontal
             )
         }
+        // 前に表示してから、本体アプリで設定が変わっていることがある
+        KeyboardViewController.variableStates.settingsDidChange()
         // キーボードのセットアップはこの段階で行う
         self.setupKeyboardView()
+        // 入力の設定も読み直す。proxyを今の画面のものへ替えたあとに呼ぶ
+        KeyboardViewController.action.reloadInputSettings()
+        // 大きさが前に表示したときと同じだと変化が通知されないので、ここで高さを設定する
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.setKeyboardHeight(to: self.resolveKeyboardHeight())
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -311,11 +404,10 @@ final class KeyboardViewController: UIInputViewController {
             }
         }
 
-        let window = self.view.window!
-        let gr0 = window.gestureRecognizers![0] as UIGestureRecognizer
-        let gr1 = window.gestureRecognizers![1] as UIGestureRecognizer
-        gr0.delaysTouchesBegan = false
-        gr1.delaysTouchesBegan = false
+        // 画面端の認識器がタッチの開始を遅らせないようにする
+        for recognizer in self.view.window?.gestureRecognizers?.prefix(2) ?? [] {
+            recognizer.delaysTouchesBegan = false
+        }
     }
 
     override func viewDidLayoutSubviews() {
@@ -355,8 +447,10 @@ final class KeyboardViewController: UIInputViewController {
         SemiStaticStates.shared.setNeedsInputModeSwitchKey(self.needsInputModeSwitchKey)
         SemiStaticStates.shared.setHapticsAvailable()
         SemiStaticStates.shared.setHasFullAccess(self.hasFullAccess)
+        SharedStore.shareKeyboardLocalSettings()
 
-        Task { [weak self] in
+        self.dictionaryImportTask?.cancel()
+        self.dictionaryImportTask = Task { [weak self] in
             guard let self else { return }
             @KeyboardSetting(.useOSUserDict) var useOSUserDict
             var dict: [DicdataElement] = []
@@ -366,58 +460,13 @@ final class KeyboardViewController: UIInputViewController {
             }
             @KeyboardSetting(.enableContactImport) var enableContactImport
             if enableContactImport && self.hasFullAccess && CNContactStore.authorizationStatus(for: .contacts) == .authorized {
-                let contactStore: CNContactStore = CNContactStore()
-                let keys = [
-                    CNContactFamilyNameKey,
-                    CNContactPhoneticFamilyNameKey,
-                    CNContactMiddleNameKey,
-                    CNContactPhoneticMiddleNameKey,
-                    CNContactGivenNameKey,
-                    CNContactPhoneticGivenNameKey,
-                    CNContactOrganizationNameKey,
-                    CNContactPhoneticOrganizationNameKey,
-                ] as [NSString]
-
-                struct NamePair: Hashable {
-                    var name: String
-                    var phoneticName: String
-                    var isValid: Bool {
-                        !name.isEmpty && !phoneticName.isEmpty
-                    }
-                }
-
-                var familyNames: Set<NamePair> = []
-                var middleNames: Set<NamePair> = []
-                var givenNames: Set<NamePair> = []
-                var orgNames: Set<NamePair> = []
-                var fullNames: Set<NamePair> = []
-
-                try contactStore.enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
-                    familyNames.update(with: NamePair(name: contact.familyName, phoneticName: contact.phoneticFamilyName))
-                    middleNames.update(with: NamePair(name: contact.middleName, phoneticName: contact.phoneticMiddleName))
-                    givenNames.update(with: NamePair(name: contact.givenName, phoneticName: contact.phoneticGivenName))
-                    orgNames.update(with: NamePair(name: contact.organizationName, phoneticName: contact.phoneticOrganizationName))
-                    fullNames.update(with: NamePair(
-                        name: contact.familyName + contact.middleName + contact.givenName,
-                        phoneticName: contact.phoneticFamilyName + contact.phoneticMiddleName + contact.phoneticGivenName
-                    ))
-                }
-                for item in familyNames where item.isValid {
-                    dict.append(DicdataElement(word: item.name, ruby: item.phoneticName, cid: CIDData.人名姓.cid, mid: MIDData.人名姓.mid, value: -6))
-                }
-                for item in middleNames where item.isValid {
-                    dict.append(DicdataElement(word: item.name, ruby: item.phoneticName, cid: CIDData.人名一般.cid, mid: MIDData.一般.mid, value: -6))
-                }
-                for item in givenNames where item.isValid {
-                    dict.append(DicdataElement(word: item.name, ruby: item.phoneticName, cid: CIDData.人名名.cid, mid: MIDData.人名名.mid, value: -6))
-                }
-                for item in fullNames where item.isValid {
-                    dict.append(DicdataElement(word: item.name, ruby: item.phoneticName, cid: CIDData.人名一般.cid, mid: MIDData.一般.mid, value: -10))
-                }
-                for item in orgNames where item.isValid {
-                    dict.append(DicdataElement(word: item.name, ruby: item.phoneticName, cid: CIDData.固有名詞組織.cid, mid: MIDData.組織.mid, value: -7))
-                }
+                // 連絡先が多いと時間がかかるので、列挙はメイン以外で行う
+                dict += await Task.detached(priority: .utility) {
+                    loadContactDictionary()
+                }.value
             }
+            // キーボードを閉じたあとの結果は反映しない
+            guard !Task.isCancelled else { return }
             KeyboardViewController.action.importDynamicUserDictionary(dict)
         }
     }
@@ -433,6 +482,7 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillDisappear(_ animated: Bool) {
         debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
+        self.dictionaryImportTask?.cancel()
         KeyboardViewController.action.closeKeyboard()
         KeyboardViewController.variableStates.closeKeyboard()
         KeyboardViewController.loadedInstanceCount -= 1
@@ -452,7 +502,7 @@ final class KeyboardViewController: UIInputViewController {
             return
         }
         SemiStaticStates.shared.setScreenWidth(size.width)
-        if #available(iOS 18, *), UIDevice.current.userInterfaceIdiom == .phone {
+        if UIDevice.current.userInterfaceIdiom == .phone {
             KeyboardViewController.variableStates.setContainerWidth(
                 size.width,
                 orientation: UIScreen.main.bounds.width < UIScreen.main.bounds.height ? .vertical : .horizontal
@@ -476,17 +526,8 @@ final class KeyboardViewController: UIInputViewController {
 
     func prepareScreenHeight(for component: UpsideComponent?) {
         let variableStates = KeyboardViewController.variableStates
-        let componentHeight = component.map {
-            Design.upsideComponentHeight($0, context: variableStates.layoutContext)
-        } ?? 0
-        let bodyHeight: CGFloat
-        if variableStates.resizingState == .resizing {
-            bodyHeight = variableStates.maximumHeight
-        } else {
-            bodyHeight = variableStates.interfaceSize.height + variableStates.interfaceBottomOffset
-        }
-        let totalHeight = bodyHeight + componentHeight + Design.keyboardScreenBottomPadding
-        KeyboardViewController.variableStates.maximumHeight = max(variableStates.maximumHeight, bodyHeight)
+        variableStates.maximumHeight = max(variableStates.maximumHeight, self.currentBodyHeight)
+        let totalHeight = self.keyboardHeight(with: component)
         debug(#function, "keyboardHeight prepared as", totalHeight)
         setKeyboardHeight(to: totalHeight)
     }
@@ -542,25 +583,48 @@ final class KeyboardViewController: UIInputViewController {
         let right = self.textDocumentProxy.documentContextAfterInput ?? ""
         debug("KeyboardViewController.textDidChange", left, center, right)
 
-        Self.action.notifySomethingDidChange(a_left: left, a_center: center, a_right: right, variableStates: KeyboardViewController.variableStates)
-        Self.action.setTextDocumentProxy(.preference(.main))
+        // 入力欄がないときはnilが返り、Swiftのプロパティとして読むと停止する
+        let documentIdentifier = self.textDocumentProxy.perform(#selector(getter: UITextDocumentProxy.documentIdentifier))?.takeUnretainedValue() as? UUID
+        let isNewDocument = if let lastDocumentIdentifier, let documentIdentifier {
+            lastDocumentIdentifier != documentIdentifier
+        } else {
+            false
+        }
+        let isHostChange = Self.action.notifyHostTextDidChange(left: left, center: center, right: right, isNewDocument: isNewDocument, variableStates: KeyboardViewController.variableStates)
         // このタイミングでクリップボードを確認する
         KeyboardViewController.variableStates.clipboardHistoryManager.checkUpdate()
-        KeyboardViewController.variableStates.setUIReturnKeyType(type: self.textDocumentProxy.returnKeyType ?? .default)
-        KeyboardViewController.variableStates.setTextContentType(self.textDocumentProxy.textContentType)
+        let isEditingInKeyboardTextField = Self.action.inputManager.displayedTextManager.isEditingInKeyboardTextField
+        // 検索欄を開いている間は、proxyが検索欄の値を返すことがある
+        if isHostChange, !isEditingInKeyboardTextField, let documentIdentifier {
+            self.lastDocumentIdentifier = documentIdentifier
+            self.hostReturnKeyType = self.textDocumentProxy.returnKeyType ?? .default
+            KeyboardViewController.variableStates.setTextContentType(self.textDocumentProxy.textContentType)
+        }
+        self.updateReturnKeyType(isEditingInKeyboardTextField: isEditingInKeyboardTextField)
+    }
+
+    /// 本文と検索欄のあいだで入力先が変わった
+    func editingTargetDidChange(isEditingInKeyboardTextField: Bool) {
+        // 前の入力先への取り消しを、次の入力先で使わない
+        KeyboardViewController.variableStates.undoAction = nil
+        self.updateReturnKeyType(isEditingInKeyboardTextField: isEditingInKeyboardTextField)
+        // 未確定も終わっているので、「確定」の表示を戻す
+        KeyboardViewController.variableStates.setEnterKeyState(Self.action.inputManager.getEnterKeyState())
+    }
+
+    /// 改行キーの表示を、入力先に合わせる
+    private func updateReturnKeyType(isEditingInKeyboardTextField: Bool) {
+        let type = isEditingInKeyboardTextField ? .default : self.hostReturnKeyType
+        KeyboardViewController.variableStates.setUIReturnKeyType(type: type)
     }
 
     /// Reference: https://stackoverflow.com/questions/79077018/unable-to-open-main-app-from-action-extension-in-ios-18-previously-working-met
-    @objc @discardableResult func openURL(_ url: URL) -> Bool {
+    @discardableResult func openURL(_ url: URL) -> Bool {
         var responder: UIResponder? = self
         while let r = responder {
             if let application = r as? UIApplication {
-                if #available(iOS 18.0, *) {
-                    application.open(url, options: [:], completionHandler: nil)
-                    return true
-                } else {
-                    return application.perform(#selector(openURL(_:)), with: url) != nil
-                }
+                application.open(url, options: [:], completionHandler: nil)
+                return true
             }
             responder = r.next
         }

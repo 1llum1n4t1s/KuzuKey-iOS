@@ -68,14 +68,24 @@ final class UnifiedKeyLongPressTests: XCTestCase {
         func close() { window.rootViewController = nil; window.isHidden = true }
     }
 
-    @available(iOS 27.0, *)
-    private func fixture(flick: Bool, emptyVariation: Bool = false, repeatOnly: Bool = false) async throws -> Fixture {
-        let actions = RecordingActions()
-        let states = VariableStates(
+    private struct Candidate: ResultViewItemData {
+        var label: ResultViewItemLabelStyle { .text("候補") }
+        var inputable: Bool { true }
+        #if DEBUG
+        func getDebugInformation() -> String { "" }
+        #endif
+    }
+
+    private func makeStates() -> VariableStates {
+        VariableStates(
             interfaceWidth: 320, orientation: .vertical,
             clipboardHistoryManagerConfig: Configuration(),
             tabManagerConfig: Configuration(), userDefaults: UserDefaults(suiteName: UUID().uuidString)!
         )
+    }
+
+    @available(iOS 27.0, *)
+    private func fixture(flick: Bool, emptyVariation: Bool = false, repeatOnly: Bool = false) async throws -> Fixture {
         let model = UnifiedGeneralKeyModel<AzooKeyKeyboardViewExtension>(
             labelType: .text("か"), pressActions: [.input("か")],
             longPressActions: .init(duration: .light, start: repeatOnly ? [] : [.input("が")], repeat: repeatOnly ? [.delete(1)] : []),
@@ -85,9 +95,15 @@ final class UnifiedKeyLongPressTests: XCTestCase {
             ] : [:],
             linearVariations: [], showsTapBubble: false, colorRole: .normal
         )
+        return try await fixture(model: model, states: makeStates())
+    }
+
+    @available(iOS 27.0, *)
+    private func fixture(model: any UnifiedKeyModelProtocol<AzooKeyKeyboardViewExtension>, states: VariableStates) async throws -> Fixture {
+        let actions = RecordingActions()
         let design = TabDependentDesign(width: 5, height: 4, interfaceSize: .init(width: 320, height: 200), layoutContext: .init(containerWidth: 320, orientation: .vertical, idiom: .phone))
         let key = UnifiedGenericKeyView<AzooKeyKeyboardViewExtension>(model: model, tabDesign: design, size: .init(width: 60, height: 40), isSuggesting: .constant(false))
-            .environmentObject(states)
+            .environment(states)
             .environment(\.userActionManager, actions)
         let controller = UIHostingController(rootView: key)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 200))
@@ -207,6 +223,19 @@ final class UnifiedKeyLongPressTests: XCTestCase {
         key.cancel()
         key.actions.fire(reservation)
         XCTAssertTrue(key.actions.inputs.isEmpty)
+        XCTAssertTrue(key.actions.reservations.isEmpty)
+    }
+
+    func testReleaseEndsReservedLongPressEvenIfStateChanged() async throws {
+        guard #available(iOS 27.0, *) else { throw XCTSkip("UIKit key surface requires iOS 27") }
+        let states = makeStates()
+        states.resultModel.setResults([Candidate()])
+        let key = try await fixture(model: QwertyNextCandidateKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+        defer { key.close() }
+        key.down()
+        XCTAssertEqual(key.actions.reservations.count, 1)
+        states.resultModel.setResults([])
+        key.up()
         XCTAssertTrue(key.actions.reservations.isEmpty)
     }
 

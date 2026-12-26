@@ -42,6 +42,22 @@ final class DisplayedTextManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testPartialCompletionOfSelectionKeepsTheRemainder() throws {
+        let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
+        let mockProxy = MockTextDocumentProxy()
+        mockProxy.insertText("今日は晴れ")
+        mockProxy.utf16CursorRange = (0, 5)
+        manager.setTextDocumentProxy(.mainProxy(mockProxy))
+
+        var remaining = ComposingText()
+        remaining.insertAtCursorPosition("はれ", inputStyle: .direct)
+        manager.updateComposingText(composingText: remaining, completedPrefix: "今日は", isSelected: true)
+
+        XCTAssertEqual(mockProxy.documentContextBeforeInput, "今日ははれ")
+        XCTAssertEqual(manager.composingText, remaining)
+    }
+
+    @MainActor
     func testCompleteAndContinueInputWithoutMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         var composingText = ComposingText()
@@ -189,5 +205,20 @@ final class DisplayedTextManagerTests: XCTestCase {
         XCTAssertEqual(mockProxy.documentContextBeforeInput, "あいうえお順差")
         XCTAssertEqual(mockProxy.documentContextAfterInput, "")
         XCTAssertEqual(mockProxy.utf16MarkedRange, NSRange(location: NSString(string: "あいうえお順").length, length: NSString(string: "差").length))
+    }
+
+    /// 閉じた後に届く入力欄の通知で、次に開いた入力欄を最初から編集先にしない
+    @MainActor func testPrefersKeyboardTextFieldOnlyWhileRegistered() {
+        let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
+        let mockProxy = MockTextDocumentProxy()
+        let id = UUID()
+        manager.setTextDocumentProxy(.preference(.ikTextField))
+        manager.setTextDocumentProxy(.ikTextFieldProxy(id, mockProxy))
+        XCTAssertFalse(manager.isEditingInKeyboardTextField)
+        manager.setTextDocumentProxy(.preference(.ikTextField))
+        XCTAssertTrue(manager.isEditingInKeyboardTextField)
+        manager.closeKeyboard()
+        manager.setTextDocumentProxy(.ikTextFieldProxy(id, mockProxy))
+        XCTAssertFalse(manager.isEditingInKeyboardTextField)
     }
 }

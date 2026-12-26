@@ -10,7 +10,6 @@ import Foundation
 import SwiftUI
 
 enum TabBarItemLabel {
-    case appIcon
     case image(String)
     case text(String)
 }
@@ -23,7 +22,7 @@ struct TabBarItem {
 
     /// 何も入力していないときに、キーの上に並べる項目。
     /// - Parameters:
-    ///   - undoAction: 直前の削除を取り消せるときの操作。横幅が足りなくなるので、アプリを開く項目と入れ替える。
+    ///   - undoAction: 直前の削除を取り消せるときの操作。横幅が足りなくなるので、設定と着せ替えの項目と入れ替える。
     ///   - includesClipboardHistory: クリップボード履歴が有効なときは、履歴を開くボタンを加える。
     static func items(undoAction: ActionType?, includesClipboardHistory: Bool) -> [Self] {
         var items: [Self] = if let undoAction {
@@ -32,8 +31,8 @@ struct TabBarItem {
             ]
         } else {
             [
-                .init(label: .appIcon, title: "KuzuKeyを開く", actions: [.openApp("kuzukey://")]),
-                .init(label: .image("tshirt"), title: "着せ替え", actions: [.openApp("kuzukey://theme")]),
+                .init(label: .image("gearshape"), title: "設定", actions: [.setTabBar(.off), .moveTab(.system(.quick_settings_tab))]),
+                .init(label: .image("tshirt"), title: "着せ替え", actions: [.setTabBar(.off), .moveTab(.system(.theme_list_tab))]),
             ]
         }
         items += [

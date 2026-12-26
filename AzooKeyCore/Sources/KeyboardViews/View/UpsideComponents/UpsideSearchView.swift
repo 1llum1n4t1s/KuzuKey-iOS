@@ -13,7 +13,7 @@ import SwiftUI
 struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(\.userActionManager) private var action
     @Environment(Extension.Theme.self) private var theme
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @State private var searchQuery = ""
     private let target: [ConverterBehaviorSemantics.ReplacementTarget]
     private var buttonHeight: CGFloat {
@@ -56,7 +56,7 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                             } else {
                                 Text(value)
                                     .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
-                                    .underline(true, color: .accentColor)
+                                    .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
                             }
                         case .systemImage(let name, let accessibilityLabel):
                             Button {
@@ -76,16 +76,18 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
             HStack {
                 InKeyboardSearchBar<Extension>(text: $searchQuery, configuration: searchBarDesign, initiallyFocused: true)
                     .frame(height: searchBarHeight)
-                    .cornerRadius(10)
+                    .clipShape(.rect(cornerRadius: 10))
                     .padding(.trailing, 5)
                     .onChange(of: searchQuery) { (_, _) in
                         self.action.registerAction(.setSearchQuery(searchQuery, target), variableStates: variableStates)
                     }
-                KeyboardBarButton<Extension>(label: .systemImage("face.smiling")) {
+                KeyboardBarButton<Extension>(label: .systemImage("face.smiling"), accessibilityLabel: "絵文字キーボードを開く") {
+                    self.action.finishComposition()
                     self.action.setTextDocumentProxy(.preference(.main))
                     self.action.registerActions([.setUpsideComponent(nil), .moveTab(.system(.emoji_tab))], variableStates: variableStates)
                 }
-                KeyboardBarButton<Extension>(label: .systemImage("arrowtriangle.down.fill")) {
+                KeyboardBarButton<Extension>(label: .systemImage("arrowtriangle.down.fill"), accessibilityLabel: "検索を閉じる") {
+                    self.action.finishComposition()
                     self.action.setTextDocumentProxy(.preference(.main))
                     self.action.registerAction(.setUpsideComponent(nil), variableStates: variableStates)
                 }

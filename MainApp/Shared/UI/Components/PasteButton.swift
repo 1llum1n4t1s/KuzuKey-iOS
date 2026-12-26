@@ -35,12 +35,24 @@ struct PasteLongPressButton: View {
 
     var body: some View {
         Image(systemName: "doc.on.clipboard")
+            .frame(minWidth: 44, minHeight: 44)
+            .contentShape(.rect)
             .onLongPressGesture(minimumDuration: 0.5) {
-                if let string = UIPasteboard.general.string {
-                    MainAppFeedback.success()
-                    text = string
-                }
+                paste()
             }
             .foregroundStyle(.accentColor)
+            .accessibilityElement()
+            .accessibilityLabel(Text("ペースト"))
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction {
+                paste()
+            }
+    }
+
+    private func paste() {
+        if let string = UIPasteboard.general.string {
+            MainAppFeedback.success()
+            text = string
+        }
     }
 }

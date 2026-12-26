@@ -83,7 +83,7 @@ struct ThemeShareView: View {
         }.sheet(isPresented: self.$showActivityView, content: {
             if let image = shareImage.image {
                 ActivityView(
-                    activityItems: [TextActivityItem("KuzuKeyで着せ替えました！", hashtags: ["#KuzuKey"], links: ["https://github.com/1llum1n4t1s/KuzuKey-iOS"]), ImageActivityItem(image)],
+                    activityItems: [TextActivityItem(String(localized: "KuzuKeyで着せ替えました！"), hashtags: ["#KuzuKey"], links: ["https://github.com/1llum1n4t1s/KuzuKey-iOS"]), ImageActivityItem(image)],
                     applicationActivities: nil
                 )
             }
@@ -97,7 +97,7 @@ struct ThemeShareView: View {
 
     @MainActor private func shareOnTwitter() {
         let parameters = [
-            "text": "KuzuKeyで着せ替えました！",
+            "text": String(localized: "KuzuKeyで着せ替えました！"),
             "url": "https://github.com/1llum1n4t1s/KuzuKey-iOS",
             "hashtags": "KuzuKey",
         ]

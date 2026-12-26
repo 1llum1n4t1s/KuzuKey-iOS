@@ -14,7 +14,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
     init() {}
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
     @Namespace private var namespace
     private var buttonHeight: CGFloat {
         Design.keyboardBarHeight(
@@ -44,6 +44,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                         Rectangle()
                             .fill(Color.background.opacity(0.001))
                             .onTapGesture {
+                                self.action.finishComposition()
                                 self.action.registerActions([
                                     .moveTab(.system(.user_japanese)),
                                     .setUpsideComponent(.search([.emoji])),
@@ -53,7 +54,8 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                     .padding(.trailing, 5)
                     .matchedGeometryEffect(id: "SearchBar", in: namespace)
             } else {
-                KeyboardBarButton<Extension>(label: .systemImage("magnifyingglass")) {
+                KeyboardBarButton<Extension>(label: .systemImage("magnifyingglass"), accessibilityLabel: "絵文字を検索") {
+                    self.action.finishComposition()
                     self.action.registerActions([
                         .moveTab(.system(.user_japanese)),
                         .setUpsideComponent(.search([.emoji])),
@@ -77,7 +79,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                                 } else {
                                     Text(value)
                                         .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
-                                        .underline(true, color: .accentColor)
+                                        .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
                                 }
                             case .systemImage(let name, let accessibilityLabel):
                                 Button {
@@ -133,6 +135,6 @@ struct EmojiTabResultBarButtonStyle<Extension: ApplicationSpecificKeyboardViewEx
                     theme.pushedKeyFillColor.color.opacity(0.5) :
                     theme.resultBackgroundColor.color
             )
-            .cornerRadius(5.0)
+            .clipShape(.rect(cornerRadius: 5.0))
     }
 }

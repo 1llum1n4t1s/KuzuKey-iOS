@@ -99,7 +99,7 @@ struct EnableAzooKeyViewImage: View {
         Image(resource)
             .resizable()
             .scaledToFit()
-            .cornerRadius(2)
+            .clipShape(.rect(cornerRadius: 2))
             .frame(maxWidth: MainAppDesign.imageMaximumWidth)
     }
 }

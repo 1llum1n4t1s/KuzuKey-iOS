@@ -8,7 +8,7 @@ public struct ReportSuggestionView<Extension: ApplicationSpecificKeyboardViewExt
 
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
-    @EnvironmentObject private var variableStates: VariableStates
+    @Environment(VariableStates.self) private var variableStates
 
     private let content: ReportContent
 

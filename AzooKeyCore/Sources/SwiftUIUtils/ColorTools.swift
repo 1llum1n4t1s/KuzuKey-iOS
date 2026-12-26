@@ -11,7 +11,7 @@ import SwiftUI
 
 public enum ColorTools {
     public static func rgba(_ color: Color, process: (Double, Double, Double, Double) -> Color = {Color(hue: $0, saturation: $1, brightness: $2, opacity: $3)}) -> Color? {
-        guard let rgba = color.cgColor?.components else {
+        guard let rgba = components(color, in: CGColorSpace.displayP3) else {
             return nil
         }
         // R、GおよびBが0.0を最小量、1.0を最大値とする0.0から1.0の範囲にある
@@ -22,8 +22,20 @@ public enum ColorTools {
         return process(r, g, b, a)
     }
 
+    /// 指定した色空間のRGBAの4成分。色の持つ色空間や成分数（グレースケールは2成分）は問わない
+    public static func components(_ color: Color, in colorSpaceName: CFString) -> [CGFloat]? {
+        guard let colorSpace = CGColorSpace(name: colorSpaceName),
+              let converted = color.cgColor?.converted(to: colorSpace, intent: .defaultIntent, options: nil),
+              let components = converted.components,
+              components.count == 4 else {
+            return nil
+        }
+        return components
+    }
+
     public static func hsv(_ color: Color, process: (Double, Double, Double, Double) -> Color = {Color(hue: $0, saturation: $1, brightness: $2, opacity: $3)}) -> Color? {
-        guard let rgba = color.cgColor?.components else {
+        // `Color(hue:saturation:brightness:)`で組み立て直すので、sRGBで読む
+        guard let rgba = components(color, in: CGColorSpace.sRGB) else {
             return nil
         }
         // R、GおよびBが0.0を最小量、1.0を最大値とする0.0から1.0の範囲にある
