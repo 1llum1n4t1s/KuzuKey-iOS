@@ -259,7 +259,8 @@ private struct UserDictionaryDataEditor: CancelableEditor {
                     templateLiteralData = template
                 }
             }
-            if !item.data.isTemplateMode,
+            if ExternalSubmission.isEnabled,
+               !item.data.isTemplateMode,
                self.base.0.data.shared != true || (self.base.0.data != self.item.data) {
                 Toggle(isOn: $shareThisWord) {
                     HStack {

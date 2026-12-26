@@ -49,7 +49,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
             case (.dark, nativeTheme):
                 .systemGray3
             default:
-                .white
+                theme.suggestKeyFillColor?.color ?? .white
             }
         }
         var unpointedColor: Color {
@@ -59,7 +59,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
                 (.dark, nativeTheme):
                 .systemGray5
             default:
-                .white
+                theme.suggestKeyFillColor?.color ?? .white
             }
         }
         var shadowColor: Color {
@@ -132,7 +132,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
             case (.dark, nativeTheme):
                 .systemGray3
             default:
-                .white
+                theme.suggestKeyFillColor?.color ?? .white
             }
         }
         let widthDiff: CGFloat = switch direction {
@@ -186,7 +186,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
                         .zIndex(1)
                     Rectangle()
                         .strokeAndFill(
-                            fillContent: .blue,
+                            fillContent: theme.keyAccentColor ?? .blue,
                             strokeContent: .gray,
                             lineWidth: 0.5
                         )
@@ -197,7 +197,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
                         .zIndex(2)
                         .overlay {
                             self.model.label(width: size.width, theme: theme, states: variableStates, color: nil)
-                                .textColor(.white)
+                                .textColor(theme.keyAccentTextColor)
                                 .textSize(.xlarge)
                         }
                     roundedRectangleForAllSuggest(cornerRadius: cornerRadius, direction: .right)

@@ -42,6 +42,20 @@ enum MainAppDesign {
         }
     }
 
+    /// キーボードを指定した向きで開いたときの画面の幅。
+    @MainActor
+    static func screenWidth(orientation: KeyboardOrientation) -> CGFloat? {
+        guard let size = UIApplication.shared.connectedScenes
+            .compactMap({ $0 as? UIWindowScene })
+            .first?.screen.bounds.size else {
+            return nil
+        }
+        return switch orientation {
+        case .vertical: min(size.width, size.height)
+        case .horizontal: max(size.width, size.height)
+        }
+    }
+
     @MainActor
     static func keyboardLayoutContext(containerWidth: CGFloat, orientation: KeyboardOrientation? = nil) -> KeyboardLayoutContext {
         KeyboardLayoutContext(

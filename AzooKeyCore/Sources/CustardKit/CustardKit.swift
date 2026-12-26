@@ -495,6 +495,12 @@ public enum CustardInterfaceSystemKey: Codable, Equatable, Hashable, Sendable {
     case flickAbcTab
     /// - flick number and symbols tab
     case flickStar123Tab
+
+    /// - the key that switches between Japanese and English
+    case languageSwitch
+
+    /// - the key that opens the symbol list, or the globe key when the device requires it
+    case symbolListTab
 }
 
 public enum CustardInterfaceValidationError: Error, Equatable, Sendable {
@@ -540,7 +546,9 @@ public extension CustardInterfaceKey {
              .flickKutoten,
              .flickHiraTab,
              .flickAbcTab,
-             .flickStar123Tab:
+             .flickStar123Tab,
+             .languageSwitch,
+             .symbolListTab:
             return false
         }
     }
@@ -565,6 +573,8 @@ public extension CustardInterfaceSystemKey {
         case flick_hira_tab
         case flick_abc_tab
         case flick_star123_tab
+        case language_switch
+        case symbol_list_tab
     }
 
     private var valueType: ValueType {
@@ -582,6 +592,8 @@ public extension CustardInterfaceSystemKey {
         case .flickHiraTab: return .flick_hira_tab
         case .flickAbcTab: return .flick_abc_tab
         case .flickStar123Tab: return .flick_star123_tab
+        case .languageSwitch: return .language_switch
+        case .symbolListTab: return .symbol_list_tab
         }
     }
 
@@ -620,6 +632,10 @@ public extension CustardInterfaceSystemKey {
             self = .flickAbcTab
         case .flick_star123_tab:
             self = .flickStar123Tab
+        case .language_switch:
+            self = .languageSwitch
+        case .symbol_list_tab:
+            self = .symbolListTab
         }
     }
 }

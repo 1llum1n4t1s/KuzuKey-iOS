@@ -41,7 +41,7 @@ https://github.com/ensan-hcl/AzooKeyKanaKanjiConverter
 
 ### キーボードの拡張
 
-カスタムタグ及び一部の機能はazooKeyと独立したパッケージ「CustardKit」として切り出されています。以下を参照してください。
+キー配列を表す形式はazooKeyと独立したパッケージ「CustardKit」として切り出されています。以下を参照してください。
 
 https://github.com/ensan-hcl/CustardKit
 
@@ -68,7 +68,7 @@ SharedはazooKey全体で共有されるリソースです。主に以下のも�
 | Composing                   | 編集中           | 変換対象のテキストになっている、との意味。                   |
 | Cursor                      | カーソル         | 入力フィールド上に表示されるカーソル。コメントなどでは`|`の記号で表すことも多い。 |
 | Cursor Bar                  | カーソルバー     | 空白キーの長押しなどで表示されるカーソル移動用のバーUI。     |
-| Custard                     | カスタード       | **Cust**om Keybo**ard**の略。カスタムタブに関わる機能で用いている。 |
+| Custard                     | カスタード       | **Cust**om Keybo**ard**の略。キーの配列を表す形式で、組み込みの配列の描画に使っている。 |
 | Dicdata                     | 辞書データ       |                                                              |
 | Displayed                   | 表示されている   | 内部状態ではなく、ユーザに見えている状態である、との意味。   |
 | InputStyle                  | 入力方法         | ローマ字入力、ダイレクト入力など、入力方式を意味する。       |
@@ -77,4 +77,4 @@ SharedはazooKey全体で共有されるリソースです。主に以下のも�
 | LOUDS                       | LOUDS            | データ構造の名。                                             |
 | Post Composition Prediction | 確定後の予測変換 | 候補を全て確定した後に表示される予測変換。                   |
 | Result Bar                  | リザルトバー     | 変換候補を表示しているバーUI。                               |
-| Tab Bar                     | タブバー         | azooKeyのアイコンのボタンを押すと表示されるバーUI。タブの移動などに用いる。 |
+| Tab Bar                     | タブバー         | 何も入力していないときに表示されるバーUI。絵文字やカーソル移動などの機能を呼び出す。入力を始めるとリザルトバーに切り替わる。 |

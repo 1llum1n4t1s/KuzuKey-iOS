@@ -18,13 +18,16 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
     private let flickMap: [FlickDirection: UnifiedVariation]
     private let showsBubbleFlag: Bool
     private let colorRole: ColorRole
+    private let textSize: Design.Fonts.LabelFontSizeStrategy
 
     init(labelType: KeyLabelType,
          pressActions: [ActionType],
          longPressActions: LongpressActionType,
          flick: [FlickDirection: UnifiedVariation],
          showsTapBubble: Bool,
-         colorRole: ColorRole = .special) {
+         colorRole: ColorRole = .special,
+         textSize: Design.Fonts.LabelFontSizeStrategy = .large) {
+        self.textSize = textSize
         self.labelType = labelType
         self.centerPress = pressActions
         self.centerLongpress = longPressActions
@@ -41,13 +44,14 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
     func isFlickAble(to direction: FlickDirection, variableStates _: VariableStates) -> Bool { flickMap.keys.contains(direction) }
     func flickSensitivity(to direction: FlickDirection) -> CGFloat { 25 / Extension.SettingProvider.flickSensitivity }
 
-    func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states _: VariableStates, color _: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        KeyLabel(labelType, width: width)
+    func label<ThemeExtension>(width: CGFloat, theme: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
+        KeyLabel(labelType, width: width, textSize: textSize, textColor: isMoveTabTargetSelected(states: states) == true ? theme.keyAccentLabelColor ?? color : color)
     }
 
     @MainActor
     func backgroundStyleWhenUnpressed<ThemeExtension>(states: VariableStates, theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        if let isTabMoveSelected = isMoveTabTargetSelected(states: states), isTabMoveSelected {
+        // 文字色で示せないテーマでは、選択中であることを背景で示す
+        if theme.keyAccentColor == nil, isMoveTabTargetSelected(states: states) == true {
             return (theme.pushedKeyFillColor.color, theme.pushedKeyFillColor.blendMode)
         }
         return switch colorRole {
@@ -64,6 +68,10 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
         switch action {
         case let .moveTab(tabData):
             let target = tabData.tab(config: states.tabManager.config)
+            // 「123」は、そこから移れる記号のタブでも選択中として扱う
+            if target == .existential(.qwerty_numbers) {
+                return states.tabManager.existentialTab().isNumberOrSymbol
+            }
             return states.tabManager.isCurrentTab(tab: target)
         default:
             return nil

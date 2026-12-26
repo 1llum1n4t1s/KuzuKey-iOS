@@ -6,25 +6,21 @@ final class AppRouter: ObservableObject {
     enum Tab: Hashable {
         case tips
         case theme
-        case customization
         case settings
     }
 
     @Published var selectedTab: Tab = .tips
     @Published var settingsPath: [SettingsRoute] = []
-    @Published var importedFileURL: URL?
 
     func open(_ url: URL) {
-        if url.scheme?.lowercased() == "kuzukey" {
-            let host = url.host?.lowercased()
-            let lastPathComponent = url.lastPathComponent.lowercased()
-            if host == "settings", lastPathComponent == "zenzai" {
-                selectedTab = .settings
-                settingsPath.append(.zenzai)
-            }
+        guard url.scheme?.lowercased() == "kuzukey" else {
             return
         }
-
-        importedFileURL = url
+        if url.host?.lowercased() == "settings", url.lastPathComponent.lowercased() == "zenzai" {
+            selectedTab = .settings
+            settingsPath = [.category(.conversion), .zenzai]
+        } else if url.host?.lowercased() == "theme" {
+            selectedTab = .theme
+        }
     }
 }

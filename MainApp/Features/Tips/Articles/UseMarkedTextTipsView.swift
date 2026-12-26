@@ -15,7 +15,7 @@ struct UseMarkedTextTipsView: View {
                 Text("KuzuKeyとアプリの相性の問題で、入力がうまくいかないケースがあります。")
                 Text("「入力中のテキストを保護」の設定をオンにすることで解決する場合があります。")
             }
-            MarkedTextSettingView(.markedTextSetting)
+            MarkedTextSettingView()
         }
     }
 }

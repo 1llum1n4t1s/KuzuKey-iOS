@@ -62,7 +62,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     }
 
     override func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>() -> ChangeKeyboardButtonView<Extension> {
-        delegate?.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize)) ?? ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize))
+        delegate?.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize()) ?? ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize())
     }
 
     /// 変換を確定した場合に呼ばれる。
@@ -156,7 +156,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         case let .input(text, simpleInsert):
             self.textEditingActionDidBegin(variableStates: variableStates)
             let input: String
-            if (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
+            // 「.com」のような決まった文字列や、取り消しで戻す文字列はそのまま入力する
+            if text.count == 1, !simpleInsert, (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
                 input = text.uppercased()
             } else {
                 input = text
@@ -254,9 +255,14 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 self.registerActions(actions, variableStates: variableStates)
             }
         case .completeCharacterForm(let forms):
+            // カーソルの前に入力中の文字がないときは、確定するものがない
+            let candidate = self.inputManager.getCandidate(for: forms)
+            guard !candidate.text.isEmpty else {
+                break
+            }
             self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
-            self.notifyComplete(self.inputManager.getCandidate(for: forms), variableStates: variableStates)
+            self.notifyComplete(candidate, variableStates: variableStates)
 
         case let .changeCharacterType(behavior):
             self.textEditingActionDidBegin(variableStates: variableStates)
@@ -333,10 +339,6 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             // 左右の文字列
             let (left, center, right) = self.inputManager.getSurroundingText()
             variableStates.setSurroundingText(leftSide: left, center: center, rightSide: right)
-            // エンターキーの状態
-            variableStates.setEnterKeyState(
-                variableStates.resultModel.getSelectedCandidate() == nil ? self.inputManager.getEnterKeyState() : .complete
-            )
             // 文字列の変更を適用
             variableStates.textChangedCount = self.inputManager.getTextChangedCount()
             // 必要に応じて予測変換をリセット
@@ -351,6 +353,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             if !variableStates.tabManager.existentialTab().replacementTarget.isEmpty {
                 self.inputManager.updateTextReplacementCandidates(left: left, center: center, right: right, target: variableStates.tabManager.existentialTab().replacementTarget)
             }
+            // エンターキーの状態。Replacementの更新で候補の選択が外れることがあるので、最後に決める
+            variableStates.setEnterKeyState(
+                variableStates.resultModel.getSelectedCandidate() == nil ? self.inputManager.getEnterKeyState() : .complete
+            )
         }
     }
 

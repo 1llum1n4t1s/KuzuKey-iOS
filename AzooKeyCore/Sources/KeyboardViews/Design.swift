@@ -55,8 +55,34 @@ public struct TabDependentDesign {
         self.interfaceHeight = interfaceSize.height
     }
 
+    /// iPhoneでは、キー同士のすき間と左右の余白をiOS標準のキーボードに合わせる。
+    /// 値はiOS 26の標準キーボードをiPhone 17 Proで測ったもの。端末の幅が変わっても一定にする。
+    private var usesStandardSpacing: Bool {
+        Design.usesPhoneLayout(context: layoutContext)
+    }
+
+    /// 片手モードなどで幅を縮めたときだけ、すき間も同じ割合で縮める。
+    private var standardSpacingScale: CGFloat {
+        min(1, interfaceWidth / 320)
+    }
+
+    private var isQwertySizing: Bool {
+        horizontalKeyCount >= 10
+    }
+
+    private var standardHorizontalMargin: CGFloat {
+        (isQwertySizing ? 20 / 3 : 7.5) * standardSpacingScale
+    }
+
+    private var standardTotalHorizontalSpacing: CGFloat {
+        max(0, horizontalKeyCountForSizing - 1) * 6 * standardSpacingScale
+    }
+
     /// screenWidthとhorizontalKeyCountに依存
     var keyViewWidth: CGFloat {
+        if usesStandardSpacing {
+            return (interfaceWidth - standardHorizontalMargin * 2 - standardTotalHorizontalSpacing) / horizontalKeyCount
+        }
         let horizontalKeyCountForSizing = self.horizontalKeyCountForSizing
         let coefficient: CGFloat
         switch orientation {
@@ -78,6 +104,28 @@ public struct TabDependentDesign {
         keyViewWidth * horizontalKeyCount + horizontalSpacing * (horizontalKeyCount - 1)
     }
 
+    /// キーを押せる範囲。すき間は隣のキーと半分ずつ分け、左右の端のキーは外側の余白まで広げる。
+    @MainActor func hitFrame(keyFrame: CGRect, position: UnifiedPositionSpecifier) -> CGRect {
+        let margin = horizontalMargin
+        var minX = keyFrame.minX - horizontalSpacing / 2
+        var maxX = keyFrame.maxX + horizontalSpacing / 2
+        if position.x <= 0 {
+            minX = -margin
+        }
+        if position.x + position.width >= horizontalKeyCount - 0.001 {
+            maxX = keysWidth + margin
+        }
+        // 上の候補バーにはみ出さないように、上下はキーの並びの範囲で区切る。
+        let gridBounds = CGRect(x: -margin, y: 0, width: keysWidth + margin * 2, height: keysHeight)
+        return CGRect(x: minX, y: keyFrame.minY - verticalSpacing / 2, width: maxX - minX, height: keyFrame.height + verticalSpacing)
+            .intersection(gridBounds)
+    }
+
+    /// キーの並びの左右に残る余白。
+    var horizontalMargin: CGFloat {
+        max(0, (interfaceWidth - keysWidth) / 2)
+    }
+
     // resultViewの幅を全体から引いたもの。キーを配置して良い部分の高さ。
     @MainActor var keysHeight: CGFloat {
         interfaceHeight - (Design.keyboardBarHeight(interfaceHeight: interfaceHeight, context: layoutContext) + 12)
@@ -89,11 +137,16 @@ public struct TabDependentDesign {
     }
 
     var verticalSpacing: CGFloat {
-        let spacing = switch orientation {
-        case .vertical:
-            interfaceWidth / 50
-        case .horizontal:
-            interfaceWidth / 107
+        let spacing: CGFloat = if usesStandardSpacing {
+            // 高さを縮めたときに、キーがつぶれないようにする
+            min(isQwertySizing && orientation == .vertical ? 11 : 7, interfaceHeight * 0.05)
+        } else {
+            switch orientation {
+            case .vertical:
+                interfaceWidth / 50
+            case .horizontal:
+                interfaceWidth / 107
+            }
         }
         guard verticalKeyCount > 4 else {
             return spacing
@@ -105,6 +158,9 @@ public struct TabDependentDesign {
     var horizontalSpacing: CGFloat {
         if horizontalKeyCount <= 1 {
             return 0
+        }
+        if usesStandardSpacing {
+            return standardTotalHorizontalSpacing / (horizontalKeyCount - 1)
         }
         let horizontalKeyCountForSizing = self.horizontalKeyCountForSizing
         let coefficient: CGFloat
@@ -157,6 +213,14 @@ public enum Design {
             return .padHorizontal
         }
     }
+
+    static func usesPhoneLayout(context: KeyboardLayoutContext) -> Bool {
+        switch layoutMode(context: context) {
+        case .phoneVertical, .phoneHorizontal: true
+        case .padVertical, .padHorizontal: false
+        }
+    }
+
     public static var keyboardScreenBottomPadding: CGFloat {
         2
     }
@@ -251,23 +315,14 @@ public enum Design {
 
     public enum Fonts: Sendable {
         case `default`
-        func azooKeyIconFont(fixedSize: CGFloat) -> Font {
-            Font.custom("AzooKeyIcon-Regular", fixedSize: fixedSize)
+
+        /// 標準のキーボードと同じく、システムの文字サイズが変わっても同じ大きさにする。
+        public func iconFontSize(_ strategy: LabelFontSizeStrategy = .large) -> CGFloat {
+            strategy == .small ? 16.5 : 18.5
         }
 
-        public func azooKeyIconFont(_ size: CGFloat, relativeTo style: Font.TextStyle = .body) -> Font {
-            Font.custom("AzooKeyIcon-Regular", size: size, relativeTo: style)
-        }
-
-        @MainActor public func iconFontSize(keyViewFontSizePreference: CGFloat) -> CGFloat {
-            if keyViewFontSizePreference != -1 {
-                return UIFontMetrics.default.scaledValue(for: keyViewFontSizePreference)
-            }
-            return UIFontMetrics.default.scaledValue(for: 20)
-        }
-
-        @MainActor func iconImageFont(keyViewFontSizePreference: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
-            Font.system(size: self.iconFontSize(keyViewFontSizePreference: keyViewFontSizePreference), weight: theme.textFont.weight)
+        @MainActor func iconImageFont(_ strategy: LabelFontSizeStrategy = .large, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+            Font.system(size: self.iconFontSize(strategy), weight: theme.textFont.weight)
         }
 
         func resultViewFontSize(userPrefrerence: CGFloat) -> CGFloat {
@@ -294,68 +349,78 @@ public enum Design {
             return attributedString
         }
 
-        enum LabelFontSizeStrategy {
+        public enum LabelFontSizeStrategy: Sendable {
+            /// キーの幅いっぱいまで大きくする
             case max
+            /// 押したときに出る拡大表示
             case xlarge
             case large
+            /// 下に別の文字を添える文字
             case medium
+            /// QWERTYの機能キー
             case small
+            /// 主の文字に添える文字
             case xsmall
-            case xxsmall
+        }
 
-            var scale: CGFloat {
-                switch self {
-                case .xlarge:
-                    return 1.2
-                case .large, .max:
-                    return 1
-                case .medium:
-                    return 0.8
-                case .small:
-                    return 0.7
-                case .xsmall:
-                    return 0.6
-                case .xxsmall:
-                    return 0.5
+        /// iOS 26の標準キーボードをiPhone 17 Proで測った、キーの文字の大きさ。
+        /// 標準と同じく、システムの文字サイズが変わっても同じ大きさにする。
+        func standardKeyFontSize(for text: String, strategy: LabelFontSizeStrategy, orientation: KeyboardOrientation) -> CGFloat {
+            let base: CGFloat = if text.count <= 1 {
+                if text.unicodeScalars.allSatisfy({ (0x3040 ... 0x30FF).contains($0.value) }) {
+                    // かな
+                    23
+                } else if text.allSatisfy(\.isLowercase) {
+                    orientation == .vertical ? 25 : 22
+                } else {
+                    // 英大文字、数字、記号
+                    orientation == .vertical ? 22 : 19
                 }
+            } else if text.hasPrefix("、") {
+                // かなのキーに並ぶ句読点
+                23
+            } else if text.unicodeScalars.contains(where: { $0.properties.isIdeographic || (0x3040 ... 0x30FF).contains($0.value) }) {
+                16
+            } else {
+                17
+            }
+            return switch strategy {
+            case .max: 100
+            case .xlarge: base * 1.2
+            case .large: base
+            case .medium: min(base, 20)
+            case .small: min(base, orientation == .vertical ? 18 : 16)
+            case .xsmall: 12
             }
         }
 
-        private func getMaximumFontSize(for text: String, width: CGFloat, maxFontSize: Int) -> CGFloat {
+        private func fittingFontSize(for text: String, width: CGFloat, maxFontSize: CGFloat) -> CGFloat {
+            func fits(_ size: CGFloat) -> Bool {
+                text.size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .regular)]).width < width * 0.95
+            }
+            if fits(maxFontSize) {
+                return maxFontSize
+            }
             var lowerBound = 9
-            var upperBound = maxFontSize
-            var mid = 0
+            var upperBound = max(9, Int(maxFontSize))
             while lowerBound < upperBound {
-                mid = (lowerBound + upperBound + 1) / 2
-                let size = UIFontMetrics.default.scaledValue(for: CGFloat(mid))
-                let font = UIFont.systemFont(ofSize: size, weight: .regular)
-                let title_size = text.size(withAttributes: [.font: font])
-                if title_size.width < width * 0.95 {
+                let mid = (lowerBound + upperBound + 1) / 2
+                if fits(CGFloat(mid)) {
                     lowerBound = mid
                 } else {
                     upperBound = mid - 1
                 }
             }
-            let size = UIFontMetrics.default.scaledValue(for: CGFloat(lowerBound))
-            return size
+            return CGFloat(lowerBound)
         }
 
-        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, userDecidedSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
-            if case .max = fontSize {
-                let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: 100)
-                return Font.system(size: size, weight: theme.textFont.weight, design: .default)
-            }
+        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, orientation: KeyboardOrientation, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+            let maxFontSize = standardKeyFontSize(for: text, strategy: fontSize, orientation: orientation)
+            return keyLabelFont(text: text, width: width, maxFontSize: maxFontSize, theme: theme)
+        }
 
-            if userDecidedSize != -1 {
-                return .system(size: userDecidedSize * fontSize.scale, weight: theme.textFont.weight, design: .default)
-            }
-            let maxFontSize = if text.count == 1 {
-                Int(25 * fontSize.scale)
-            } else {
-                Int(22 * fontSize.scale)
-            }
-            let size = self.getMaximumFontSize(for: text, width: width, maxFontSize: maxFontSize)
-            return Font.system(size: size, weight: theme.textFont.weight, design: .default)
+        @MainActor func keyLabelFont(text: String, width: CGFloat, maxFontSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+            Font.system(size: fittingFontSize(for: text, width: width, maxFontSize: maxFontSize), weight: theme.textFont.weight, design: .default)
         }
     }
 
@@ -370,8 +435,8 @@ public enum Design {
             Color("NativeSpecialKeyColor")
         }
 
-        public var specialEnterKeyColor: Color {
-            Color("OpenKeyColor")
+        public var keyAccentColor: Color {
+            .blue
         }
 
         public var normalKeyColor: Color {

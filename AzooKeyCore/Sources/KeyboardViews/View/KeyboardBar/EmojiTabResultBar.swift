@@ -95,7 +95,7 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                 }
             }
         }
-        .onChange(of: variableStates.resultModel.results.first?.candidate.textualRepresentation) { (_, newValue) in
+        .onChange(of: variableStates.resultModel.results.first?.candidate.textualRepresentation, initial: true) { (_, newValue) in
             if newValue == nil && showResults {
                 withAnimation(.easeIn(duration: 0.2)) {
                     showResults = false

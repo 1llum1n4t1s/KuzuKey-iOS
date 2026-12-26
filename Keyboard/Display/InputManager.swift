@@ -82,7 +82,8 @@ final class InputManager {
     }
 
     func getCandidate(for forms: [CharacterForm]) -> Candidate {
-        var text = self.composingText.convertTarget
+        // `composingCount`はカーソルまでの文字数なので、文字列もカーソルまでに揃える
+        var text = String(self.composingText.convertTargetBeforeCursor)
         for form in forms {
             switch form {
             case .hiragana:
@@ -268,6 +269,10 @@ final class InputManager {
 
     /// 結果の更新
     func updateTextReplacementCandidates(left: String, center: String, right: String, target: [ConverterBehaviorSemantics.ReplacementTarget]) {
+        // 入力中は変換候補を表示し続ける
+        guard self.isSelected || self.composingText.isEmpty else {
+            return
+        }
         let results = self.textReplacer.getReplacementCandidate(left: left, center: center, right: right, target: target)
         if let updateResult {
             updateResult {

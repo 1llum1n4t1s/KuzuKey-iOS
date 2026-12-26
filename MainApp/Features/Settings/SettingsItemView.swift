@@ -1,0 +1,116 @@
+import AzooKeyUtils
+import KeyboardViews
+import SwiftUI
+
+/// 設定1項目の表示と操作。
+@MainActor
+struct SettingsItemView: View {
+    @EnvironmentObject private var router: AppRouter
+
+    let item: SettingsItem
+
+    var body: some View {
+        switch item {
+        case .japaneseLayout:
+            LanguageLayoutSettingView(.japaneseKeyboardLayout, language: .japanese)
+        case .englishLayout:
+            LanguageLayoutSettingView(.englishKeyboardLayout, language: .english)
+        case .flickSensitivity:
+            FlickSensitivitySettingView()
+        case .nextCandidateKey:
+            BoolSettingView(.useNextCandidateKey)
+        case .pasteButton:
+            BoolSettingView(.enablePasteButton)
+        case .liveConversion:
+            BoolSettingView(.liveConversion)
+        case .automaticCompletion:
+            AutomaticCompletionSettingView()
+        case .zenzai:
+            ZenzaiSettingItemView()
+            NavigationLink("Zenzaiについて", value: SettingsRoute.zenzai)
+        case .englishCandidate:
+            BoolSettingView(.englishCandidate)
+        case .typographyLetter:
+            BoolSettingView(.typographyLetter)
+        case .learning:
+            LearningTypeSettingView()
+        case .learningReset:
+            MemoryResetSettingItemView()
+        case .markedText:
+            MarkedTextSettingView()
+        case .userDictionary:
+            NavigationLink(value: SettingsRoute.userDictionary) {
+                SettingLabel(title: item.title, explanation: "よく使う単語や名前を登録します。")
+            }
+        case .osUserDictionary:
+            BoolSettingView(.useOSUserDict)
+        case .contactImport:
+            ContactImportSettingView()
+        case .additionalDictionary:
+            NavigationLink(value: SettingsRoute.additionalDictionary) {
+                SettingLabel(title: item.title, explanation: "変換候補に出す絵文字と顔文字を選びます。")
+            }
+        case .resultFontSize:
+            FontSizeSettingView(.resultViewFontSize, availableValueRange: 12 ... 24)
+        case .keySound:
+            BoolSettingView(.enableKeySound)
+        case .keyHaptics:
+            BoolSettingView(.enableKeyHaptics)
+        case .cursorBar:
+            BoolSettingView(.useReflectStyleCursorBar)
+        case .oneHandedMode:
+            BoolSettingView(.hideResetButtonInOneHandedMode)
+        case .clipboardHistory:
+            BoolSettingView(.enableClipboardHistoryManagerTab)
+        case .pastePermission:
+            NavigationLink(value: SettingsRoute.pastePermission) {
+                Text(item.title)
+            }
+        case .tips:
+            Button {
+                router.selectedTab = .tips
+            } label: {
+                Label {
+                    Text(item.title)
+                } icon: {
+                    Image(systemName: "lightbulb")
+                }
+            }
+        case .contact:
+            NavigationLink(value: SettingsRoute.contact) {
+                SettingLabel(title: item.title, explanation: "不具合の報告、機能の要望、質問を送れます。")
+            }
+        case .contribution:
+            ContributionSettingLinks()
+        case .version:
+            LabeledContent {
+                Text(verbatim: SharedStore.currentAppVersion?.description ?? "-")
+                    .textSelection(.enabled)
+            } label: {
+                Text(item.title)
+            }
+        case .updateHistory:
+            NavigationLink(value: SettingsRoute.updateHistory) {
+                Text(item.title)
+            }
+        case .urlScheme:
+            LabeledContent {
+                Text(verbatim: "kuzukey://")
+                    .monospaced()
+                    .textSelection(.enabled)
+            } label: {
+                Text(item.title)
+            }
+        case .privacyPolicy:
+            FallbackLink("プライバシーポリシー", destination: URL(string: "https://azookey.netlify.app/PrivacyPolicy")!)
+        case .termsOfService:
+            FallbackLink("利用規約", destination: URL(string: "https://azookey.netlify.app/TermsOfService")!)
+        case .sourceCode:
+            FallbackLink("GitHubでソースコードを見る", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
+        case .licenses:
+            NavigationLink(value: SettingsRoute.licenses) {
+                Text(item.title)
+            }
+        }
+    }
+}

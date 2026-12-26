@@ -86,6 +86,7 @@ public struct TabCharacterPreference: Sendable, Codable, StaticInitialValueAvail
 
         public enum SystemTab: String, Sendable, Codable {
             case emoji
+            case symbol
         }
     }
 }

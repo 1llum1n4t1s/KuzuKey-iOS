@@ -11,12 +11,12 @@ struct FlickKogakiKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
         .none
     }
     func variationSpace(variableStates _: VariableStates) -> UnifiedVariationSpace {
-        let data = Extension.SettingProvider.koganaFlickCustomKey.compiled()
+        let data = CustomizableFlickKey.kogana.defaultSetting.compiled()
         let map = data.flick.mapValues { UnifiedVariation(label: $0.labelType, pressActions: $0.pressActions, longPressActions: $0.longPressActions) }
         return .fourWay(map)
     }
     func isFlickAble(to direction: FlickDirection, variableStates: VariableStates) -> Bool {
-        let data = Extension.SettingProvider.koganaFlickCustomKey.compiled()
+        let data = CustomizableFlickKey.kogana.defaultSetting.compiled()
         return data.flick.keys.contains(direction)
     }
     func flickSensitivity(to direction: FlickDirection) -> CGFloat {
@@ -31,7 +31,7 @@ struct FlickKogakiKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
         }
     }
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states _: VariableStates, color _: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        KeyLabel(.text("小ﾞﾟ"), width: width)
+        KeyLabel(.text("ﾞﾟ小"), width: width)
     }
     func backgroundStyleWhenUnpressed<ThemeExtension>(states _: VariableStates, theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
         (theme.normalKeyFillColor.color, theme.normalKeyFillColor.blendMode)

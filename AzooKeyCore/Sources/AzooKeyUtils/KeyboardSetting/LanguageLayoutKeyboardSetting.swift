@@ -60,8 +60,8 @@ public extension LanguageLayoutKeyboardSetting {
 }
 
 public struct JapaneseKeyboardLayout: LanguageLayoutKeyboardSetting {
-    public static let title: LocalizedStringKey = "日本語キーボードの種類"
-    public static let explanation: LocalizedStringKey = "日本語の入力方法をフリック入力とローマ字入力から選択できます。"
+    public static let title: LocalizedStringResource = "日本語キーボードの種類"
+    public static let explanation: LocalizedStringResource = "日本語の入力方法をフリック入力とローマ字入力から選択できます。"
     public static let defaultValue: LanguageLayout = .flick
     public static let key: String = "keyboard_type"
 }
@@ -71,8 +71,8 @@ public extension KeyboardSettingKey where Self == JapaneseKeyboardLayout {
 }
 
 public struct EnglishKeyboardLayout: LanguageLayoutKeyboardSetting {
-    public static let title: LocalizedStringKey = "英語キーボードの種類"
-    public static let explanation: LocalizedStringKey = "英語の入力方法をフリック入力とローマ字入力から選択できます。"
+    public static let title: LocalizedStringResource = "英語キーボードの種類"
+    public static let explanation: LocalizedStringResource = "英語の入力方法をフリック入力とローマ字入力から選択できます。"
     public static let defaultValue: LanguageLayout = .flick
     public static let key: String = "keyboard_type_en"
 }

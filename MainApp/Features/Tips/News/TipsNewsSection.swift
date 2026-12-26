@@ -11,18 +11,6 @@ import SwiftUI
 struct TipsNewsSection: View {
     @AppStorage("read_terms_of_use_update_2025_05_31") private var readTermsOfUseUpdate_2025_05_31 = false
     @AppStorage("read_article_iOS17_service_termination") private var readArticle_iOS17_service_termination = false
-    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
-
-    @MainActor
-    private var needUseFlickCustomSettingNews: Bool {
-        keyboardConfiguration.japaneseLayout != .qwerty || keyboardConfiguration.englishLayout != .qwerty
-    }
-
-    @MainActor
-    private var needFlickDakutenKeyNews: Bool {
-        keyboardConfiguration.japaneseLayout != .qwerty
-    }
-
     private var iOS17TerminationNewsLabel: some View {
         Label(
             title: {
@@ -72,19 +60,6 @@ struct TipsNewsSection: View {
         Section("新機能") {
             IconNavigationLink("「ニューラルかな漢字変換システム Zenzai」を導入しました", systemImage: "z.square.fill", style: AngularGradient(colors: [.red, .blue], center: .center)) {
                 ZenzaiIntroductionNews()
-            }
-            if needFlickDakutenKeyNews {
-                IconNavigationLink("日本語フリックのカスタムキーで「濁点化」をサポート", systemImage: "bolt", imageColor: .orange) {
-                    FlickDakutenKeyNews()
-                }
-            }
-            if needUseFlickCustomSettingNews {
-                IconNavigationLink("フリック式のカスタムタブが簡単に作れるようになりました！", systemImage: "wrench.adjustable", imageColor: .orange) {
-                    FlickCustardBaseSelectionNews()
-                }
-            }
-            IconNavigationLink("タブバーにアイコンを使えるようになりました！", systemImage: "heart.rectangle", imageColor: .orange) {
-                TabBarSystemIconNews()
             }
         }
     }

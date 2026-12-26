@@ -17,7 +17,8 @@ public enum KeyLabelType: Sendable, Equatable {
     case image(String)
     case customImage(String)
     case changeKeyboard
-    case selectable(String, String)
+    /// 二つの言語を決まった順で並べ、今の言語だけを目立たせる。
+    case languageSwitch(String, String, selected: Int?)
 }
 
 public struct DirectionalKeyLabel: View {
@@ -67,16 +68,23 @@ public struct DirectionalKeyLabel: View {
 
 @MainActor
 public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    private let labelType: KeyLabelType
+    private var labelType: KeyLabelType
     private let width: CGFloat
     private var textColor: Color?
     private var textSize: Design.Fonts.LabelFontSizeStrategy
+    private var isOnAccent = false
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
 
     private var mainKeyColor: Color {
-        textColor ?? theme.textColor.color
+        if let textColor {
+            return textColor
+        }
+        if isOnAccent, theme.keyAccentColor != nil {
+            return theme.keyAccentTextColor
+        }
+        return theme.textColor.color
     }
 
     init(_ type: KeyLabelType, width: CGFloat, textSize: Design.Fonts.LabelFontSizeStrategy = .large, textColor: Color? = nil) {
@@ -86,14 +94,15 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         self.textSize = textSize
     }
 
-    private var keyViewFontSize: CGFloat {
-        Extension.SettingProvider.keyViewFontSize
+    private var orientation: KeyboardOrientation {
+        // 小さい文字を使うのは、キーが低くなるiPhoneの横向きだけ
+        Design.usesPhoneLayout(context: variableStates.layoutContext) ? variableStates.keyboardOrientation : .vertical
     }
 
     public var body: some View {
         switch self.labelType {
         case let .text(text):
-            let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, orientation: orientation, theme: theme)
             Text(text)
                 .font(font)
                 .foregroundStyle(mainKeyColor)
@@ -101,9 +110,10 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
 
         case let .symbols(symbols):
             let mainText = symbols.first!
-            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
+            // 下に添える文字があるので、主の文字を一段小さくする
+            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize == .large ? .medium : self.textSize, orientation: orientation, theme: theme)
             let subText = symbols.dropFirst().joined()
-            let subFont = Design.fonts.keyLabelFont(text: subText, width: width, fontSize: .xsmall, userDecidedSize: keyViewFontSize, theme: theme)
+            let subFont = Design.fonts.keyLabelFont(text: subText, width: width, fontSize: .xsmall, orientation: orientation, theme: theme)
             VStack {
                 Text(mainText)
                     .font(font)
@@ -114,7 +124,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             .allowsHitTesting(false)
 
         case let .mainAndDirections(mainText, directions):
-            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, orientation: orientation, theme: theme)
             let directionLabels = [
                 directions.top,
                 directions.left,
@@ -124,13 +134,30 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             let subFontText = directionLabels.max(by: { $0.count < $1.count }) ?? ""
-            let subFont = Design.fonts.keyLabelFont(text: subFontText, width: width, fontSize: .xxsmall, userDecidedSize: keyViewFontSize, theme: theme)
-            DirectionalKeyLabel(main: mainText, directions: directions, font: font, subFont: subFont)
+            let subFont = Design.fonts.keyLabelFont(text: subFontText, width: width, fontSize: .xsmall, orientation: orientation, theme: theme)
+            if let top = directions.top, directionLabels == [top] {
+                // 上フリックの文字だけを添えるキー。高さが足りないときは主の文字だけを表示する。
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: -2) {
+                        Text(top)
+                            .font(subFont)
+                            .opacity(0.6)
+                        Text(mainText)
+                            .font(font)
+                    }
+                    Text(mainText)
+                        .font(font)
+                }
                 .foregroundStyle(mainKeyColor)
                 .allowsHitTesting(false)
+            } else {
+                DirectionalKeyLabel(main: mainText, directions: directions, font: font, subFont: subFont)
+                    .foregroundStyle(mainKeyColor)
+                    .allowsHitTesting(false)
+            }
         case let .image(imageName):
             Image(systemName: imageName)
-                .font(Design.fonts.iconImageFont(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize, theme: theme))
+                .font(Design.fonts.iconImageFont(self.textSize, theme: theme))
                 .foregroundStyle(mainKeyColor)
                 .allowsHitTesting(false)
 
@@ -144,22 +171,41 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             (self.action.makeChangeKeyboardButtonView() as ChangeKeyboardButtonView<Extension>)
                 .foregroundStyle(mainKeyColor)
 
-        case let .selectable(primary, secondery):
-            let font = Design.fonts.keyLabelFont(text: primary + primary, width: width, fontSize: self.textSize, userDecidedSize: keyViewFontSize, theme: theme)
-            let subFont = Design.fonts.keyLabelFont(text: secondery + secondery, width: width, fontSize: .small, userDecidedSize: keyViewFontSize, theme: theme)
-
-            HStack(alignment: .bottom) {
-                Text(primary)
-                    .font(font)
-                    .padding(.trailing, -5)
-                    .foregroundStyle(mainKeyColor)
-                Text(secondery)
-                    .font(subFont.bold())
-                    .foregroundStyle(.gray)
-                    .padding(.leading, -5)
-                    .offset(y: -1)
-            }.allowsHitTesting(false)
+        case let .languageSwitch(first, second, selected):
+            HStack(alignment: .lastTextBaseline, spacing: 0) {
+                languageLabel(first, isSelected: selected.map { $0 == 0 })
+                languageLabel(second, isSelected: selected.map { $0 == 1 })
+            }
+            .allowsHitTesting(false)
         }
+    }
+
+    /// `isSelected`が`nil`のときは、どちらの言語も選ばれていない。
+    private func languageLabel(_ text: String, isSelected: Bool?) -> some View {
+        let size: CGFloat = switch isSelected {
+        case true: 22
+        case false: 15
+        case nil: 17
+        }
+        let font = Design.fonts.keyLabelFont(text: text + text, width: width, maxFontSize: size, theme: theme)
+        return Text(text)
+            .font(isSelected == true ? font.bold() : font)
+            .foregroundStyle(isSelected == true ? theme.keyAccentLabelColor ?? mainKeyColor : mainKeyColor)
+    }
+
+    /// 押したときに出る拡大表示では、添えた文字を除いて主の文字だけを見せる。
+    consuming func mainLabelOnly() -> Self {
+        if case let .mainAndDirections(main, directions) = self.labelType,
+           directions.left == nil, directions.right == nil, directions.bottom == nil {
+            self.labelType = .text(main)
+        }
+        return self
+    }
+
+    /// 確定キーのように、アクセントの色で塗ったキーに置く。
+    consuming func onAccent() -> Self {
+        self.isOnAccent = true
+        return self
     }
 
     consuming func textColor(_ color: Color?) -> Self {

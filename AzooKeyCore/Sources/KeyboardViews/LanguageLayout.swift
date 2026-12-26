@@ -10,14 +10,12 @@ import Foundation
 public enum LanguageLayout: Codable, Hashable, Sendable {
     case flick
     case qwerty
-    case custard(String)
 }
 
 public extension LanguageLayout {
     private enum CodingKeys: CodingKey {
         case flick
         case qwerty
-        case custard
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -27,8 +25,6 @@ public extension LanguageLayout {
             try container.encode(true, forKey: .flick)
         case .qwerty:
             try container.encode(true, forKey: .qwerty)
-        case let .custard(value):
-            try container.encode(value, forKey: .custard)
         }
     }
 
@@ -47,12 +43,6 @@ public extension LanguageLayout {
             self = .flick
         case .qwerty:
             self = .qwerty
-        case .custard:
-            let value = try container.decode(
-                String.self,
-                forKey: .custard
-            )
-            self = .custard(value)
         }
     }
 }

@@ -2,8 +2,8 @@ import Foundation
 import SwiftUI
 
 public struct EnableWrongConversionReport: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringKey = "誤変換レポートを送信"
-    public static let explanation: LocalizedStringKey = "第一候補以外の変換候補を選んだ際に、内容を確認した上でレポートを送信できます。"
+    public static let title: LocalizedStringResource = "誤変換レポートを送信"
+    public static let explanation: LocalizedStringResource = "第一候補以外の変換候補を選んだ際に、内容を確認した上でレポートを送信できます。"
     public static let defaultValue: Bool = false
     public static let key: String = "enable_wrong_conversion_report"
     public static var requireFullAccess: Bool { true }
@@ -34,8 +34,8 @@ public struct WrongConversionReportFrequencySettingKey: KeyboardSettingKey, Stor
         }
     }
 
-    public static let title: LocalizedStringKey = "送信を提案する頻度"
-    public static let explanation: LocalizedStringKey = "誤変換レポートの送信を提案する頻度を調整します。"
+    public static let title: LocalizedStringResource = "送信を提案する頻度"
+    public static let explanation: LocalizedStringResource = "誤変換レポートの送信を提案する頻度を調整します。"
     public static let defaultValue: Value = .occasional
     public static let key: String = "wrong_conversion_report_frequency"
 
@@ -63,8 +63,8 @@ public extension KeyboardSettingKey where Self == WrongConversionReportFrequency
 }
 
 public struct WrongConversionReportIncludeContextKey: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringKey = "文脈をデフォルトで含める"
-    public static let explanation: LocalizedStringKey = "レポートに左右の文脈を自動で含めます。左右それぞれ10文字程度まででカットされるので、すべての文章が送信されることはありません。都度、確認画面で含めないよう変更することもできます。"
+    public static let title: LocalizedStringResource = "文脈をデフォルトで含める"
+    public static let explanation: LocalizedStringResource = "レポートに左右の文脈を自動で含めます。左右それぞれ10文字程度まででカットされるので、すべての文章が送信されることはありません。都度、確認画面で含めないよう変更することもできます。"
     public static let defaultValue: Bool = false
     public static let key: String = "wrong_conversion_include_context"
 }
@@ -74,8 +74,8 @@ public extension KeyboardSettingKey where Self == WrongConversionReportIncludeCo
 }
 
 public struct WrongConversionReportUserNicknameKey: KeyboardSettingKey {
-    public static let title: LocalizedStringKey = "ユーザニックネーム"
-    public static let explanation: LocalizedStringKey = "レポートに含める任意のニックネームを設定できます。"
+    public static let title: LocalizedStringResource = "ユーザニックネーム"
+    public static let explanation: LocalizedStringResource = "レポートに含める任意のニックネームを設定できます。"
     public static let defaultValue: String = ""
     public static let key: String = "wrong_conversion_report_user_nickname"
 

@@ -36,23 +36,7 @@ enum SimpleUnpressedKeyColorType: UInt8 {
         case .unimportant:
             (Color(white: 0, opacity: 0.001), .normal)
         case .enter:
-            switch states.enterKeyState {
-            case .complete:
-                theme.specialKeyFillColor.simpleKeyBackgroundStyle
-            case let .return(type):
-                switch type {
-                case .default:
-                    theme.specialKeyFillColor.simpleKeyBackgroundStyle
-                default:
-                    if theme == ThemeExtension.default {
-                        (Design.colors.specialEnterKeyColor, .normal)
-                    } else if theme == ThemeExtension.native {
-                        (.accentColor, .normal)
-                    } else {
-                        theme.specialKeyFillColor.simpleKeyBackgroundStyle
-                    }
-                }
-            }
+            theme.keyAccentColor.map { ($0, .normal) } ?? theme.specialKeyFillColor.simpleKeyBackgroundStyle
         }
     }
 }
@@ -127,7 +111,11 @@ struct SimpleEnterKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
     let unpressedKeyColorType: SimpleUnpressedKeyColorType = .enter
     func label(width: CGFloat, states: VariableStates) -> KeyLabel<Extension> {
         let text = Design.language.getEnterKeyText(states.enterKeyState)
-        return KeyLabel(.text(text), width: width)
+        return KeyLabel(.text(text), width: width).onAccent()
+    }
+
+    func backgroundStyleWhenPressed(theme: Extension.Theme) -> SimpleKeyBackgroundStyleValue {
+        theme.keyAccentColor.map { ($0.opacity(0.7), .normal) } ?? theme.pushedKeyFillColor.simpleKeyBackgroundStyle
     }
 
     func feedback(variableStates: VariableStates) {

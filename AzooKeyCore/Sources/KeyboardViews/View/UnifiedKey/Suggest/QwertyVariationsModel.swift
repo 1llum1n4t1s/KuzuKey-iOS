@@ -28,18 +28,14 @@ public struct QwertyVariationsModel {
 
     func getSelection(dx: CGFloat, tabDesign: TabDependentDesign) -> Int {
         let count = CGFloat(self.variations.count)
-        let width = tabDesign.keyViewWidth
-        let spacing = tabDesign.horizontalSpacing
-        let start: CGFloat
-        switch self.direction {
-        case .center:
-            start = -(width * count + spacing * (count - 1)) / 2
-        case .right:
-            start = 0
-        case .left:
-            start = -(width * count + spacing * (count - 1))
+        // 候補の間隔。dxはキーの中央を押したものとして扱う。
+        let pitch = tabDesign.keyViewWidth + tabDesign.horizontalSpacing
+        let start: CGFloat = switch self.direction {
+        case .center: -pitch * count / 2
+        case .right: -pitch / 2
+        case .left: -pitch * (count - 0.5)
         }
-        let selection = (dx - start) / width
+        let selection = (dx - start) / pitch
         return min(max(Int(selection), 0), Int(count) - 1)
     }
 }

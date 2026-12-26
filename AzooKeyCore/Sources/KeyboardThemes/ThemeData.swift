@@ -27,8 +27,10 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
     public var suggestKeyFillColor: ColorData?  // 自動で設定する
     public var suggestLabelTextColor: ColorData?        // 設定は露出させない
     public var keyShadow: ThemeShadowData<ColorData>?   // 設定は露出させない
+    public var accentColor: ColorData?  // 確定キーと選択中の表示の色。設定は露出させない
+    public var accentTextColor: ColorData?  // accentColorの上に置く文字の色。設定は露出させない
 
-    public init(id: Int? = nil, backgroundColor: ColorData, picture: ThemePicture, textColor: ColorData, textFont: ThemeFontWeight, resultTextColor: ColorData, resultBackgroundColor: ColorData, borderColor: ColorData, borderWidth: Double, normalKeyFillColor: ColorData, specialKeyFillColor: ColorData, pushedKeyFillColor: ColorData, suggestKeyFillColor: ColorData? = nil, suggestLabelTextColor: ColorData? = nil, keyShadow: ThemeShadowData<ColorData>? = nil) {
+    public init(id: Int? = nil, backgroundColor: ColorData, picture: ThemePicture, textColor: ColorData, textFont: ThemeFontWeight, resultTextColor: ColorData, resultBackgroundColor: ColorData, borderColor: ColorData, borderWidth: Double, normalKeyFillColor: ColorData, specialKeyFillColor: ColorData, pushedKeyFillColor: ColorData, suggestKeyFillColor: ColorData? = nil, suggestLabelTextColor: ColorData? = nil, keyShadow: ThemeShadowData<ColorData>? = nil, accentColor: ColorData? = nil, accentTextColor: ColorData? = nil) {
         self.id = id
         self.backgroundColor = backgroundColor
         self.picture = picture
@@ -44,6 +46,8 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
         self.suggestKeyFillColor = suggestKeyFillColor
         self.suggestLabelTextColor = suggestLabelTextColor
         self.keyShadow = keyShadow
+        self.accentColor = accentColor
+        self.accentTextColor = accentTextColor
     }
 
     enum CodingKeys: CodingKey {
@@ -62,6 +66,8 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
         case suggestKeyFillColor
         case suggestLabelTextColor
         case keyShadow
+        case accentColor
+        case accentTextColor
     }
 
     public init(from decoder: any Decoder) throws {
@@ -83,6 +89,8 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
         /// エントリがない場合はデフォルトで黒にする
         self.suggestLabelTextColor = (try? container.decode(ColorData?.self, forKey: .suggestLabelTextColor)) ?? .color(Color(white: 0))
         self.keyShadow = try? container.decode(ThemeShadowData<ColorData>?.self, forKey: .keyShadow)
+        self.accentColor = try? container.decode(ColorData?.self, forKey: .accentColor)
+        self.accentTextColor = try? container.decode(ColorData?.self, forKey: .accentTextColor)
     }
 
     public var prominentBackgroundColor: Color {
@@ -101,7 +109,7 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
 
     public var tabBarButtonForegroundColor: Color {
         if case .dynamic(.clear, .normal) = self.resultBackgroundColor {
-            Color(red: 0.5, green: 0.043, blue: 0.016)
+            .black
         } else {
             self.resultTextColor.color
         }

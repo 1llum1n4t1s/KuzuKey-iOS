@@ -27,8 +27,8 @@ public struct AutomaticCompletionStrengthKey: KeyboardSettingKey, StoredInUserDe
             }
         }
     }
-    public static let title: LocalizedStringKey = "自動確定の速さ"
-    public static let explanation: LocalizedStringKey = "自動確定を使うと長い文章を打っているときに候補の選択がしやすくなります。"
+    public static let title: LocalizedStringResource = "自動確定の速さ"
+    public static let explanation: LocalizedStringResource = "ライブ変換がオンのとき、長い文を前のほうから自動で確定します。候補を選びやすくなります。"
     public static let defaultValue: Value = Value.weak
     public static let key: String = "automatic_completion_strength"
 

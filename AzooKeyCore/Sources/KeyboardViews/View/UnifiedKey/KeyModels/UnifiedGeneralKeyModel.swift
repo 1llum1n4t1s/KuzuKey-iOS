@@ -21,6 +21,7 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
     private let showsBubbleFlag: Bool
     private let colorRole: ColorRole
     private let shouldUppercaseForEnglish: Bool
+    private let textSize: Design.Fonts.LabelFontSizeStrategy
 
     init(
         labelType: KeyLabelType,
@@ -31,8 +32,10 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
         linearDirection: VariationsViewDirection = .center,
         showsTapBubble: Bool,
         colorRole: ColorRole,
-        shouldUppercaseForEnglish: Bool = false
+        shouldUppercaseForEnglish: Bool = false,
+        textSize: Design.Fonts.LabelFontSizeStrategy = .large
     ) {
+        self.textSize = textSize
         self.labelType = labelType
         self.centerPress = pressActions
         self.centerLongpress = longPressActions
@@ -86,10 +89,11 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
                     pressActions: centerPress,
                     flickMap: flickMap
                 ),
-                width: width
+                width: width,
+                textSize: textSize
             )
         }
-        return KeyLabel(labelType, width: width)
+        return KeyLabel(labelType, width: width, textSize: textSize)
     }
 
     private func usesUppercaseLabel(states: VariableStates) -> Bool {

@@ -17,9 +17,7 @@ struct QwertySpaceKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
         switch states.keyboardLanguage {
         case .el_GR:
             return KeyLabel(.text("διάστημα"), width: width, textSize: .small, textColor: color)
-        case .en_US:
-            return KeyLabel(.text("space"), width: width, textSize: .small, textColor: color)
-        case .ja_JP, .none:
+        case .ja_JP, .en_US, .none:
             return KeyLabel(.text("空白"), width: width, textSize: .small, textColor: color)
         }
     }

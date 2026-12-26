@@ -66,7 +66,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                         Color(white: 1, opacity: 0.001)
                             .frame(width: buttonWidth)
                         Image(systemName: "chevron.up")
-                            .font(Design.fonts.iconImageFont(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize, theme: theme))
+                            .font(Design.fonts.iconImageFont(theme: theme))
                             .frame(height: 18)
                     }
                 }

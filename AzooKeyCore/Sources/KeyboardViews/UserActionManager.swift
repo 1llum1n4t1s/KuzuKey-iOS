@@ -30,6 +30,6 @@ open class UserActionManager: @unchecked Sendable {
     @MainActor open func notifySomethingDidChange(a_left: String, a_center: String, a_right: String, variableStates: VariableStates) {}
 
     @MainActor open func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>() -> ChangeKeyboardButtonView<Extension> {
-        ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize))
+        ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize())
     }
 }

@@ -17,7 +17,7 @@ struct CapsLockTipsView: View {
             }
             TipsContentParagraph {
                 Text("フリック入力では「a/A」キーを上にフリックします。")
-                Text("ローマ字入力では「Aa」キーを長押しします。")
+                Text("ローマ字入力では\(systemImage: "shift")キーを長押しするか、続けて2回押します。")
             }
             TipsContentParagraph {
                 Text("どちらの入力方式でも\(systemImage: "capslock.fill")は大文字固定になっていることを意味します。")

@@ -6,6 +6,7 @@
 //  Copyright © 2020 ensan. All rights reserved.
 //
 
+import KeyboardViews
 import SwiftUI
 
 struct UpdateHistoryView: View {
@@ -71,8 +72,10 @@ struct UpdateHistoryView: View {
                             "片手モードが再起動時に解除される問題を修正しました"
                         }
                     }
-                    NavigationLink("azooKeyの開発に協力") {
-                        ContributionDetailView()
+                    if ExternalSubmission.isEnabled {
+                        NavigationLink("azooKeyの開発に協力") {
+                            ContributionDetailView()
+                        }
                     }
                     VersionView("3.0.1", releaseDate: "2025年09月30日") {
                         ParagraphView("機能を改善しました。") {
@@ -255,8 +258,10 @@ struct UpdateHistoryView: View {
                             "辞書に不足していた単語を複数追加しました"
                         }
                     }
-                    NavigationLink("azooKeyに単語の追加を提案") {
-                        ShareWordView()
+                    if ExternalSubmission.isEnabled {
+                        NavigationLink("azooKeyに単語の追加を提案") {
+                            ShareWordView()
+                        }
                     }
                     VersionView("2.1", releaseDate: "2023年04月09日") {
                         ParagraphView("新しい機能を追加しました。") {

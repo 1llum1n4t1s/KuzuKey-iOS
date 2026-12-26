@@ -105,6 +105,8 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
             view.searchTextField.backgroundColor = UIColor(theme.prominentBackgroundColor)
         }
 
+        // 検索欄の高さは決まっているので、虫眼鏡がはみ出さない大きさで止める
+        view.maximumContentSizeCategory = .extraExtraExtraLarge
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.searchTextField.addTarget(context.coordinator, action: #selector(context.coordinator.textFieldDidChange), for: .editingChanged)
         view.sizeToFit()

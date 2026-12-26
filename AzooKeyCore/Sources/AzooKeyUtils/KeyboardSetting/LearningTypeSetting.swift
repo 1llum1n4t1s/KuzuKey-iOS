@@ -13,9 +13,9 @@ import SwiftUI
 public extension LearningType {
     var string: LocalizedStringKey {
         switch self {
-        case .inputAndOutput: return "学習する(デフォルト)"
-        case .onlyOutput: return "新たな学習を停止"
-        case .nothing: return "これまでの学習を反映しない"
+        case .inputAndOutput: return "学習する"
+        case .onlyOutput: return "新しく覚えない"
+        case .nothing: return "学習を使わない"
         }
     }
 
@@ -48,8 +48,8 @@ extension LearningType: Savable {
 
 public struct LearningTypeSetting: KeyboardSettingKey {
     public static let defaultValue = LearningType.inputAndOutput
-    public static let title: LocalizedStringKey = "学習の使用"
-    public static let explanation: LocalizedStringKey = "「新たに学習し、反映する(デフォルト)」「新たな学習を停止する」「新たに学習せず、これまでの学習も反映しない」選択できます。この設定の変更で学習結果が消えることはありません。"
+    public static let title: LocalizedStringResource = "変換の学習"
+    public static let explanation: LocalizedStringResource = "選んだ候補を覚えて、次から出しやすくします。設定を変えても、これまでの学習は消えません。"
     public static let key = "memory_learining_styple_setting"
     @MainActor public static var value: LearningType {
         get {

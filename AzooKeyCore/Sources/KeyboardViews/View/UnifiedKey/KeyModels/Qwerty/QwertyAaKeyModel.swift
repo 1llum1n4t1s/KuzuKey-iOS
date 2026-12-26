@@ -19,9 +19,9 @@ struct QwertyAaKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
 
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
         if states.boolStates.isCapsLocked {
-            KeyLabel(.image("capslock.fill"), width: width, textColor: color)
+            KeyLabel(.image("capslock.fill"), width: width, textSize: .small, textColor: color)
         } else {
-            KeyLabel(.text("Aa"), width: width, textColor: color)
+            KeyLabel(.text("Aa"), width: width, textSize: .small, textColor: color)
         }
     }
     func backgroundStyleWhenUnpressed<ThemeExtension>(states _: VariableStates, theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {

@@ -1,110 +1,62 @@
-//
-//  ContactImportSettingView.swift
-//  azooKey
-//
-//  Created by miwa on 2023/09/23.
-//  Copyright © 2023 DevEn3. All rights reserved.
-//
-
 import AzooKeyUtils
-import KeyboardViews
+import Contacts
 import SwiftUI
-import SwiftUIUtils
 
+@MainActor
 struct ContactImportSettingView: View {
-    @State private var manager = ContactAuthManager()
-    @State private var showRequireFullAccessAlert = false
-    @State private var setting: SettingUpdater<EnableContactImport>
-    @State private var showAuthErrorMessage = false
-    @State private var authorized: Bool = false
-
-    @MainActor init() {
-        self._setting = .init(initialValue: .init())
-    }
-
-    @MainActor private var disabled: Bool {
-        !SemiStaticStates.shared.hasFullAccess
-    }
-
-    @MainActor private var enabledButDenied: Bool {
-        !disabled && setting.value && !self.authorized
-    }
-
-    @MainActor @ViewBuilder private var control: some View {
-        Toggle(isOn: $setting.value) {
-            HStack {
-                Text(EnableContactImport.title)
-                HelpAlertButton(title: EnableContactImport.title, explanation: EnableContactImport.explanation)
-                Image(systemName: "f.circle.fill")
-                    .foregroundStyle(.purple)
-                if self.enabledButDenied {
-                    Image(systemName: "exclamationmark.circle.fill")
-                        .foregroundStyle(.red)
-                }
-            }
-        }
-    }
+    @Environment(\.scenePhase) private var scenePhase
+    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @State private var setting = SettingUpdater<EnableContactImport>()
+    @State private var authorization = CNContactStore.authorizationStatus(for: .contacts)
 
     var body: some View {
         Group {
-            if disabled {
-                control
-                    .disabled(true)
-                    .onTapGesture {
-                        showRequireFullAccessAlert = true
-                    }
-            } else if enabledButDenied {
-                control
-                    .disabled(true)
-                    .onTapGesture {
-                        showAuthErrorMessage = true
-                    }
+            if !keyboardConfiguration.hasFullAccess {
+                permissionRequired("使うには、「設定」アプリの「キーボード」でフルアクセスを許可してください。")
+            } else if authorization == .restricted {
+                permissionRequired("この端末では、連絡先の利用が制限されています。", canOpenSettings: false)
+            } else if authorization != .authorized && authorization != .notDetermined {
+                permissionRequired("使うには、「設定」アプリですべての連絡先へのアクセスを許可してください。")
             } else {
-                control
-            }
-        }
-        .onChange(of: setting.value) { (_, enabled) in
-            if enabled && manager.authState == .notDetermined {
-                manager.requestAuthForContact { (granted, _) in
-                    if !granted {
-                        self.showAuthErrorMessage = true
-                        self.authorized = false
-                    } else {
-                        self.authorized = true
-                    }
+                Toggle(isOn: isOn) {
+                    SettingLabel(title: EnableContactImport.title, explanation: EnableContactImport.explanation)
                 }
-            } else if enabled && manager.authState == .denied {
-                self.showAuthErrorMessage = true
             }
         }
         .onAppear {
-            self.authorized = manager.authState == .authorized
-            self.setting.reload()
+            setting.reload()
+            authorization = CNContactStore.authorizationStatus(for: .contacts)
         }
-        .alert("設定を有効化できません", isPresented: $showAuthErrorMessage) {
-            Button("「設定」アプリを開く") {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        .onChange(of: scenePhase) {
+            authorization = CNContactStore.authorizationStatus(for: .contacts)
+        }
+    }
+
+    private func permissionRequired(_ requirement: LocalizedStringResource, canOpenSettings: Bool = true) -> some View {
+        PermissionRequiredSettingView(
+            title: EnableContactImport.title,
+            explanation: EnableContactImport.explanation,
+            requirement: requirement,
+            canOpenSettings: canOpenSettings
+        )
+    }
+
+    // 許可がないと連絡先を読めないので、許可されているときだけオンとして扱う
+    private var isOn: Binding<Bool> {
+        Binding(get: { setting.value && authorization == .authorized }, set: { newValue in
+            if newValue, authorization != .authorized {
+                Task {
+                    await requestAuthorization()
                 }
+            } else {
+                setting.value = newValue
             }
-            Button("キャンセル", role: .cancel) {
-                self.setting.value = false
-            }
-        } message: {
-            Text("「連絡先」へのアクセスを許可する必要があります")
-        }
-        .alert(EnableContactImport.explanation, isPresented: $showRequireFullAccessAlert) {
-            Button("キャンセル", role: .cancel) {
-                showRequireFullAccessAlert = false
-            }
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                Button("「設定」アプリを開く") {
-                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
-                    showRequireFullAccessAlert = false
-                }
-            }
-        } message: {
-            Text("この機能にはフルアクセスが必要です。この機能を使いたい場合は、「設定」>「キーボード」でフルアクセスを有効にしてください。")
-        }
+        })
+    }
+
+    private func requestAuthorization() async {
+        _ = try? await CNContactStore().requestAccess(for: .contacts)
+        authorization = CNContactStore.authorizationStatus(for: .contacts)
+        setting.value = authorization == .authorized
     }
 }

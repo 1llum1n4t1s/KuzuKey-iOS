@@ -11,16 +11,6 @@ import SwiftUI
 
 struct FullAccessTipsView: View {
     @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
-    private func canFlickLayout(_ layout: LanguageLayout) -> Bool {
-        if layout == .flick {
-            return true
-        }
-        if case .custard = layout {
-            return true
-        }
-        return false
-    }
-
     var body: some View {
         TipsContentView("フルアクセスについて") {
             TipsContentParagraph {
@@ -34,16 +24,18 @@ struct FullAccessTipsView: View {
             if SemiStaticStates.shared.hapticsAvailable {
                 BoolSettingView(.enableKeyHaptics)
             }
-            if !SemiStaticStates.shared.needsInputModeSwitchKey, self.canFlickLayout(keyboardConfiguration.japaneseLayout) {
+            if keyboardConfiguration.japaneseLayout == .flick || keyboardConfiguration.englishLayout == .flick {
                 BoolSettingView(.enablePasteButton)
             }
             BoolSettingView(.enableClipboardHistoryManagerTab)
             ContactImportSettingView()
 
-            TipsContentParagraph {
-                Text("フルアクセスをオンにすると、変換候補を長押しすることでキーボード上で誤変換を報告できるようになります。")
-                Text("報告の際には、「アプリのバージョン」「変換候補と読みと順位」「ローマ字入力かフリック入力か」「学習のあり/なし」の情報がサーバに送信されます。")
-                Text("変換精度向上のため、報告をいただけると大変助かります。")
+            if ExternalSubmission.isEnabled {
+                TipsContentParagraph {
+                    Text("フルアクセスをオンにすると、変換候補を長押しすることでキーボード上で誤変換を報告できるようになります。")
+                    Text("報告の際には、「アプリのバージョン」「変換候補と読みと順位」「ローマ字入力かフリック入力か」「学習のあり/なし」の情報がサーバに送信されます。")
+                    Text("変換精度向上のため、報告をいただけると大変助かります。")
+                }
             }
 
             TipsContentParagraph {
@@ -57,7 +49,7 @@ struct FullAccessTipsView: View {
                 Text("なお、KuzuKeyはオープンソースであり、誰もが実装を確認することができます。")
             }
             if let url = URL(string: UIApplication.openSettingsURLString) {
-                Button(SemiStaticStates.shared.hasFullAccess
+                Button(keyboardConfiguration.hasFullAccess
                         ? "フルアクセスをオフにする（設定アプリが開きます）"
                         : "フルアクセスをオンにする（設定アプリが開きます）") {
                     UIApplication.shared.open(url, options: [:], completionHandler: nil)

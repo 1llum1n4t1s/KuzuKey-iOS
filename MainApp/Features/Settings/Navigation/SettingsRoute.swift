@@ -1,4 +1,12 @@
+import Foundation
+
 enum SettingsRoute: Hashable {
-    case custardInformation(String)
+    case category(SettingsCategory)
     case zenzai
+    case userDictionary
+    case additionalDictionary
+    case pastePermission
+    case contact
+    case updateHistory
+    case licenses
 }

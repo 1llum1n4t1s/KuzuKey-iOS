@@ -2,67 +2,39 @@ import CustardKit
 
 public extension Custard {
     static let qwertyJapanese = DefaultQwertyCustards.japanese
-    static let qwertyEnglish = DefaultQwertyCustards.english(
-        shiftKeyPlacement: .none
-    )
-    static let qwertyNumbers = DefaultQwertyCustards.numbers(
-        customKeys: .defaultValue
-    )
+    static let qwertyEnglish = DefaultQwertyCustards.english
+    static let qwertyNumbers = DefaultQwertyCustards.numbers
     static let qwertySymbols = DefaultQwertyCustards.symbols
-
-    static func qwertyEnglish(useShiftKey: Bool) -> Custard {
-        DefaultQwertyCustards.english(
-            shiftKeyPlacement: useShiftKey ? .bottom : .none
-        )
-    }
-
-    static func qwertyEnglish(
-        useShiftKey: Bool,
-        useDeprecatedShiftKeyBehavior: Bool
-    ) -> Custard {
-        let shiftKeyPlacement: DefaultQwertyCustards.ShiftKeyPlacement
-        if useShiftKey {
-            shiftKeyPlacement = useDeprecatedShiftKeyBehavior ? .left : .bottom
-        } else {
-            shiftKeyPlacement = .none
-        }
-        return DefaultQwertyCustards.english(
-            shiftKeyPlacement: shiftKeyPlacement
-        )
-    }
-
-    static func qwertyNumbers(customKeys: QwertyCustomKeysValue) -> Custard {
-        DefaultQwertyCustards.numbers(customKeys: customKeys)
-    }
 }
 
 private enum DefaultQwertyCustards {
-    enum ShiftKeyPlacement: Equatable {
-        case none
-        case left
-        case bottom
-    }
-
     private static let layout = CustardInterfaceLayout.gridFit(
         .init(rowCount: 10, columnCount: 4)
     )
 
+    private static let firstRowLetters = zip(
+        ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
+        ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
+    )
+
     static var japanese: Custard {
-        var keys = letterKeys(
-            secondRowTrailingKey: inputKey(
-                "ー",
-                variations: ["ー", "。", "、", "！", "？", "・"]
-            )
+        var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
+        addLetters(to: &keys, y: 0, startX: 0, letters: firstRowLetters)
+        addLetters(to: &keys, y: 1, startX: 0, letters: zip(
+            ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+            ["@", "#", "%", "*", "「", "」", "。", "！", "？"]
+        ))
+        keys[position(9, 1)] = inputKey(
+            "ー",
+            variations: ["ー", "。", "、", "！", "？", "・"]
         )
-        keys[position(0, 2, width: 1.4)] = .system(.qwertyLanguageSwitch)
-        addThirdRowLetters(to: &keys)
-        addBottomRow(
-            to: &keys,
-            leadingKey: tabKey(
-                label: .systemImage("textformat.123"),
-                destination: .qwerty_numbers
-            )
-        )
+        keys[position(0, 2, width: 1.2)] = punctuationKey
+        addLetters(to: &keys, y: 2, startX: 1.5, letters: zip(
+            ["z", "x", "c", "v", "b", "n", "m"],
+            ["/", "：", "〜", "（", "）", "・", "、"]
+        ))
+        keys[position(8.8, 2, width: 1.2)] = deleteKey
+        addBottomRow(to: &keys)
         return custard(
             identifier: "japanese_qwerty",
             displayName: "日本語QWERTY",
@@ -72,34 +44,20 @@ private enum DefaultQwertyCustards {
         )
     }
 
-    static func english(shiftKeyPlacement: ShiftKeyPlacement) -> Custard {
-        let secondRowTrailingKey: CustardInterfaceKey? = if shiftKeyPlacement == .bottom {
-            inputKey(
-                ".",
-                variations: [".", ",", "!", "?", "'", "\""]
-            )
-        } else if shiftKeyPlacement == .none {
-            .system(.upperLower)
-        } else {
-            nil
-        }
-        let secondRowLeadingKey: CustardInterfaceKey? =
-            shiftKeyPlacement == .left ? .system(.qwertyShift) : nil
-        var keys = letterKeys(
-            secondRowLeadingKey: secondRowLeadingKey,
-            secondRowTrailingKey: secondRowTrailingKey
-        )
-        keys[position(0, 2, width: 1.4)] = .system(.qwertyLanguageSwitch)
-        addThirdRowLetters(to: &keys)
-        addBottomRow(
-            to: &keys,
-            leadingKey: shiftKeyPlacement == .bottom
-                ? .system(.qwertyShift)
-                : tabKey(
-                    label: .systemImage("textformat.123"),
-                    destination: .qwerty_numbers
-                )
-        )
+    static var english: Custard {
+        var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
+        addLetters(to: &keys, y: 0, startX: 0, letters: firstRowLetters)
+        addLetters(to: &keys, y: 1, startX: 0.5, letters: zip(
+            ["a", "s", "d", "f", "g", "h", "j", "k", "l"],
+            ["@", "#", "%", "*", "「", "」", ".", "!", "?"]
+        ))
+        keys[position(0, 2, width: 1.2)] = .system(.qwertyShift)
+        addLetters(to: &keys, y: 2, startX: 1.5, letters: zip(
+            ["z", "x", "c", "v", "b", "n", "m"],
+            ["/", ":", "~", "(", ")", "_", "'"]
+        ))
+        keys[position(8.8, 2, width: 1.2)] = deleteKey
+        addBottomRow(to: &keys)
         return custard(
             identifier: "english_qwerty",
             displayName: "英語QWERTY",
@@ -109,28 +67,21 @@ private enum DefaultQwertyCustards {
         )
     }
 
-    static func numbers(customKeys: QwertyCustomKeysValue) -> Custard {
+    static var numbers: Custard {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
-        let numberVariations = [
-            ["1", "１", "一", "①"],
-            ["2", "２", "二", "②"],
-            ["3", "３", "三", "③"],
-            ["4", "４", "四", "④"],
-            ["5", "５", "五", "⑤"],
-            ["6", "６", "六", "⑥"],
-            ["7", "７", "七", "⑦"],
-            ["8", "８", "八", "⑧"],
-            ["9", "９", "九", "⑨"],
-            ["0", "０", "〇", "⓪"],
-        ]
-        for (index, variations) in numberVariations.enumerated() {
-            keys[position(Double(index), 0)] = inputKey(
-                variations[0],
-                variations: variations
-            )
-        }
-
-        let secondRow: [(String, [String])] = [
+        addRow(to: &keys, y: 0, startX: 0, items: [
+            ("1", ["1", "１", "一", "①"]),
+            ("2", ["2", "２", "二", "②"]),
+            ("3", ["3", "３", "三", "③"]),
+            ("4", ["4", "４", "四", "④"]),
+            ("5", ["5", "５", "五", "⑤"]),
+            ("6", ["6", "６", "六", "⑥"]),
+            ("7", ["7", "７", "七", "⑦"]),
+            ("8", ["8", "８", "八", "⑧"]),
+            ("9", ["9", "９", "九", "⑨"]),
+            ("0", ["0", "０", "〇", "⓪"]),
+        ])
+        addRow(to: &keys, y: 1, startX: 0, items: [
             ("-", []),
             ("/", ["/", "\\"]),
             (":", [":", "：", ";", "；"]),
@@ -141,49 +92,22 @@ private enum DefaultQwertyCustards {
             ("」", ["」", "』", "】", "）", "》"]),
             ("¥", ["¥", "￥", "$", "＄", "€", "₿", "£", "¤"]),
             ("&", ["&", "＆"]),
-        ]
-        for (index, item) in secondRow.enumerated() {
-            keys[position(Double(index), 1)] = inputKey(
-                item.0,
-                variations: item.1
-            )
-        }
-
-        keys[position(0, 2, width: 1.4)] = tabKey(
+        ])
+        keys[position(0, 2, width: 1.2)] = tabKey(
             label: .text("#+="),
             destination: .qwerty_symbols
         )
-        let middleKeys = customKeys.keys.isEmpty
-            ? legacyNumberMiddleKeys
-            : customKeys.keys
-        let middleKeyWidth = 7.0 / Double(middleKeys.count)
-        let middleKeyGeometry = middleKeys.count == punctuationGeometry.count
-            ? punctuationGeometry
-            : middleKeys.indices.map { index in
-                (
-                    x: 1.5 + Double(index) * middleKeyWidth,
-                    width: middleKeyWidth
-                )
-            }
-        for (key, geometry) in zip(middleKeys, middleKeyGeometry) {
-            keys[
-                position(
-                    geometry.x,
-                    2,
-                    width: geometry.width
-                )
-            ] = customInputKey(
-                label: key.name,
-                actions: key.actions,
-                variations: key.longpresses
-            )
-        }
-        keys[position(8.6, 2, width: 1.4)] = deleteKey
-
-        addBottomRow(
-            to: &keys,
-            leadingKey: .system(.qwertyLanguageSwitch)
-        )
+        addRow(to: &keys, y: 2, startX: 1.5, items: [
+            (".", []),
+            (",", []),
+            ("。", []),
+            ("、", []),
+            ("?", ["?", "？"]),
+            ("!", ["!", "！"]),
+            ("'", ["'", "\"", "`"]),
+        ])
+        keys[position(8.8, 2, width: 1.2)] = deleteKey
+        addBottomRow(to: &keys)
         return custard(
             identifier: "numbers_qwerty",
             displayName: "数字QWERTY",
@@ -195,7 +119,7 @@ private enum DefaultQwertyCustards {
 
     static var symbols: Custard {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
-        let firstRow: [(String, [String])] = [
+        addRow(to: &keys, y: 0, startX: 0, items: [
             ("[", ["［"]),
             ("]", ["］"]),
             ("{", ["｛"]),
@@ -206,16 +130,8 @@ private enum DefaultQwertyCustards {
             ("*", ["＊"]),
             ("+", ["＋", "±"]),
             ("=", ["＝", "≡", "≒", "≠"]),
-        ]
-        for (index, item) in firstRow.enumerated() {
-            keys[position(Double(index), 0)] = inputKey(
-                item.0,
-                variations: item.1,
-                showsTapBubble: !item.1.isEmpty
-            )
-        }
-
-        let secondRow: [(String, [String])] = [
+        ])
+        addRow(to: &keys, y: 1, startX: 0, items: [
             ("_", []),
             ("\\", ["/", "\\"]),
             (";", [":", "：", ";", "；"]),
@@ -226,39 +142,22 @@ private enum DefaultQwertyCustards {
             ("'", ["`"]),
             ("$", ["＄"]),
             ("€", ["¥", "￥", "$", "＄", "€", "₿", "£", "¤"]),
-        ]
-        for (index, item) in secondRow.enumerated() {
-            keys[position(Double(index), 1)] = inputKey(
-                item.0,
-                variations: item.1,
-                showsTapBubble: !item.1.isEmpty
-            )
-        }
-
-        keys[position(0, 2, width: 1.4)] = tabKey(
-            label: .systemImage("textformat.123"),
+        ])
+        keys[position(0, 2, width: 1.2)] = tabKey(
+            label: .systemImage("arrow.uturn.backward"),
             destination: .qwerty_numbers
         )
-        let punctuation: [(String, [String])] = [
-            (".", ["。", "."]),
-            (",", ["、", ","]),
+        addRow(to: &keys, y: 2, startX: 1.5, items: [
+            (".", []),
+            (",", []),
+            ("。", []),
+            ("、", []),
             ("?", ["？", "?"]),
             ("!", ["！", "!"]),
-            ("…", []),
-        ]
-        for (item, geometry) in zip(punctuation, punctuationGeometry) {
-            keys[position(geometry.x, 2, width: geometry.width)] = inputKey(
-                item.0,
-                variations: item.1,
-                showsTapBubble: !item.1.isEmpty
-            )
-        }
-        keys[position(8.6, 2, width: 1.4)] = deleteKey
-
-        addBottomRow(
-            to: &keys,
-            leadingKey: .system(.qwertyLanguageSwitch)
-        )
+            ("・", ["・", "…"]),
+        ])
+        keys[position(8.8, 2, width: 1.2)] = deleteKey
+        addBottomRow(to: &keys)
         return custard(
             identifier: "symbols_qwerty",
             displayName: "記号QWERTY",
@@ -291,50 +190,89 @@ private enum DefaultQwertyCustards {
         )
     }
 
-    private static func letterKeys(
-        secondRowLeadingKey: CustardInterfaceKey? = nil,
-        secondRowTrailingKey: CustardInterfaceKey? = nil
-    ) -> [CustardKeyPositionSpecifier: CustardInterfaceKey] {
-        var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
-        for (index, letter) in ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"].enumerated() {
-            keys[position(Double(index), 0)] = inputKey(letter)
+    /// 文字と、上フリックで入力する記号の組を横に並べる。
+    private static func addLetters(
+        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey],
+        y: Int,
+        startX: Double,
+        letters: Zip2Sequence<[String], [String]>
+    ) {
+        for (index, (letter, symbol)) in letters.enumerated() {
+            keys[position(startX + Double(index), y)] = letterKey(letter, symbol: symbol)
         }
-        if let secondRowLeadingKey {
-            keys[position(0, 1)] = secondRowLeadingKey
-        }
-        let secondRowOffset = secondRowLeadingKey == nil ? 0.0 : 1.0
-        for (index, letter) in ["a", "s", "d", "f", "g", "h", "j", "k", "l"].enumerated() {
-            keys[position(secondRowOffset + Double(index), 1)] = inputKey(letter)
-        }
-        if let secondRowTrailingKey {
-            keys[position(9, 1)] = secondRowTrailingKey
-        }
-        return keys
     }
 
-    private static func addThirdRowLetters(
-        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey]
+    private static func addRow(
+        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey],
+        y: Int,
+        startX: Double,
+        items: [(input: String, variations: [String])]
     ) {
-        for (index, letter) in ["z", "x", "c", "v", "b", "n", "m"].enumerated() {
-            keys[position(1.5 + Double(index), 2)] = inputKey(letter)
+        for (index, item) in items.enumerated() {
+            keys[position(startX + Double(index), y)] = inputKey(item.input, variations: item.variations)
         }
-        keys[position(8.6, 2, width: 1.4)] = deleteKey
     }
 
     private static func addBottomRow(
-        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey],
-        leadingKey: CustardInterfaceKey
+        to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey]
     ) {
-        keys[position(0, 3, width: 1.4)] = leadingKey
-        keys[position(1.4, 3, width: 1.4)] = .system(.qwertyDynamicChange)
-        keys[position(2.8, 3, width: 4.4)] = .system(.qwertySpace)
-        keys[position(7.2, 3, width: 2.8)] = .system(.enter)
+        keys[position(0, 3, width: 1.15)] = .system(.languageSwitch)
+        keys[position(1.15, 3, width: 1.15)] = .system(.flickStar123Tab)
+        keys[position(2.3, 3, width: 1.2)] = .system(.symbolListTab)
+        keys[position(3.5, 3, width: 3)] = .system(.qwertySpace)
+        keys[position(6.5, 3)] = tabKey(
+            label: .systemImage("face.smiling"),
+            destination: .emoji_tab
+        )
+        keys[position(7.5, 3, width: 2.5)] = .system(.enter)
+    }
+
+    private static func letterKey(_ letter: String, symbol: String) -> CustardInterfaceKey {
+        .custom(
+            .init(
+                design: .init(label: .mainAndDirections(letter, .init(top: symbol)), color: .normal),
+                press_actions: [.input(letter)],
+                longpress_actions: .none,
+                variations: [
+                    .init(
+                        type: .flickVariation(.top),
+                        key: .init(
+                            design: .init(label: .text(symbol)),
+                            press_actions: [.input(symbol)],
+                            longpress_actions: .none
+                        )
+                    ),
+                ],
+                shows_tap_bubble: true
+            )
+        )
+    }
+
+    /// 句読点のキー。画面の左端にあって左フリックの距離が取れないので、左以外の方向に割り当てる。
+    private static var punctuationKey: CustardInterfaceKey {
+        .custom(
+            .init(
+                design: .init(label: .text("、。?!"), color: .normal),
+                press_actions: [.input("、")],
+                longpress_actions: .none,
+                variations: [(.top, "。"), (.right, "？"), (.bottom, "！")].map { (direction: FlickDirection, symbol: String) in
+                    .init(
+                        type: .flickVariation(direction),
+                        key: .init(
+                            design: .init(label: .text(symbol)),
+                            press_actions: [.input(symbol)],
+                            longpress_actions: .none
+                        )
+                    )
+                },
+                shows_tap_bubble: false
+            )
+        )
     }
 
     private static func inputKey(
         _ input: String,
-        variations: [String] = [],
-        showsTapBubble: Bool = true
+        variations: [String]
     ) -> CustardInterfaceKey {
         .custom(
             .init(
@@ -351,32 +289,7 @@ private enum DefaultQwertyCustards {
                         )
                     )
                 },
-                shows_tap_bubble: showsTapBubble
-            )
-        )
-    }
-
-    private static func customInputKey(
-        label: String,
-        actions: [CodableActionData],
-        variations: [QwertyVariationKey]
-    ) -> CustardInterfaceKey {
-        .custom(
-            .init(
-                design: .init(label: .text(label), color: .normal),
-                press_actions: actions,
-                longpress_actions: .none,
-                variations: variations.map { variation in
-                    .init(
-                        type: .longpressVariation,
-                        key: .init(
-                            design: .init(label: .text(variation.name)),
-                            press_actions: variation.actions,
-                            longpress_actions: .none
-                        )
-                    )
-                },
-                shows_tap_bubble: !variations.isEmpty
+                shows_tap_bubble: true
             )
         )
     }
@@ -389,7 +302,7 @@ private enum DefaultQwertyCustards {
             .init(
                 design: .init(label: label, color: .special),
                 press_actions: [.moveTab(.system(destination))],
-                longpress_actions: .init(start: [.toggleTabBar]),
+                longpress_actions: .none,
                 variations: [],
                 shows_tap_bubble: false
             )
@@ -410,28 +323,6 @@ private enum DefaultQwertyCustards {
             )
         )
     }
-
-    private static let legacyNumberMiddleKeys: [QwertyCustomKey] = [
-        .init(
-            name: ".",
-            actions: [.input(".")],
-            longpresses: [".", ",", "!", "?", "'", "\""].map {
-                .init(name: $0, actions: [.input($0)])
-            }
-        ),
-        .init(name: ",", actions: [.input(",")], longpresses: []),
-        .init(name: "?", actions: [.input("?")], longpresses: []),
-        .init(name: "!", actions: [.input("!")], longpresses: []),
-        .init(name: "…", actions: [.input("…")], longpresses: []),
-    ]
-
-    private static let punctuationGeometry: [(x: Double, width: Double)] = [
-        (1.5, 1.4),
-        (2.9, 1.4),
-        (4.3, 1.4),
-        (5.7, 1.4),
-        (7.1, 1.4),
-    ]
 
     private static func position(
         _ x: Double,

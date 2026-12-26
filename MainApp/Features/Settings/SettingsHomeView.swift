@@ -1,266 +1,168 @@
-//
-//  SettingTab.swift
-//  MainApp
-//
-//  Created by ensan on 2020/09/16.
-//  Copyright © 2020 ensan. All rights reserved.
-//
-
 import AzooKeyUtils
 import KeyboardViews
 import StoreKit
 import SwiftUI
 
+@MainActor
 struct SettingsHomeView: View {
-    @State private var searchQuery: String = ""
-    @Environment(\.requestReview) var requestReview
+    @Environment(\.requestReview) private var requestReview
     @EnvironmentObject private var router: AppRouter
     @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
+    @EnvironmentObject private var onboarding: OnboardingState
     @EnvironmentObject private var reviewPrompt: RequestReviewManager
-    private func canFlickLayout(_ layout: LanguageLayout) -> Bool {
-        if layout == .flick {
-            return true
-        }
-        if case .custard = layout {
-            return true
-        }
-        return false
-    }
+    @State private var searchQuery = ""
+    @State private var zenzaiEnabled = EnableZenzai.value
+    @State private var userDictionaryCount = UserDictionary.get()?.items.count
 
-    private func canQwertyLayout(_ layout: LanguageLayout) -> Bool {
-        if layout == .qwerty {
-            return true
-        }
-        return false
-    }
-
-    private func isCustard(_ layout: LanguageLayout) -> Bool {
-        if case .custard = layout {
-            return true
-        }
-        return false
+    private var trimmedQuery: String {
+        searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
         NavigationStack(path: $router.settingsPath) {
             Form {
-                Section("キーボードの種類") {
-                    NavigationLink("キーボードの種類を設定する") {
-                        KeyboardLayoutTypeDetailsView()
+                if trimmedQuery.isEmpty {
+                    if !onboarding.isKeyboardActivated {
+                        activationSection
                     }
-                }
-                .searchKeys("キーボードの種類", "レイアウト", "フリック", "ローマ字")
-
-                Section("ライブ変換") {
-                    BoolSettingView(.liveConversion)
-                    NavigationLink("詳しい設定") {
-                        LiveConversionSettingView()
-                    }
-                }
-                .searchKeys("ライブ変換", "自動変換", "自動確定")
-
-                Section("カスタムキー") {
-                    CustomKeysSettingView(settingAdaptive: true)
-                        .searchKeys("カスタムキー", "カスタマイズ")
-                    if !self.isCustard(keyboardConfiguration.japaneseLayout) || !self.isCustard(keyboardConfiguration.englishLayout) {
-                        BoolSettingView(.useNextCandidateKey)
-                            .searchKeys("次候補キー")
-                    }
-                    if self.canQwertyLayout(keyboardConfiguration.englishLayout) {
-                        BoolSettingView(.useShiftKey)
-                            .searchKeys("シフトキー")
-                        // Version 2.2.2以前にインストールしており、UseShiftKey.valueがtrueの人にのみこのオプションを表示する
-                        if #unavailable(iOS 18), let initialVersion = SharedStore.initialAppVersion, initialVersion <= .azooKey_v2_2_2, UseShiftKey.value == true {
-                            BoolSettingView(.keepDeprecatedShiftKeyBehavior)
-                                .searchKeys("シフトキー")
-                        }
-                    }
-                    if !SemiStaticStates.shared.needsInputModeSwitchKey, self.canFlickLayout(keyboardConfiguration.japaneseLayout) {
-                        BoolSettingView(.enablePasteButton)
-                            .searchKeys("ペーストボタン", "ペーストキー", "貼り付け")
-                    }
-                }
-                .inheritSearchKeys()
-
-                Section("バー") {
-                    BoolSettingView(.useReflectStyleCursorBar)
-                        .searchKeys("カーソルバー", "バー")
-                    BoolSettingView(.enableClipboardHistoryManagerTab)
-                        .searchKeys("コピー履歴", "クリップボード履歴", "履歴")
-                    if SemiStaticStates.shared.hasFullAccess {
-                        NavigationLink("「ペーストを許可」のダイアログについて") {
-                            PasteFromOtherAppsPermissionTipsView()
-                        }
-                        .searchKeys("ペースト", "コピー履歴", "クリップボード履歴", "履歴")
-                    }
-                    NavigationLink("タブバーを編集") {
-                        EditingTabBarView(manager: $keyboardConfiguration.custardManager)
-                    }
-                    .searchKeys("タブバー", "バー")
-                }
-                .inheritSearchKeys()
-
-                // デバイスが触覚フィードバックをサポートしている場合のみ表示する
-                if SemiStaticStates.shared.hapticsAvailable {
-                    Section("サウンドと振動") {
-                        BoolSettingView(.enableKeySound)
-                            .searchKeys("サウンド", "音")
-                        BoolSettingView(.enableKeyHaptics)
-                            .searchKeys("サウンド", "振動")
-                    }
-                    .inheritSearchKeys()
-                } else {
-                    Section("サウンド") {
-                        BoolSettingView(.enableKeySound)
-                    }
-                    .searchKeys("サウンド", "音")
-                }
-
-                Section("表示") {
-                    FontSizeSettingView(.keyViewFontSize, .key, availableValueRange: 15 ... 28)
-                        .searchKeys("フォント", "サイズ", "文字サイズ")
-                    FontSizeSettingView(.resultViewFontSize, .result, availableValueRange: 12...24)
-                        .searchKeys("フォント", "サイズ", "文字サイズ")
-                }
-                .inheritSearchKeys()
-
-                Section("操作性") {
-                    BoolSettingView(.hideResetButtonInOneHandedMode)
-                        .searchKeys("片手モード", "解除ボタン")
-                    if self.canFlickLayout(keyboardConfiguration.japaneseLayout) {
-                        FlickSensitivitySettingView(.flickSensitivity)
-                            .searchKeys("フリックの感度", "感度")
-                    }
-                }
-                .inheritSearchKeys()
-
-                Section("変換") {
-                    BoolSettingView(.zenzaiEnable)
-                        .searchKeys("Zenzai")
-                    NavigationLink("Zenzaiについて") {
-                        ZenzaiSettingView()
-                    }
-                    .searchKeys("Zenzai", "エフォート", "詳細設定")
-                    BoolSettingView(.englishCandidate)
-                        .searchKeys("英単語変換", "変換", "英語", "英語変換")
-                    BoolSettingView(.typographyLetter)
-                        .searchKeys("太字", "フォント", "タイポグラフィ", "装飾文字")
-                    MarkedTextSettingView(.markedTextSetting)
-                        .searchKeys("入力中のテキストを保護", "下線", "テキストを保護")
-                    ContactImportSettingView()
-                        .searchKeys("連絡先変換", "氏名", "知り合い")
-                    NavigationLink("絵文字と顔文字") {
-                        AdditionalDictManageView()
-                    }
-                    .searchKeys("絵文字", "顔文字", "特殊文字")
-                }
-                .inheritSearchKeys()
-
-                Section("ユーザ辞書") {
-                    BoolSettingView(.useOSUserDict)
-                        .searchKeys("ユーザ辞書", "追加辞書")
-                    NavigationLink("KuzuKeyユーザ辞書") {
-                        AzooKeyUserDictionaryView()
-                    }
-                    .searchKeys("ユーザ辞書", "追加辞書")
-                    // MARK: ホットフィックスの項目はデバッグ版のみで表示
-                    #if DEBUG
-                    if let cachedTag = HotfixDictionaryV1.cachedTag {
-                        LabeledContent("ホットフィックス") {
-                            Text(cachedTag)
-                                .monospaced()
-                        }
-                        .onTapGesture {
-                            Task {
-                                // タッチされたらアップデートをトリガーする（隠し機能）
-                                try await HotfixDictionaryV1.updateIfRequired(ignoreFrequency: true)
+                    Section {
+                        ForEach(SettingsCategory.allCases) { category in
+                            NavigationLink(value: SettingsRoute.category(category)) {
+                                categoryLabel(category)
                             }
-                        }
-                    } else {
-                        Text("Hotfix not found")
-                    }
-                    #endif
-                }
-                .inheritSearchKeys()
-
-                Section("学習機能") {
-                    LearningTypeSettingView()
-                        .searchKeys("学習", "履歴")
-                    MemoryResetSettingItemView()
-                        .searchKeys("リセット", "学習", "履歴")
-                }
-                .inheritSearchKeys()
-
-                ContributionSettingsSection()
-                    .searchKeys("協力", "レポート", "誤変換")
-
-                Section("カスタムタブ") {
-                    NavigationLink("カスタムタブの管理") {
-                        ManageCustardView(manager: $keyboardConfiguration.custardManager) {
-                            router.settingsPath.append(.custardInformation($0))
+                            .accessibilityIdentifier("settings-category-\(category.rawValue)")
                         }
                     }
+                } else {
+                    searchResults
                 }
-                .searchKeys("カスタムタブ", "タブ", "カスタマイズ")
-
-                Section("オープンソースソフトウェア") {
-                    Text("KuzuKeyはオープンソースソフトウェアであり、GitHubでソースコードを公開しています。")
-                    FallbackLink("View KuzuKey on GitHub", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
-                    NavigationLink("Acknowledgements") {
-                        OpenSourceSoftwaresLicenseView()
-                    }
-                }
-                .searchKeys("オープンソース", "ライセンス", "謝辞", "OSS", "ソフトウェア")
-
-                Section("このアプリについて") {
-                    NavigationLink("お問い合わせ") {
-                        ContactView()
-                    }
-                    .searchKeys("お問い合わせ", "質問", "連絡", "メール")
-                    FallbackLink("プライバシーポリシー", destination: URL(string: "https://azookey.netlify.app/PrivacyPolicy")!)
-                        .foregroundStyle(.primary)
-                        .searchKeys("プライバシーポリシー", "個人情報", "ライセンス")
-                    FallbackLink("利用規約", destination: URL(string: "https://azookey.netlify.app/TermsOfService")!)
-                        .foregroundStyle(.primary)
-                        .searchKeys("利用規約", "規約", "ライセンス")
-                    NavigationLink("更新履歴") {
-                        UpdateHistoryView()
-                    }
-                    .searchKeys("更新履歴", "アップデート情報", "変更", "バージョン")
-                    LabeledContent("URL Scheme") {
-                        Text(verbatim: "kuzukey://")
-                            .monospaced()
-                    }
-                    .searchKeys("URLスキーム")
-                    LabeledContent("バージョン") {
-                        Text(verbatim: SharedStore.currentAppVersion?.description ?? "取得中です")
-                    }
-                    .searchKeys("バージョン")
-                }
-                .inheritSearchKeys()
-
             }
-            .searchQuery(searchQuery.isEmpty ? nil : searchQuery.toKatakana())
+            .overlay {
+                if !trimmedQuery.isEmpty, results.isEmpty {
+                    ContentUnavailableView.search(text: trimmedQuery)
+                }
+            }
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.large)
-            .navigationDestination(for: SettingsRoute.self) { destination in
-                switch destination {
-                case let .custardInformation(identifier):
-                    if let custard = try? keyboardConfiguration.custardManager.custard(identifier: identifier) {
-                        CustardInformationView(custard: custard) {
-                            router.settingsPath.append(.custardInformation($0))
-                        }
-                    }
-                case .zenzai:
-                    ZenzaiSettingView()
-                }
+            .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("設定を検索"))
+            .navigationDestination(for: SettingsRoute.self, destination: destination)
+            .onChange(of: trimmedQuery.isEmpty) {
+                // 検索結果の中で設定を変えたときに、分類の現在値へ反映する
+                reloadCurrentValues()
             }
             .onAppear {
+                reloadCurrentValues()
                 if reviewPrompt.shouldTryRequestReview, reviewPrompt.shouldRequestReview() {
                     requestReview()
                 }
             }
         }
-        .searchable(text: $searchQuery, prompt: Text("検索"))
+    }
+
+    private func reloadCurrentValues() {
+        zenzaiEnabled = EnableZenzai.value
+        userDictionaryCount = UserDictionary.get()?.items.count
+    }
+
+    private var activationSection: some View {
+        Section {
+            Button {
+                onboarding.present()
+            } label: {
+                Label("キーボードを有効にする", systemImage: "keyboard.badge.ellipsis")
+            }
+        } footer: {
+            Text("KuzuKeyはまだキーボードに追加されていません。")
+        }
+    }
+
+    private func categoryLabel(_ category: SettingsCategory) -> some View {
+        LabeledContent {
+            currentValue(of: category)
+        } label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(category.title)
+                    Text(category.summary)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            } icon: {
+                Image(systemName: category.systemImage)
+                    .foregroundStyle(.tint)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private func currentValue(of category: SettingsCategory) -> some View {
+        switch category {
+        case .inputMethod:
+            if keyboardConfiguration.japaneseLayout == keyboardConfiguration.englishLayout {
+                Text(keyboardConfiguration.japaneseLayout.label)
+            } else {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text("日本語 \(Text(keyboardConfiguration.japaneseLayout.label))")
+                    Text("英語 \(Text(keyboardConfiguration.englishLayout.label))")
+                }
+                .font(.footnote)
+            }
+        case .conversion:
+            Text(zenzaiEnabled ? "Zenzai オン" : "Zenzai オフ")
+        case .dictionary:
+            if let userDictionaryCount {
+                Text("\(userDictionaryCount)語")
+            }
+        case .appearance, .support:
+            EmptyView()
+        }
+    }
+
+    private var results: [(category: SettingsCategory, items: [SettingsItem])] {
+        SettingsCategory.allCases.compactMap { category in
+            let items = category.groups.flatMap { group in
+                let headings = [category.title] + (group.title.map { [$0] } ?? [])
+                return group.items.filter {
+                    $0.isAvailable(in: keyboardConfiguration) && $0.matches(trimmedQuery, headings: headings)
+                }
+            }
+            return items.isEmpty ? nil : (category, items)
+        }
+    }
+
+    // 見つかった項目は、分類の画面へ移らずにその場で変えられる
+    private var searchResults: some View {
+        ForEach(results, id: \.category) { result in
+            Section {
+                ForEach(result.items) { item in
+                    SettingsItemView(item: item)
+                }
+            } header: {
+                Text(result.category.title)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(for route: SettingsRoute) -> some View {
+        switch route {
+        case let .category(category):
+            SettingsCategoryView(category: category)
+        case .zenzai:
+            ZenzaiSettingView()
+        case .userDictionary:
+            AzooKeyUserDictionaryView()
+        case .additionalDictionary:
+            AdditionalDictManageView()
+        case .pastePermission:
+            PasteFromOtherAppsPermissionTipsView()
+        case .contact:
+            ContactView()
+        case .updateHistory:
+            UpdateHistoryView()
+        case .licenses:
+            OpenSourceSoftwaresLicenseView()
+        }
     }
 }

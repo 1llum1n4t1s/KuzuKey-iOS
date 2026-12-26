@@ -22,9 +22,6 @@ struct SelectInputStyleTipsView: View {
                 BoolSettingView(.liveConversion)
             }
             TipsContentParagraph(style: .caption) {
-                Text("日本語・英語に対応したカスタムタブを読み込んだ場合、これを選ぶことも可能です")
-            }
-            TipsContentParagraph(style: .caption) {
                 Text("現在は携帯電話式の入力については対応していません。")
             }
         }

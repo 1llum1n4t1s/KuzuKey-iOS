@@ -41,7 +41,7 @@ struct QwertyDynamicChangeKeyModel<Extension: ApplicationSpecificKeyboardViewExt
         if SemiStaticStates.shared.needsInputModeSwitchKey {
             switch tabRole(states: states) {
             case .english:
-                if Extension.SettingProvider.qwertyShiftBehaviorPreference != .leftBottom || states.boolStates.isShifted || states.boolStates.isCapsLocked {
+                if states.boolStates.isShifted || states.boolStates.isCapsLocked {
                     [] // system globe
                 } else {
                     [.moveTab(.system(.qwerty_numbers))]
@@ -54,7 +54,7 @@ struct QwertyDynamicChangeKeyModel<Extension: ApplicationSpecificKeyboardViewExt
             case .hiragana:
                 [.moveTab(.system(.qwerty_symbols))]
             case .english:
-                if Extension.SettingProvider.qwertyShiftBehaviorPreference != .leftBottom || states.boolStates.isShifted || states.boolStates.isCapsLocked {
+                if states.boolStates.isShifted || states.boolStates.isCapsLocked {
                     [.moveTab(.system(.qwerty_symbols))]
                 } else {
                     [.moveTab(.system(.qwerty_numbers))]
@@ -68,7 +68,7 @@ struct QwertyDynamicChangeKeyModel<Extension: ApplicationSpecificKeyboardViewExt
     }
 
     func longPressActions(variableStates: VariableStates) -> LongpressActionType {
-        if Extension.SettingProvider.qwertyShiftBehaviorPreference != .leftBottom || variableStates.boolStates.isShifted || variableStates.boolStates.isCapsLocked {
+        if variableStates.boolStates.isShifted || variableStates.boolStates.isCapsLocked {
             .none
         } else {
             .init(start: [.setTabBar(.toggle)])
@@ -80,28 +80,28 @@ struct QwertyDynamicChangeKeyModel<Extension: ApplicationSpecificKeyboardViewExt
         if SemiStaticStates.shared.needsInputModeSwitchKey {
             switch tabRole(states: states) {
             case .english:
-                if Extension.SettingProvider.qwertyShiftBehaviorPreference != .leftBottom || states.boolStates.isShifted || states.boolStates.isCapsLocked {
-                    KeyLabel(.changeKeyboard, width: width, textColor: color)
+                if states.boolStates.isShifted || states.boolStates.isCapsLocked {
+                    KeyLabel(.changeKeyboard, width: width, textSize: .small, textColor: color)
                 } else {
-                    KeyLabel(.image("textformat.123"), width: width, textColor: color)
+                    KeyLabel(.image("textformat.123"), width: width, textSize: .small, textColor: color)
                 }
             case .hiragana, .numberOrSymbol, .other:
-                KeyLabel(.changeKeyboard, width: width, textColor: color)
+                KeyLabel(.changeKeyboard, width: width, textSize: .small, textColor: color)
             }
         } else {
             switch tabRole(states: states) {
             case .hiragana:
-                KeyLabel(.text("#+="), width: width, textColor: color)
+                KeyLabel(.text("#+="), width: width, textSize: .small, textColor: color)
             case .english:
-                if Extension.SettingProvider.qwertyShiftBehaviorPreference != .leftBottom || states.boolStates.isShifted || states.boolStates.isCapsLocked {
-                    KeyLabel(.text("#+="), width: width, textColor: color)
+                if states.boolStates.isShifted || states.boolStates.isCapsLocked {
+                    KeyLabel(.text("#+="), width: width, textSize: .small, textColor: color)
                 } else {
-                    KeyLabel(.image("textformat.123"), width: width, textColor: color)
+                    KeyLabel(.image("textformat.123"), width: width, textSize: .small, textColor: color)
                 }
             case .numberOrSymbol:
-                KeyLabel(.text(KeyboardLanguage.en_US.symbol), width: width, textColor: color)
+                KeyLabel(.text(KeyboardLanguage.en_US.symbol), width: width, textSize: .small, textColor: color)
             case .other:
-                KeyLabel(.image("arrowtriangle.left.and.line.vertical.and.arrowtriangle.right"), width: width, textColor: color)
+                KeyLabel(.image("arrowtriangle.left.and.line.vertical.and.arrowtriangle.right"), width: width, textSize: .small, textColor: color)
             }
         }
     }

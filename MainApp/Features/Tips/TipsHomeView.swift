@@ -11,15 +11,15 @@ import SwiftUI
 
 struct TipsHomeView: View {
     @EnvironmentObject private var onboarding: OnboardingState
+    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
     var body: some View {
         NavigationStack {
             Form {
                 Section("キーボードを使えるようにする") {
                     if !onboarding.isKeyboardActivated {
-                        Text("キーボードを有効化する")
-                            .onTapGesture {
-                                onboarding.present()
-                            }
+                        Button("キーボードを有効化する") {
+                            onboarding.present()
+                        }
                     }
                     NavigationLink("入力方法を選ぶ", destination: SelectInputStyleTipsView())
                 }
@@ -44,16 +44,13 @@ struct TipsHomeView: View {
                     IconNavigationLink("タイムスタンプを使う", systemImage: "clock", imageColor: imageColor) {
                         DateLiteralSettingTipsView()
                     }
-                    IconNavigationLink("キーをカスタマイズする", systemImage: "hammer", imageColor: imageColor) {
-                        CustomKeyTipsView()
-                    }
                     IconNavigationLink("フルアクセスが必要な機能を使う", systemImage: "lock.open", imageColor: imageColor) {
                         FullAccessTipsView()
                     }
                     IconNavigationLink("連絡先情報を変換に使う", systemImage: "person.text.rectangle", imageColor: imageColor) {
                         UseContactInfoSettingTipsView()
                     }
-                    if SemiStaticStates.shared.hasFullAccess {
+                    if keyboardConfiguration.hasFullAccess {
                         IconNavigationLink("「ほかのAppからペースト」について", systemImage: "doc.on.clipboard", imageColor: imageColor) {
                             PasteFromOtherAppsPermissionTipsView()
                         }
@@ -66,9 +63,6 @@ struct TipsHomeView: View {
                     }
                     NavigationLink("特定のアプリケーションで入力がおかしくなる") {
                         UseMarkedTextTipsView()
-                    }
-                    NavigationLink("カスタムアクションがうまく動かない") {
-                        CustomActionWorksUnexpectedlyTipsView()
                     }
                     NavigationLink("絵文字や顔文字の変換候補を表示したい") {
                         EmojiKaomojiTipsView()

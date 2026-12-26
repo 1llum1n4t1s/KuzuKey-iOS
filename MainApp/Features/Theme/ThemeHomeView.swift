@@ -140,15 +140,13 @@ struct ThemeHomeView: View {
             return .flick_hira
         case .qwerty:
             return .qwerty_hira
-        case let .custard(identifier):
-            return .custard((try? CustardManager.load().custard(identifier: identifier)) ?? .errorMessage)
         }
     }
 
     @MainActor @ViewBuilder
     private var listSection: some View {
         let tab = tab
-        ForEach(manager.indices.reversed(), id: \.self) { index in
+        ForEach(manager.indices, id: \.self) { index in
             if let theme = theme(at: index) {
                 ThemeRowLayout(spacing: 8) {
                     ZStack {

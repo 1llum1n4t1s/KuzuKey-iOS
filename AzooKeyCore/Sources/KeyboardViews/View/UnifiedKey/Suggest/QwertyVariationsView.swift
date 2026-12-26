@@ -37,11 +37,11 @@ struct QwertyVariationsView<Extension: ApplicationSpecificKeyboardViewExtension>
                 ZStack {
                     if index == selection {
                         Rectangle()
-                            .foregroundStyle(.blue)
+                            .foregroundStyle(theme.keyAccentColor ?? .blue)
                             .cornerRadius(10.0)
                             .matchedGeometryEffect(id: "focus", in: namespace)
                     }
-                    getLabel(model.variations[index].label, textColor: index == selection ? .white : unselectedKeyColor)
+                    getLabel(model.variations[index].label, textColor: index == selection ? theme.keyAccentTextColor : unselectedKeyColor)
                 }
                 .frame(width: tabDesign.keyViewWidth, height: tabDesign.keyViewHeight * 0.9, alignment: .center)
             }

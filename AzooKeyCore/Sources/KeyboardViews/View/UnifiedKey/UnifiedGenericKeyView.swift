@@ -652,6 +652,12 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
             linear: qwertyGesture,
             onCancelled: cancelPress
         ))
+        .onDisappear {
+            // 長押しでタブが替わると、指を離した通知がこのViewに届かない
+            if lifecycle.state.isActive {
+                cancelPress()
+            }
+        }
         .overlay { self.model.label(width: size.width, theme: theme, states: variableStates, color: nil) }
         .overlay(alignment: .center) {
             if let flickSuggestType, !self.flickMap().isEmpty {

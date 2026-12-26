@@ -15,8 +15,8 @@ public struct ZenzaiEffortSettingKey: KeyboardSettingKey, StoredInUserDefault {
         case high
     }
 
-    public static let title: LocalizedStringKey = "Zenzaiのエフォート"
-    public static let explanation: LocalizedStringKey = "Zenzaiの探索の強さを調整します。高いほど変換品質は上がりますが処理が重くなります。"
+    public static let title: LocalizedStringResource = "Zenzaiの優先度"
+    public static let explanation: LocalizedStringResource = "精度を優先するほど変換は正確になりますが、動作が重くなります。"
     public static let defaultValue: Value = .medium
     public static let key: String = "zenzai_effort"
 

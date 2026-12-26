@@ -10,27 +10,12 @@ import SwiftUI
 import SwiftUIUtils
 import SwiftUtils
 
-private struct EquatablePair<First: Equatable, Second: Equatable>: Equatable {
-    var first: First
-    var second: Second
-}
-
-private extension Equatable {
-    func and<T: Equatable>(_ value: T) -> EquatablePair<Self, T> {
-        .init(first: self, second: value)
-    }
-}
-
 @MainActor
 struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
     @Binding private var isResultViewExpanded: Bool
-    @State private var undoButtonAction: VariableStates.UndoAction?
-    private var displayTabBarButton: Bool {
-        Extension.SettingProvider.displayTabBarButton
-    }
 
     private var buttonWidth: CGFloat {
         Design.keyboardBarHeight(
@@ -64,47 +49,11 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     var body: some View {
         Group {
             if variableStates.resultModel.displayState == .nothing {
-                HStack {
-                    if displayTabBarButton {
-                        tabBarButton
-                        if undoButtonAction != nil {
-                            Spacer()
-                        }
-                    }
-                }
-                .overlay {
-                    if let undoButtonAction {
-                        Button("取り消す", systemImage: "arrow.uturn.backward") {
-                            KeyboardFeedback<Extension>.click()
-                            self.action.registerAction(undoButtonAction.action, variableStates: variableStates)
-                        }
-                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
-                    }
-                }
-                .onAppear {
-                    if variableStates.undoAction?.textChangedCount == variableStates.textChangedCount {
-                        self.undoButtonAction = variableStates.undoAction
-                    } else {
-                        self.undoButtonAction = nil
-                    }
-                }
-                .onChange(of: variableStates.undoAction.and(variableStates.textChangedCount)) { (_, newValue) in
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        if newValue.first?.textChangedCount == newValue.second {
-                            self.undoButtonAction = newValue.first
-                        } else {
-                            self.undoButtonAction = nil
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.sRGB, white: 1, opacity: 0.001))
-                .onLongPressGesture {
-                    self.action.registerAction(.setTabBar(.toggle), variableStates: variableStates)
-                }
+                TabBarView<Extension>()
+                    .frame(maxHeight: .infinity)
             } else {
                 HStack {
-                    if variableStates.resultModel.displayState == .predictions && displayTabBarButton {
+                    if variableStates.resultModel.displayState == .predictions {
                         tabBarButton
                         Spacer()
                     }
@@ -174,7 +123,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                 Color(white: 1, opacity: 0.001)
                                     .frame(width: buttonWidth)
                                 Image(systemName: "chevron.down")
-                                    .font(Design.fonts.iconImageFont(keyViewFontSizePreference: Extension.SettingProvider.keyViewFontSize, theme: theme))
+                                    .font(Design.fonts.iconImageFont(theme: theme))
                                     .frame(height: 18)
                             }
                         }
@@ -222,19 +171,21 @@ struct ResultContextMenuView: View {
                 action.notifyForgetCandidate(candidate, variableStates: variableStates)
             }
         }
-        Section(SemiStaticStates.shared.hasFullAccess ? "フィードバックを送信" : "フルアクセスが必要です") {
-            Button("意図した変換ではない", systemImage: "exclamationmark.bubble") {
-                Task { @MainActor in
-                    await action.notifyReportWrongConversion(candidate, index: index, variableStates: variableStates)
+        if ExternalSubmission.isEnabled {
+            Section(SemiStaticStates.shared.hasFullAccess ? "フィードバックを送信" : "フルアクセスが必要です") {
+                Button("意図した変換ではない", systemImage: "exclamationmark.bubble") {
+                    Task { @MainActor in
+                        await action.notifyReportWrongConversion(candidate, index: index, variableStates: variableStates)
+                    }
                 }
-            }
-            .disabled(!SemiStaticStates.shared.hasFullAccess)
-            Button("欲しい変換がない", systemImage: "questionmark.bubble") {
-                Task { @MainActor in
-                    await action.notifyReportWrongConversion(candidate, index: index, variableStates: variableStates)
+                .disabled(!SemiStaticStates.shared.hasFullAccess)
+                Button("欲しい変換がない", systemImage: "questionmark.bubble") {
+                    Task { @MainActor in
+                        await action.notifyReportWrongConversion(candidate, index: index, variableStates: variableStates)
+                    }
                 }
+                .disabled(!SemiStaticStates.shared.hasFullAccess)
             }
-            .disabled(!SemiStaticStates.shared.hasFullAccess)
         }
         #if DEBUG
         Button("デバッグ情報を表示する", systemImage: "ladybug.fill") {
@@ -281,10 +232,22 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
         } else {
             switch self.selected {
             case .nothing: theme.resultBackgroundColor.color
-            case .this: Material.thin
+            case .this:
+                if let accentColor = theme.accentColor {
+                    accentColor.color
+                } else {
+                    Material.thin
+                }
             case .other: theme.resultBackgroundColor.color.opacity(0.5)
             }
         }
+    }
+
+    private func foregroundColor(configuration: Configuration) -> Color {
+        if !configuration.isPressed, case .this = self.selected, let accentTextColor = theme.accentTextColor {
+            return accentTextColor.color
+        }
+        return theme.resultTextColor.color
     }
 
     func makeBody(configuration: Configuration) -> some View {
@@ -292,7 +255,7 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
             .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: self.userSizePreference))
             .frame(height: height)
             .padding(.all, 5)
-            .foregroundStyle(theme.resultTextColor.color) // 文字色は常に不透明度1で描画する
+            .foregroundStyle(foregroundColor(configuration: configuration)) // 文字色は常に不透明度1で描画する
             .background(AnyShapeStyle(background(configuration: configuration)))
             .cornerRadius(5.0)
             .compositingGroup()

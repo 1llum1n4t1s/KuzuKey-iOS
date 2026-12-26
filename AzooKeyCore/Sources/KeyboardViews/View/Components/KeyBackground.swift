@@ -9,7 +9,7 @@ struct KeyBackground: View {
     var blendMode: BlendMode
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 6)
+        RoundedRectangle(cornerRadius: min(9, size.height * 0.18))
             .strokeAndFill(
                 fillContent: self.backgroundColor,
                 strokeContent: self.borderColor,

@@ -3,20 +3,19 @@ import KeyboardViews
 import SwiftUI
 import SwiftUIUtils
 
-struct ContributionSettingsSection: View {
+struct ContributionSettingLinks: View {
     var body: some View {
-        Section(header: Text("フィードバック")) {
-            NavigationLink("azooKeyの開発に協力") {
-                ContributionDetailView()
-            }
-            NavigationLink("azooKeyに単語の追加を提案") {
-                ShareWordView()
-            }
+        NavigationLink("azooKeyの開発に協力") {
+            ContributionDetailView()
+        }
+        NavigationLink("azooKeyに単語の追加を提案") {
+            ShareWordView()
         }
     }
 }
 
 struct ContributionDetailView: View {
+    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
     @State private var reportEnabled = SettingUpdater<EnableWrongConversionReport>()
     @State private var frequency = SettingUpdater<WrongConversionReportFrequencySettingKey>()
     @State private var nickname = SettingUpdater<WrongConversionReportUserNicknameKey>()
@@ -24,7 +23,7 @@ struct ContributionDetailView: View {
     @FocusState private var nicknameFocused: Bool
 
     private var requiresFullAccess: Bool {
-        EnableWrongConversionReport.requireFullAccess && !SemiStaticStates.shared.hasFullAccess
+        EnableWrongConversionReport.requireFullAccess && !keyboardConfiguration.hasFullAccess
     }
 
     private var reportToggleBinding: Binding<Bool> {

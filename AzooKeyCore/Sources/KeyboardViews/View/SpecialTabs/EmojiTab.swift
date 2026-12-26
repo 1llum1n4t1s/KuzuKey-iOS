@@ -300,6 +300,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             Label(genre.title, systemImage: systemImage)
                 .labelStyle(.iconOnly)
                 .font(.largeTitle)
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                 .foregroundStyle(theme.resultTextColor.color)
                 .frame(width: footerHeight, height: scrollViewHeight)
                 .contentShape(Rectangle())
@@ -361,10 +362,17 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             if !self.emojis[.recent, default: []].isEmpty {
                 self.selectedGenre = .recent
             }
-            variableStates.resultModel.setResults([])
+            self.clearReplacementCandidates()
             variableStates.barState = .none
         }
         .onDisappear {
+            self.clearReplacementCandidates()
+        }
+    }
+
+    /// 絵文字の置き換え候補を消す。入力中は変換候補を表示しているので消さない。
+    private func clearReplacementCandidates() {
+        if !variableStates.isComposing {
             variableStates.resultModel.setResults([])
         }
     }

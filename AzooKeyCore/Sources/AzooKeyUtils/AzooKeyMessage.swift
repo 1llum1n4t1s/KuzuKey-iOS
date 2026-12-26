@@ -16,7 +16,6 @@ public enum MessageIdentifier: String, CaseIterable, MessageIdentifierProtocol {
     case iOS18_4_new_emoji = "iOS_18_4_new_emoji_commit"                    // MARK: frozen
     case iOS17_4_new_emoji = "iOS_17_4_new_emoji_commit"                    // MARK: frozen
     case ver1_9_user_dictionary_update = "ver1_9_user_dictionary_update_release" // MARK: frozen
-    case ver2_1_emoji_tab = "ver2_1_emoji_tab"
 
     // MARK: 過去にプロダクションで用いていたメッセージID
     // ver1_9_user_dictionary_updateが実行されれば不要になるので、この宣言は削除
@@ -35,7 +34,7 @@ public enum MessageIdentifier: String, CaseIterable, MessageIdentifierProtocol {
 
     public var needUsingContainerApp: Bool {
         switch self {
-        case .ver1_9_user_dictionary_update, .ver2_1_emoji_tab:
+        case .ver1_9_user_dictionary_update:
             return true
         case .iOS26_4_new_emoji, .iOS18_4_new_emoji, .iOS17_4_new_emoji, .mock, .ver3_0_zenzai_introduction:
             return false
@@ -154,22 +153,6 @@ public enum AzooKeyMessageProvider: ApplicationSpecificKeyboardViewMessageProvid
                     let binaryFilePath = directoryPath.appendingPathComponent("user.louds", isDirectory: false).path
                     return !FileManager.default.fileExists(atPath: binaryFilePath)
                 }
-            ),
-            MessageData(
-                id: .ver2_1_emoji_tab,
-                title: "お知らせ",
-                description: "KuzuKeyで絵文字タブが使えるようになりました。本体アプリを開き、タブバーに絵文字タブを追加しますか？",
-                button: .two(primary: .openContainerURL(text: "追加", url: "kuzukey://", autoDone: false), secondary: .later),
-                precondition: {
-                    true
-                },
-                silentDoneCondition: {
-                    if (try? CustardManager.load().tabbar(identifier: 0))?.items.contains(where: {$0.actions.contains(.moveTab(.system(.emoji_tab)))}) == true {
-                        return true
-                    }
-                    return false
-                },
-                containerAppShouldMakeItDone: { true }
             ),
         ]
     }

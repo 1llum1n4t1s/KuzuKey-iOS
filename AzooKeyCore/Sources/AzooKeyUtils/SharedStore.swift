@@ -112,6 +112,7 @@ public enum SharedStore {
     }
 
     public static func sendSharedWord(word: String, ruby: String, note: String? = nil, options: [ShareThisWordOptions]) async -> Bool {
+        guard ExternalSubmission.isEnabled else { return false }
         let url = URL(string: "https://docs.google.com/forms/d/e/1FAIpQLSceGtIHH8P-KbrB2ownprap3cUVVJegbhGekfz1xCiwPxBNfg/formResponse")!
         var request = URLRequest(url: url)
         request.httpMethod = "POST"

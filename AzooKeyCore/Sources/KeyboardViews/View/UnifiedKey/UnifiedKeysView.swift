@@ -38,11 +38,7 @@ public struct UnifiedKeysView<Extension: ApplicationSpecificKeyboardViewExtensio
         let contentWidth = width + tabDesign.horizontalSpacing
         let contentHeight = height + tabDesign.verticalSpacing
         let keyFrame = CGRect(x: dx - width / 2, y: dy - height / 2, width: width, height: height)
-        let gridBounds = CGRect(x: 0, y: 0, width: tabDesign.keysWidth, height: tabDesign.keysHeight)
-        // キーのタップ判定が上の候補バーにはみ出すことがあったので、ここで区切っています。
-        let hitFrame = keyFrame
-            .insetBy(dx: -tabDesign.horizontalSpacing / 2, dy: -tabDesign.verticalSpacing / 2)
-            .intersection(gridBounds)
+        let hitFrame = tabDesign.hitFrame(keyFrame: keyFrame, position: position)
         let hitRect = hitFrame.isNull ? .zero : hitFrame.offsetBy(dx: -keyFrame.minX, dy: -keyFrame.minY)
         return (CGPoint(x: dx, y: dy), CGSize(width: width, height: height), CGSize(width: contentWidth, height: contentHeight), hitRect)
     }
@@ -59,7 +55,6 @@ public struct UnifiedKeysView<Extension: ApplicationSpecificKeyboardViewExtensio
                 contentGenerator(keyView, item.position)
                     .zIndex(activeSuggestKeys.contains(keyID) ? 1 : 0)
                     .frame(width: info.contentSize.width, height: info.contentSize.height)
-                    .contentShape(Rectangle())
                     .position(x: info.position.x, y: info.position.y)
             }
         }

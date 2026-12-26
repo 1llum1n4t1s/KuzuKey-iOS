@@ -162,6 +162,11 @@ public final class VariableStates: ObservableObject {
     @MainActor private(set) public var returnKeyType: UIReturnKeyType = .default
     @Published private(set) var enterKeyState: EnterKeyState = .return(.default)
 
+    /// 未確定の文字を入力しているかどうか
+    @MainActor var isComposing: Bool {
+        if case .complete = enterKeyState { true } else { false }
+    }
+
     @Published public var barState: BarState = .none
 
     @Published var magnifyingText = ""
@@ -265,6 +270,7 @@ public final class VariableStates: ObservableObject {
 
     @MainActor public func closeKeyboard() {
         self.tabManager.closeKeyboard()
+        self.barState = .none
         self.upsideComponent = nil
         // 変更する
         self.textChangedCount += 1

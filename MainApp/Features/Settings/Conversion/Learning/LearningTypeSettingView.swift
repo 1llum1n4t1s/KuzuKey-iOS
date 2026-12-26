@@ -1,33 +1,21 @@
-//
-//  LearningTypeSettingItemView.swift
-//  MainApp
-//
-//  Created by ensan on 2020/11/09.
-//  Copyright © 2020 ensan. All rights reserved.
-//
-
 import AzooKeyUtils
 import enum KanaKanjiConverterModule.LearningType
 import SwiftUI
 
+@MainActor
 struct LearningTypeSettingView: View {
-    @State private var setting: SettingUpdater<LearningTypeSetting>
-
-    @MainActor init() {
-        self._setting = .init(initialValue: .init())
-    }
+    @State private var setting = SettingUpdater<LearningTypeSetting>()
 
     var body: some View {
-        LabeledContent(LearningTypeSetting.title) {
-            Picker(selection: $setting.value, label: Text("")) {
-                ForEach(0 ..< LearningType.allCases.count, id: \.self) { i in
-                    Text(LearningType.allCases[i].string).tag(LearningType.allCases[i])
-                }
+        Picker(selection: $setting.value) {
+            ForEach(LearningType.allCases, id: \.self) { type in
+                Text(type.string).tag(type)
             }
-            .onAppear {
-                setting.reload()
-            }
-            .frame(maxWidth: .infinity)
+        } label: {
+            SettingLabel(title: LearningTypeSetting.title, explanation: LearningTypeSetting.explanation)
+        }
+        .onAppear {
+            setting.reload()
         }
     }
 }

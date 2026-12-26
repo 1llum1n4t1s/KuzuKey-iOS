@@ -60,7 +60,9 @@ struct KeyPressGestureModifier: ViewModifier {
     }
 
     private func legacyGesture(content: Content) -> some View {
-        content.gesture(
+        content
+            .contentShape(HitArea(size: hitSize, offset: hitOffset))
+            .gesture(
             DragGesture(minimumDistance: .zero, coordinateSpace: .global)
                 .onChanged { flick.onChanged(KeyPressValue($0)) }
                 .onEnded { _ in flick.onEnded() }
@@ -70,6 +72,21 @@ struct KeyPressGestureModifier: ViewModifier {
                         .onEnded { _ in linear.onEnded() }
                 )
         )
+    }
+}
+
+/// キーの枠の外にあるすき間と余白も含めた、押せる範囲。
+private struct HitArea: Shape {
+    var size: CGSize
+    var offset: CGSize
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(
+            x: rect.midX + offset.width - size.width / 2,
+            y: rect.midY + offset.height - size.height / 2,
+            width: size.width,
+            height: size.height
+        ))
     }
 }
 

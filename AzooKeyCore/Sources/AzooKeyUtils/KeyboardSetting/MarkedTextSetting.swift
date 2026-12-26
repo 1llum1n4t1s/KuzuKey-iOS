@@ -28,8 +28,8 @@ public struct MarkedTextSettingKey: KeyboardSettingKey {
         case auto
     }
 
-    public static let title: LocalizedStringKey = "入力中のテキストを保護 (試験版)"
-    public static let explanation: LocalizedStringKey = "入力中のテキストを保護し、Webアプリなどでの入力において挙動を安定させます。\n試験的機能のため、仕様の変更、不具合などが発生する可能性があります。"
+    public static let title: LocalizedStringResource = "入力中のテキストを保護 (試験版)"
+    public static let explanation: LocalizedStringResource = "Webアプリなどで入力がおかしくなるときにオンにしてください。試験版のため、不具合が出ることがあります。"
     public static let defaultValue: Value = .disabled
     public static let key: String = "marked_text_setting_beta"
 }

@@ -16,8 +16,7 @@ struct OneHandedModeTipsView: View {
                 Text("KuzuKeyでは片手モードを利用可能です。")
             }
             TipsContentParagraph {
-                Text("まずタブバーを表示します。変換候補欄を長押しするか記号タブキーを長押しすると表示されます。")
-                Text("「片手」をタップします。")
+                Text("何も入力していないときに、キーボードの上に並ぶ\(systemImage: "aspectratio")をタップします。")
                 TipsImage(.oneHandedMode1)
             }
             TipsContentParagraph {

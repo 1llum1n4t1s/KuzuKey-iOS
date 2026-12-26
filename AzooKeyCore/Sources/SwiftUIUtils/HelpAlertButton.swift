@@ -1,12 +1,12 @@
 import SwiftUI
 
 public struct HelpAlertButton: View {
-    public init(title: LocalizedStringKey, explanation: LocalizedStringKey) {
+    public init(title: LocalizedStringResource, explanation: LocalizedStringResource) {
         self.title = title
         self.explanation = explanation
     }
-    private var title: LocalizedStringKey
-    private var explanation: LocalizedStringKey
+    private var title: LocalizedStringResource
+    private var explanation: LocalizedStringResource
 
     @State private var showAlert = false
     public var body: some View {
@@ -15,7 +15,7 @@ public struct HelpAlertButton: View {
         } label: {
             Image(systemName: "questionmark.circle")
         }
-        .alert(title, isPresented: $showAlert) {
+        .alert(Text(title), isPresented: $showAlert) {
             Button("OK") {
                 self.showAlert = false
             }

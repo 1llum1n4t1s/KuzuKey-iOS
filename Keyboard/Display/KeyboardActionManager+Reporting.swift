@@ -24,6 +24,7 @@ extension KeyboardActionManager {
         index: Int,
         variableStates: VariableStates
     ) {
+        guard ExternalSubmission.isEnabled else { return }
         @KeyboardSetting(.enableWrongConversionReport) var reportEnabled
         guard reportEnabled else { return }
         guard SemiStaticStates.shared.hasFullAccess else { return }

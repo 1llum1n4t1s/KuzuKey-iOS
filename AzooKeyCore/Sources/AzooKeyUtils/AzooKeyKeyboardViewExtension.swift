@@ -26,40 +26,12 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         EnglishKeyboardLayout.value
     }
 
-    public static var koganaFlickCustomKey: KeyboardViews.KeyFlickSetting {
-        KoganaFlickCustomKey.value
-    }
-
-    public static var symbolsTabFlickCustomKey: KeyboardViews.KeyFlickSetting {
-        SymbolsTabFlickCustomKey.value
-    }
-
-    public static var abcTabFlickCustomKey: KeyboardViews.KeyFlickSetting {
-        AbcTabFlickCustomKey.value
-    }
-
-    public static var hiraTabFlickCustomKey: KeyboardViews.KeyFlickSetting {
-        HiraTabFlickCustomKey.value
-    }
-
-    public static var kanaSymbolsFlickCustomKey: KeyboardViews.KeyFlickSetting {
-        KanaSymbolsFlickCustomKey.value
-    }
-
-    public static var numberTabCustomKeysSetting: KeyboardViews.QwertyCustomKeysValue {
-        NumberTabCustomKeysSetting.value
-    }
-
     public static var flickSensitivity: Double {
         FlickSensitivitySettingKey.value
     }
 
     public static var resultViewFontSize: Double {
         ResultViewFontSize.value
-    }
-
-    public static var keyViewFontSize: Double {
-        KeyViewFontSize.value
     }
 
     public static var keyboardHeight: Double {
@@ -78,24 +50,12 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         EnablePasteButton.value
     }
 
-    public static var displayTabBarButton: Bool {
-        true
-    }
-
     public static var hideResetButtonInOneHandedMode: Bool {
         HideResetButtonInOneHandedMode.value
     }
 
     public static var useReflectStyleCursorBar: Bool {
         UseReflectStyleCursorBar.value
-    }
-
-    public static var useShiftKey: Bool {
-        UseShiftKey.value
-    }
-
-    public static var keepDeprecatedShiftKeyBehavior: Bool {
-        KeepDeprecatedShiftKeyBehavior.value
     }
 
     public static var useNextCandidateKey: Bool {
@@ -108,23 +68,6 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
 
     public static var canResetLearningForCandidate: Bool {
         LearningTypeSetting.value.needUsingMemory
-    }
-
-    public static func get(_ key: KeyboardViews.CustomizableFlickKey) -> KeyboardViews.KeyFlickSetting.SettingData {
-        let setting: KeyFlickSetting
-        switch key {
-        case .kogana:
-            setting = KoganaFlickCustomKey.value
-        case .kanaSymbols:
-            setting = KanaSymbolsFlickCustomKey.value
-        case .hiraTab:
-            setting = HiraTabFlickCustomKey.value
-        case .abcTab:
-            setting = AbcTabFlickCustomKey.value
-        case .symbolsTab:
-            setting = SymbolsTabFlickCustomKey.value
-        }
-        return setting.compiled()
     }
 }
 
@@ -153,9 +96,5 @@ public struct TabManagerConfig: TabManagerConfiguration {
 
     public var englishLayout: KeyboardViews.LanguageLayout {
         AzooKeySettingProvider.englishKeyboardLayout
-    }
-
-    public var custardManager: any KeyboardViews.CustardManagerProtocol {
-        CustardManager.load()
     }
 }

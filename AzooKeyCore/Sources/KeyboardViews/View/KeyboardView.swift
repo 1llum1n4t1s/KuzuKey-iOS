@@ -195,26 +195,6 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         .frame(height: totalBackgroundHeight)
     }
 
-    private var standardEnglishQwertyCustard: Custard {
-        switch Extension.SettingProvider.qwertyShiftBehaviorPreference {
-        case .left:
-            .qwertyEnglish(
-                useShiftKey: true,
-                useDeprecatedShiftKeyBehavior: true
-            )
-        case .leftBottom:
-            .qwertyEnglish(
-                useShiftKey: true,
-                useDeprecatedShiftKeyBehavior: false
-            )
-        case .off:
-            .qwertyEnglish(
-                useShiftKey: false,
-                useDeprecatedShiftKeyBehavior: false
-            )
-        }
-    }
-
     @MainActor @ViewBuilder
     func keyboardView(tab: KeyboardTab.ExistentialTab) -> some View {
         switch tab {
@@ -227,15 +207,9 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         case .qwerty_hira:
             CustomKeyboardView<Extension>(custard: .qwertyJapanese)
         case .qwerty_abc:
-            CustomKeyboardView<Extension>(
-                custard: standardEnglishQwertyCustard
-            )
+            CustomKeyboardView<Extension>(custard: .qwertyEnglish)
         case .qwerty_numbers:
-            CustomKeyboardView<Extension>(
-                custard: .qwertyNumbers(
-                    customKeys: Extension.SettingProvider.numberTabCustomKeysSetting
-                )
-            )
+            CustomKeyboardView<Extension>(custard: .qwertyNumbers)
         case .qwerty_symbols:
             CustomKeyboardView<Extension>(custard: .qwertySymbols)
         case let .custard(custard):
@@ -246,6 +220,8 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                 ClipboardHistoryTab<Extension>()
             case .emoji:
                 EmojiTab<Extension>()
+            case .symbol_list:
+                SymbolListTab<Extension>()
             }
         }
     }
@@ -256,6 +232,22 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             var interface = custard.interface
             interface.keys[.gridFit(.init(x: 4, y: 1))] = .system(.nextCandidate)
             custard.interface = interface
+        }
+        if Extension.SettingProvider.enablePasteButton, SemiStaticStates.shared.hasFullAccess {
+            let position = CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 0))
+            if case var .custom(key) = custard.interface.keys[position] {
+                key.variations.append(
+                    .init(
+                        type: .flickVariation(.top),
+                        key: .init(
+                            design: .init(label: .systemImage("doc.on.clipboard")),
+                            press_actions: [.paste],
+                            longpress_actions: .none
+                        )
+                    )
+                )
+                custard.interface.keys[position] = .custom(key)
+            }
         }
         return custard
     }

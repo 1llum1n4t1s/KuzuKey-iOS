@@ -98,7 +98,7 @@ public struct ThemeIndexManager: Equatable {
         case ThemeIndices.defaultThemeIndex:
             "Default"
         default:
-            nil
+            KuzuKeyTheme(rawValue: index)?.title
         }
     }
 
@@ -109,6 +109,9 @@ public struct ThemeIndexManager: Equatable {
         }
         if index == ThemeIndices.classicDefaultThemeIndex {
             return AzooKeySpecificTheme.default
+        }
+        if let theme = KuzuKeyTheme(rawValue: index) {
+            return theme.theme
         }
         let themeFileURL = Self.fileURL(name: "themes/theme_\(index).theme")
         let data = try Data(contentsOf: themeFileURL)
@@ -175,29 +178,37 @@ public struct ThemeIndexManager: Equatable {
     }
 
     public mutating func remove(index: Int) {
-        if index == 0 {
+        // アプリに付属する着せ替えは削除しない
+        if index <= 0 {
             return
         }
         self.index.currentIndices = self.index.currentIndices.filter {$0 != index}
         if index == self.index.selectedIndex {
-            self.index.selectedIndex = 0
+            self.index.selectedIndex = ThemeIndices.defaultThemeIndex
         }
-        do {
-            let themeFileURL = Self.fileURL(name: "themes/theme_\(index).theme")
-            let bgFileURL = Self.fileURL(name: "themes/theme_\(index)_bg.png")
-
-            try FileManager.default.removeItem(atPath: themeFileURL.path)
-            try FileManager.default.removeItem(atPath: bgFileURL.path)
-            self.save()
-        } catch {
-            debug(error)
+        if index == self.index.selectedIndex_dark {
+            self.index.selectedIndex_dark = ThemeIndices.defaultThemeIndex
+        }
+        self.save()
+        // 背景画像のない着せ替えもあるので、あるファイルだけを消す
+        for name in ["themes/theme_\(index).theme", "themes/theme_\(index)_bg.png"] {
+            let path = Self.fileURL(name: name).path
+            guard FileManager.default.fileExists(atPath: path) else {
+                continue
+            }
+            do {
+                try FileManager.default.removeItem(atPath: path)
+            } catch {
+                debug(error)
+            }
         }
     }
 
+    /// 選ぶ画面に出す順番。利用者が作ったものを新しい順に並べ、そのあとに付属の着せ替えを続ける。
     public var indices: [Int] {
-        let indices = index.currentIndices.filter {$0 > 0}.sorted()
-        // 負のindexについてはシステム側で並べる
-        return [ThemeIndices.defaultThemeIndex, ThemeIndices.classicDefaultThemeIndex] + indices
+        index.currentIndices.filter {$0 > 0}.sorted(by: >)
+            + [ThemeIndices.defaultThemeIndex, ThemeIndices.classicDefaultThemeIndex]
+            + KuzuKeyTheme.allCases.map(\.rawValue)
     }
 
     public var selectedIndex: Int {

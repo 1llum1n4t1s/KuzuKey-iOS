@@ -6,19 +6,19 @@
 //  Copyright © 2023 DevEn3. All rights reserved.
 //
 
-import class KeyboardViews.SemiStaticStates
 import SwiftUI
 
 struct UseContactInfoSettingTipsView: View {
+    @EnvironmentObject private var keyboardConfiguration: KeyboardConfigurationState
     var body: some View {
-        TipsContentView("変換に連絡先データを利用") {
+        TipsContentView("連絡先の名前を変換に使う") {
             TipsContentParagraph {
                 Text("「連絡先」アプリのデータを使って、家族や友人、職場の人の名前を素早く入力することができます。")
             }
-            BoolSettingView(.enableContactImport)
+            ContactImportSettingView()
 
             TipsContentParagraph {
-                if !SemiStaticStates.shared.hasFullAccess {
+                if !keyboardConfiguration.hasFullAccess {
                     Text("この機能を利用するには、「フルアクセス」の許可が必要です。詳しくはこちらをお読みください")
                     NavigationLink("フルアクセスが必要な機能を使う") {
                         FullAccessTipsView()

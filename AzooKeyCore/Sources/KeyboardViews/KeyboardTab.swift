@@ -41,6 +41,8 @@ public enum KeyboardTab: Equatable {
                     && l.language == r.language
                     && l.metadata == r.metadata
                     && l.interface == r.interface
+            case let (.special(l), .special(r)):
+                return l == r
             default: return false
             }
         }
@@ -80,10 +82,18 @@ public enum KeyboardTab: Equatable {
                 case .none:
                     return KeyboardLanguage.none
                 }
-            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols:
+            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols, .special(.symbol_list):
                 return nil
             case .special:
                 return KeyboardLanguage.none
+            }
+        }
+
+        /// 数字と記号を入力するタブかどうか
+        var isNumberOrSymbol: Bool {
+            switch self {
+            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols: true
+            default: false
             }
         }
 
@@ -99,6 +109,7 @@ public enum KeyboardTab: Equatable {
     public enum SpecialTab: Equatable {
         case clipboard_history_tab
         case emoji
+        case symbol_list
     }
 
     public enum UserDependentTab: Equatable {

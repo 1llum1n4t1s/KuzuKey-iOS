@@ -38,9 +38,5 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).KeyboardViewController</string>
 	</dict>
-	<key>UIAppFonts</key>
-	<array>
-		<string>AzooKeyIcon-Regular.otf</string>
-	</array>
 </dict>
 </plist>

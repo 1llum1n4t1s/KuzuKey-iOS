@@ -194,8 +194,6 @@ struct ThemeEditView: CancelableEditor {
                         return .flick_hira
                     case .qwerty:
                         return .qwerty_hira
-                    case let .custard(identifier):
-                        return .custard((try? CustardManager.load().custard(identifier: identifier)) ?? .errorMessage)
                     }
                 }()
                 KeyboardPreview(

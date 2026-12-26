@@ -63,8 +63,8 @@ extension AdditionalSystemDictionarySetting: Savable {
 }
 
 public struct AdditionalSystemDictionarySettingKey: KeyboardSettingKey, StoredInUserDefault {
-    public static let title: LocalizedStringKey = "追加システム辞書"
-    public static let explanation: LocalizedStringKey = "「絵文字」「顔文字」などの追加のシステム辞書の設定です。"
+    public static let title: LocalizedStringResource = "追加システム辞書"
+    public static let explanation: LocalizedStringResource = "「絵文字」「顔文字」などの追加のシステム辞書の設定です。"
     public static let defaultValue = AdditionalSystemDictionarySetting(systemDictionarySettings: [
         .emoji: .init(enabled: true),
         .kaomoji: .init(enabled: false),

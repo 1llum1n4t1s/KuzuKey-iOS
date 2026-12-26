@@ -11,7 +11,6 @@ azooKeyはMIT Licenseであり、誰でもazooKeyをベースに新規プロダ�
 * App GroupのID
 * 誤変換報告のためのGoogle Form ID
 * URLスキーム
-* おすすめのカスタムタブを取得するためのAPIコール
 
 こうした定数は開発時に必ず変更するか無効化してください。
 

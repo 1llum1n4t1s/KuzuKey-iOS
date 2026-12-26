@@ -12,7 +12,7 @@ struct PasteFromOtherAppsPermissionTipsView: View {
     var body: some View {
         TipsContentView("「ほかのAppからペースト」について") {
             TipsContentParagraph {
-                Text("「クリップボードの履歴」や「ペーストボタン」の機能を利用している際、頻繁に「ペーストの許可」を求めるダイアログが出ることがあります。")
+                Text("「コピーの履歴を残す」や「ペーストボタン」の機能を利用している際、頻繁に「ペーストの許可」を求めるダイアログが出ることがあります。")
                 TipsImage(.pasteRequestDialogue)
                 Text("KuzuKeyはクリップボードの履歴を保存するため、定期的にクリップボードをチェックします。また、ペーストする際にもクリップボードの情報を利用します。")
             }
@@ -30,7 +30,7 @@ struct PasteFromOtherAppsPermissionTipsView: View {
                 TipsImage(.pasteFromOtherAppsSetting)
             }
             TipsContentParagraph {
-                Text("なお、「クリップボードの履歴」を有効にしていない場合、クリップボードの中身を定期的に取得することはありません。また、取得したクリップボードのテキストはアプリ内でのみ利用されます。")
+                Text("なお、「コピーの履歴を残す」を有効にしていない場合、クリップボードの中身を定期的に取得することはありません。また、取得したクリップボードのテキストはアプリ内でのみ利用されます。")
             }
         }
     }

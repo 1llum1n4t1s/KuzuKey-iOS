@@ -45,6 +45,9 @@ public enum TabData: Hashable, Sendable {
         /// emoji tab
         case emoji_tab
 
+        /// symbol list tab
+        case symbol_list_tab
+
         public init(from decoder: any Decoder) throws {
             let container = try decoder.singleValueContainer()
             let rawValue = try container.decode(String.self)

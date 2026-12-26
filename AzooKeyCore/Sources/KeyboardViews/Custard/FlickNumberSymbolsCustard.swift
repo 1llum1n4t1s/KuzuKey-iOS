@@ -14,10 +14,11 @@ public extension Custard {
             keyLayout: .gridFit(.init(rowCount: 5, columnCount: 4)),
             keys: [
                 // 1列目
-                .gridFit(.init(x: 0, y: 0)): .system(.flickStar123Tab),
-                .gridFit(.init(x: 0, y: 1)): .system(.flickAbcTab),
-                .gridFit(.init(x: 0, y: 2)): .system(.flickHiraTab),
-                .gridFit(.init(x: 0, y: 3)): .system(.changeKeyboard),
+                .gridFit(.init(x: 0, y: 0)): .custom(.flickMoveCursor()),
+                .gridFit(.init(x: 0, y: 1)): .system(.flickStar123Tab),
+                .gridFit(.init(x: 0, y: 2)): .system(.languageSwitch),
+                .gridFit(.init(x: 0, y: 3, width: 0.5)): .system(.symbolListTab),
+                .gridFit(.init(x: 0.5, y: 3, width: 0.5)): .custom(.flickKatakana()),
 
                 // 2列目
                 .gridFit(.init(x: 1, y: 0)): .custom(

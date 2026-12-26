@@ -7,16 +7,12 @@ import XCTest
 
 @MainActor
 final class UnifiedKeyLongPressTests: XCTestCase {
-    private struct Configuration: ClipboardHistoryManagerConfiguration, TabManagerConfiguration, CustardManagerProtocol {
-        enum MissingData: Error { case unavailable }
+    private struct Configuration: ClipboardHistoryManagerConfiguration, TabManagerConfiguration {
         var enabled: Bool { false }
         var saveDirectory: URL? { nil }
         var maxCount: Int { 0 }
         var japaneseLayout: LanguageLayout { .flick }
         var englishLayout: LanguageLayout { .qwerty }
-        var custardManager: any CustardManagerProtocol { self }
-        func custard(identifier: String) throws -> Custard { throw MissingData.unavailable }
-        func tabbar(identifier: Int) throws -> TabBarData { throw MissingData.unavailable }
     }
 
     @MainActor private final class RecordingActions: UserActionManager, @unchecked Sendable {

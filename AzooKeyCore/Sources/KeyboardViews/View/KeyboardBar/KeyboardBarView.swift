@@ -51,12 +51,22 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     private var barContent: some View {
         switch variableStates.barState {
         case .cursor:
-            Group {
+            HStack(spacing: 0) {
                 if useReflectStyleCursorBar {
                     ReflectStyleCursorBar<Extension>()
                 } else {
                     SliderStyleCursorBar<Extension>()
                 }
+                Button("カーソルバーを閉じる", systemImage: "xmark.circle.fill") {
+                    KeyboardFeedback<Extension>.tabOrOtherKey()
+                    variableStates.barState = .none
+                }
+                .labelStyle(.iconOnly)
+                .font(.system(size: barHeight * 0.45))
+                .foregroundStyle(theme.resultTextColor.color)
+                .frame(width: 44, height: barHeight)
+                .contentShape(Rectangle())
+                .buttonStyle(.plain)
             }
             // 候補のタップ範囲を広げた分で、カーソルバーまで高くならないようにしています。
             .frame(height: barHeight)
@@ -69,16 +79,10 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 self.restartCursorBarDismissTask()
             }
         case .tab:
-            let tabBarData = if let data = try? variableStates.tabManager.config.custardManager.tabbar(identifier: 0),
-                                data.items.count > 0 {
-                data
-            } else {
-                TabBarData.default
-            }
-            TabBarView<Extension>(data: tabBarData)
+            TabBarView<Extension>()
         case .none:
             switch variableStates.tabManager.tab {
-            case let .existential(.special(tab)) where tab == .emoji:
+            case let .existential(.special(tab)) where tab == .emoji && !variableStates.isComposing:
                 EmojiTabResultBar<Extension>()
                     .frame(height: barHeight)
             default:
@@ -107,7 +111,7 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
 @MainActor
 struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     enum LabelType {
-        case azooKeyIcon(AzooKeyIcon.Looks = .normal)
+        case azooKeyIcon
         case systemImage(String)
     }
     @Environment(Extension.Theme.self) private var theme
@@ -149,8 +153,8 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
                     .strokeAndFill(fillContent: buttonBackgroundColor, strokeContent: theme.borderColor.color, lineWidth: theme.borderWidth)
                     .frame(width: circleSize, height: circleSize)
                 switch label {
-                case let .azooKeyIcon(looks):
-                    AzooKeyIcon(fixedSize: iconSize, color: .color(buttonLabelColor), looks: looks)
+                case .azooKeyIcon:
+                    AzooKeyIcon(fixedSize: iconSize)
                 case let .systemImage(name):
                     Image(systemName: name)
                         .frame(width: iconSize, height: iconSize)
@@ -158,6 +162,7 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
                 }
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.all, 5)
     }
 }

@@ -14,7 +14,7 @@ struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtens
     private let size: CGSize
 
     init(baseLabel: KeyLabel<Extension>, variationsModel: QwertyVariationsModel, tabDesign: TabDependentDesign, size: CGSize, suggestType: QwertySuggestType) {
-        self.baseLabel = baseLabel
+        self.baseLabel = baseLabel.mainLabelOnly()
         self.variationsModel = variationsModel
         self.tabDesign = tabDesign
         self.size = size
@@ -30,7 +30,7 @@ struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtens
         return switch (colorScheme, theme) {
         case (_, def): Design.colors.suggestKeyColor
         case (.dark, nat): .systemGray3
-        default: .white
+        default: theme.suggestKeyFillColor?.color ?? .white
         }
     }
     private var suggestTextColor: Color? {

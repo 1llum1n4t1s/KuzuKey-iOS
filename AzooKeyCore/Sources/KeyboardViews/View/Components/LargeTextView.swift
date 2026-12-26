@@ -42,6 +42,7 @@ struct LargeTextView: View {
             } label: {
                 Label("閉じる", systemImage: "xmark")
             }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .frame(
                 width: nil,
                 height: Design.keyboardScreenHeight(

@@ -67,11 +67,13 @@ enum KeyboardPreviewSizing: Equatable {
         ) {
             return size
         }
+        // キーボードを一度も開いていない間は保存したサイズがないので、画面の幅で組んでから縮めます。
+        let width = MainAppDesign.screenWidth(orientation: orientation) ?? fallbackWidth
         let context = MainAppDesign.keyboardLayoutContext(
-            containerWidth: fallbackWidth, orientation: orientation
+            containerWidth: width, orientation: orientation
         )
         return CGSize(
-            width: fallbackWidth,
+            width: width,
             height: Design.keyboardHeight(
                 context: context,
                 upsideComponent: nil
@@ -141,8 +143,8 @@ struct KeyboardPreview: View {
         }
         variableStates.resultModel.setResults([
             CandidateMock(text: "KuzuKey"),
-            CandidateMock(text: "あずーきー"),
-            CandidateMock(text: "アズーキー"),
+            CandidateMock(text: "くずきー"),
+            CandidateMock(text: "クズキー"),
         ])
         self._variableStates = StateObject(wrappedValue: variableStates)
     }
