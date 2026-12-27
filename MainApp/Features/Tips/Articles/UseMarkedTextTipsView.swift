@@ -1,21 +1,19 @@
-//
-//  UseMarkedTextTipsView.swift
-//  MainApp
-//
-//  Created by ensan on 2023/02/09.
-//  Copyright © 2023 ensan. All rights reserved.
-//
-
+import AzooKeyUtils
+import KeyboardViews
 import SwiftUI
 
 struct UseMarkedTextTipsView: View {
     var body: some View {
-        TipsContentView("特定のアプリケーションで入力がおかしくなる") {
-            TipsContentParagraph {
-                Text("KuzuKeyとアプリの相性の問題で、入力がうまくいかないケースがあります。")
-                Text("「入力中のテキストを保護」の設定をオンにすることで解決する場合があります。")
+        TipsArticleView(.brokenInput) {
+            Section {
+                Text("アプリとの相性で、うまく入力できないことがあります。次の設定をオンにすると直る場合があります。")
+                MarkedTextSettingView()
             }
-            MarkedTextSettingView()
+            Section {
+                NavigationLink(value: TipsArticle.contact) {
+                    Text("直らないときは報告する")
+                }
+            }
         }
     }
 }

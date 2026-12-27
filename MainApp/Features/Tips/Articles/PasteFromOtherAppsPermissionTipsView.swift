@@ -1,36 +1,24 @@
-//
-//  PasteFromOtherAppsPermissionTipsView.swift
-//  azooKey
-//
-//  Created by ensan on 2023/04/01.
-//  Copyright © 2023 ensan. All rights reserved.
-//
-
+import AzooKeyUtils
+import KeyboardViews
 import SwiftUI
 
 struct PasteFromOtherAppsPermissionTipsView: View {
+    @Environment(\.openURL) private var openURL
+
     var body: some View {
-        TipsContentView("「ほかのAppからペースト」について") {
-            TipsContentParagraph {
-                Text("「コピーの履歴を残す」や「ペーストボタン」の機能を利用している際、頻繁に「ペーストの許可」を求めるダイアログが出ることがあります。")
-                TipsImage(.pasteRequestDialogue)
-                Text("KuzuKeyはクリップボードの履歴を保存するため、定期的にクリップボードをチェックします。また、ペーストする際にもクリップボードの情報を利用します。")
-            }
-            TipsContentParagraph {
-                Text("設定アプリで「ほかのAppからペースト」を「許可」にすることで、ダイアログが出なくなります。")
-            }
-            TipsContentParagraph {
+        TipsArticleView(.pasteDialog) {
+            Section {
+                TipsStep(1, "「設定」アプリでKuzuKeyの画面を開きます。")
+                TipsStep(2, "「ほかのAppからペースト」を押し、「許可」を選びます。")
                 if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Button("設定アプリを開く") {
-                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                    Button("「設定」アプリを開く") {
+                        openURL(url)
                     }
                 }
             }
-            TipsContentParagraph {
-                TipsImage(.pasteFromOtherAppsSetting)
-            }
-            TipsContentParagraph {
-                Text("なお、「コピーの履歴を残す」を有効にしていない場合、クリップボードの中身を定期的に取得することはありません。また、取得したクリップボードのテキストはアプリ内でのみ利用されます。")
+            Section("確認が出る理由") {
+                Text("「コピーの履歴を残す」がオンのとき、KuzuKeyは履歴に残すためにクリップボードを定期的に確認します。ペーストボタンを使うときにも読み取ります。")
+                Text("「コピーの履歴を残す」がオフなら、定期的な確認はしません。読み取った内容は、アプリの中だけで使います。")
             }
         }
     }

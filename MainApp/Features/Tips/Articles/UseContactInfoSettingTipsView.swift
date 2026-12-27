@@ -1,32 +1,26 @@
-//
-//  UseContactInfoSettingNews.swift
-//  azooKey
-//
-//  Created by miwa on 2023/11/11.
-//  Copyright © 2023 DevEn3. All rights reserved.
-//
-
+import AzooKeyUtils
+import KeyboardViews
 import SwiftUI
 
 struct UseContactInfoSettingTipsView: View {
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
-    var body: some View {
-        TipsContentView("連絡先の名前を変換に使う") {
-            TipsContentParagraph {
-                Text("「連絡先」アプリのデータを使って、家族や友人、職場の人の名前を素早く入力することができます。")
-            }
-            ContactImportSettingView()
 
-            TipsContentParagraph {
-                if !keyboardConfiguration.hasFullAccess {
-                    Text("この機能を利用するには、「フルアクセス」の許可が必要です。詳しくはこちらをお読みください")
-                    NavigationLink("フルアクセスが必要な機能を使う") {
-                        FullAccessTipsView()
+    var body: some View {
+        TipsArticleView(.contacts) {
+            Section {
+                ContactImportSettingView()
+            } footer: {
+                if keyboardConfiguration.hasFullAccess {
+                    Text("オンにすると、連絡先の利用を確認する画面が出ます。「許可」を選んでください。")
+                }
+            }
+            if !keyboardConfiguration.hasFullAccess {
+                Section {
+                    NavigationLink(value: TipsArticle.fullAccess) {
+                        Text(TipsArticle.fullAccess.title)
                     }
                 }
-                Text("この機能を利用するには、連絡先データの利用の許可が必要です。機能を有効化しようとすると、許可を求める画面が表示されるので、「許可」を選んでください")
             }
-
         }
     }
 }

@@ -1,27 +1,38 @@
-//
-//  CapslockTips.swift
-//  MainApp
-//
-//  Created by ensan on 2020/12/11.
-//  Copyright © 2020 ensan. All rights reserved.
-//
-
-import Foundation
+import AzooKeyUtils
+import KeyboardViews
 import SwiftUI
 
 struct CapsLockTipsView: View {
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
+
     var body: some View {
-        TipsContentView("大文字に固定する") {
-            TipsContentParagraph {
-                Text("大文字のみ入力するモード(Caps Lock)を利用できます。")
+        TipsArticleView(.capsLock) {
+            if keyboardConfiguration.englishLayout == .flick {
+                flick
+                qwerty
+            } else {
+                qwerty
+                flick
             }
-            TipsContentParagraph {
-                Text("フリック入力では「a/A」キーを上にフリックします。")
-                Text("ローマ字入力では\(systemImage: "shift")キーを長押しするか、続けて2回押します。")
+            Section("解除する") {
+                Text("固定している間は、キーの表示が\(Image(systemName: "capslock.fill"))に変わります。もう一度押すと解除します。")
             }
-            TipsContentParagraph {
-                Text("どちらの入力方式でも\(systemImage: "capslock.fill")は大文字固定になっていることを意味します。")
-                Text("解除するにはもう一度キーを押してください。")
+        }
+    }
+
+    private var flick: some View {
+        Section("フリック入力") {
+            TipsStep(nil, "英語のキーボードで「a/A」を上へフリックします。") {
+                TipsKeyFigure(.text("a/A"), .flickUp)
+            }
+        }
+    }
+
+    private var qwerty: some View {
+        Section("ローマ字入力") {
+            TipsStep(nil, "シフトキーを長押しするか、続けて2回押します。") {
+                TipsKeyFigure(.image("shift"), .longPress)
+                TipsKeyFigure(.image("shift"), .doublePress)
             }
         }
     }

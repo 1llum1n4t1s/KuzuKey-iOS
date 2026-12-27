@@ -1,28 +1,20 @@
-//
-//  SelctInputStyle.swift
-//  MainApp
-//
-//  Created by ensan on 2020/10/03.
-//  Copyright © 2020 ensan. All rights reserved.
-//
-
-import Foundation
+import AzooKeyUtils
+import KeyboardViews
 import SwiftUI
 
 struct SelectInputStyleTipsView: View {
     var body: some View {
-        TipsContentView("入力方法を選ぶ") {
-            TipsContentParagraph {
-                Text("日本語と英語それぞれで「ローマ字入力」または「フリック入力」を選ぶことが可能です。")
+        TipsArticleView(.inputStyle) {
+            Section {
+                LanguageLayoutSettingView(.japaneseKeyboardLayout, language: .japanese)
             }
-            LanguageLayoutSettingView(.japaneseKeyboardLayout, language: .japanese).padding(.vertical)
-            LanguageLayoutSettingView(.englishKeyboardLayout, language: .english).padding(.vertical)
-            TipsContentParagraph {
-                Text("macOSなどに搭載されている、入力中の文字列を自動的に変換する「ライブ変換」が利用できます。")
+            Section {
+                LanguageLayoutSettingView(.englishKeyboardLayout, language: .english)
+            } footer: {
+                Text("同じキーを何度か押して文字を選ぶ、携帯電話式の入力には対応していません。")
+            }
+            Section("あわせて使える機能") {
                 BoolSettingView(.liveConversion)
-            }
-            TipsContentParagraph(style: .caption) {
-                Text("現在は携帯電話式の入力については対応していません。")
             }
         }
     }

@@ -43,7 +43,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .cursorBar: UseReflectStyleCursorBar.title
         case .oneHandedMode: HideResetButtonInOneHandedMode.title
         case .clipboardHistory: EnableClipboardHistoryManagerTab.title
-        case .pastePermission: "「ペーストを許可」のダイアログについて"
+        case .pastePermission: "ペーストの確認が何度も出る"
         case .tips: "使い方を見る"
         case .contact: "お問い合わせ"
         case .contribution: "フィードバック"

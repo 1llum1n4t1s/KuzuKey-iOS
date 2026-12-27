@@ -1,23 +1,16 @@
-//
-//  SmoothDeleteTipsView.swift
-//  MainApp
-//
-//  Created by ensan on 2020/11/03.
-//  Copyright © 2020 ensan. All rights reserved.
-//
-
-import Foundation
+import AzooKeyUtils
+import KeyboardViews
 import SwiftUI
 
 struct SmoothDeleteTipsView: View {
     var body: some View {
-        TipsContentView("文頭まで削除する") {
-            TipsContentParagraph {
-                Text("フリックのキーボードでは削除\(systemImage: "delete.left")キーを左にフリックすると、文頭まで削除することができます。")
-                TipsImage(.smoothDelete)
-            }
-            TipsContentParagraph {
-                Text("誤って削除してしまった場合は端末を振るか、入力欄を三本指でスワイプすることで取り消し操作を行うことが可能です。")
+        TipsArticleView(.deleteSentence) {
+            Section {
+                TipsStep(nil, "フリック入力のキーボードで、削除キーを左へフリックします。カーソルの前の、直前の句読点か改行までが消えます。") {
+                    TipsKeyFigure(.image("delete.left"), .flickLeft)
+                }
+            } footer: {
+                Text("消しすぎたときは、端末を振るか、入力欄を3本指で左へスワイプすると元に戻せます。")
             }
         }
     }

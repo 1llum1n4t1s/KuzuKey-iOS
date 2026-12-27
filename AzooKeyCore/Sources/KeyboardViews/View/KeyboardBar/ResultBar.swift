@@ -47,6 +47,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     var body: some View {
+        let showsWidth = CandidateCharacterWidth.needsMarks(in: variableStates.resultModel.resultData)
         Group {
             if variableStates.resultModel.displayState == .nothing {
                 TabBarView<Extension>()
@@ -68,12 +69,14 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                 KeyboardFeedback<Extension>.click()
                                                 self.pressed(data)
                                             }, label: {
-                                                Text(
-                                                    Design.fonts.forceJapaneseFont(
+                                                CandidateText(
+                                                    text: value,
+                                                    attributedText: Design.fonts.forceJapaneseFont(
                                                         text: value,
                                                         theme: theme,
                                                         userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
-                                                    )
+                                                    ),
+                                                    showsWidth: showsWidth
                                                 )
                                             })
                                             .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))

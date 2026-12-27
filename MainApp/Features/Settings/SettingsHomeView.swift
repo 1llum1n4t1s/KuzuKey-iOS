@@ -8,7 +8,6 @@ struct SettingsHomeView: View {
     @Environment(\.requestReview) private var requestReview
     @Environment(AppRouter.self) private var router
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
-    @Environment(OnboardingState.self) private var onboarding
     @Environment(RequestReviewManager.self) private var reviewPrompt
     @State private var searchQuery = ""
     @State private var zenzaiEnabled = EnableZenzai.value
@@ -23,9 +22,7 @@ struct SettingsHomeView: View {
         NavigationStack(path: $router.settingsPath) {
             Form {
                 if trimmedQuery.isEmpty {
-                    if !onboarding.isKeyboardActivated {
-                        activationSection
-                    }
+                    KeyboardActivationSection()
                     Section {
                         ForEach(SettingsCategory.allCases) { category in
                             NavigationLink(value: SettingsRoute.category(category)) {
@@ -65,50 +62,17 @@ struct SettingsHomeView: View {
         userDictionaryCount = UserDictionary.get()?.items.count
     }
 
-    private var activationSection: some View {
-        Section {
-            Button {
-                onboarding.present()
-            } label: {
-                Label("キーボードを有効にする", systemImage: "keyboard.badge.ellipsis")
-            }
-        } footer: {
-            Text("KuzuKeyはまだキーボードに追加されていません。")
-        }
-    }
-
     private func categoryLabel(_ category: SettingsCategory) -> some View {
-        LabeledContent {
+        IconSummaryRow(title: category.title, summary: category.summary, systemImage: category.systemImage) {
             currentValue(of: category)
-        } label: {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(category.title)
-                    Text(category.summary)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
-            } icon: {
-                Image(systemName: category.systemImage)
-                    .foregroundStyle(.tint)
-            }
         }
-        .padding(.vertical, 4)
     }
 
     @ViewBuilder
     private func currentValue(of category: SettingsCategory) -> some View {
         switch category {
         case .inputMethod:
-            if keyboardConfiguration.japaneseLayout == keyboardConfiguration.englishLayout {
-                Text(keyboardConfiguration.japaneseLayout.label)
-            } else {
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text("日本語 \(Text(keyboardConfiguration.japaneseLayout.label))")
-                    Text("英語 \(Text(keyboardConfiguration.englishLayout.label))")
-                }
-                .font(.footnote)
-            }
+            CurrentInputMethodLabel()
         case .conversion:
             Text(zenzaiEnabled ? "Zenzai オン" : "Zenzai オフ")
         case .dictionary:

@@ -1,84 +1,62 @@
-//
-//  TipsVIew.swift
-//  MainApp
-//
-//  Created by ensan on 2020/10/02.
-//  Copyright © 2020 ensan. All rights reserved.
-//
-
 import KeyboardViews
 import SwiftUI
 
 struct TipsHomeView: View {
-    @Environment(OnboardingState.self) private var onboarding
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
+
     var body: some View {
         NavigationStack {
             Form {
-                Section("キーボードを使えるようにする") {
-                    if !onboarding.isKeyboardActivated {
-                        Button("キーボードを有効化する") {
-                            onboarding.present()
+                KeyboardActivationSection()
+                ForEach(TipsArticle.groups) { group in
+                    Section {
+                        ForEach(group.articles.filter { $0.isAvailable(in: keyboardConfiguration) }) { article in
+                            NavigationLink(value: article) {
+                                row(for: article)
+                            }
+                            .accessibilityIdentifier("tips-article-\(article.rawValue)")
                         }
-                    }
-                    NavigationLink("入力方法を選ぶ", destination: SelectInputStyleTipsView())
-                }
-                TipsNewsSection()
-                Section("便利な使い方") {
-                    let imageColor = Color.blue
-                    IconNavigationLink("片手モードを使う", systemImage: "aspectratio", imageColor: imageColor) {
-                        OneHandedModeTipsView()
-                    }
-                    IconNavigationLink("カーソルを自由に移動する", systemImage: "arrowtriangle.left.and.line.vertical.and.arrowtriangle.right", imageColor: imageColor) {
-                        CursorMoveTipsView()
-                    }
-                    IconNavigationLink("文頭まで一気に消す", systemImage: "xmark", imageColor: imageColor) {
-                        SmoothDeleteTipsView()
-                    }
-                    IconNavigationLink("漢字を拡大表示する", systemImage: "plus.magnifyingglass", imageColor: imageColor) {
-                        KanjiLargeTextTipsView()
-                    }
-                    IconNavigationLink("大文字に固定する", systemImage: "capslock.fill", imageColor: imageColor) {
-                        CapsLockTipsView()
-                    }
-                    IconNavigationLink("タイムスタンプを使う", systemImage: "clock", imageColor: imageColor) {
-                        DateLiteralSettingTipsView()
-                    }
-                    IconNavigationLink("フルアクセスが必要な機能を使う", systemImage: "lock.open", imageColor: imageColor) {
-                        FullAccessTipsView()
-                    }
-                    IconNavigationLink("連絡先情報を変換に使う", systemImage: "person.text.rectangle", imageColor: imageColor) {
-                        UseContactInfoSettingTipsView()
-                    }
-                    if keyboardConfiguration.hasFullAccess {
-                        IconNavigationLink("「ほかのAppからペースト」について", systemImage: "doc.on.clipboard", imageColor: imageColor) {
-                            PasteFromOtherAppsPermissionTipsView()
-                        }
+                    } header: {
+                        Text(group.title)
                     }
                 }
+            }
+            .navigationTitle("使い方")
+            .navigationBarTitleDisplayMode(.large)
+            .navigationDestination(for: TipsArticle.self, destination: destination)
+        }
+    }
 
-                Section("困ったときは") {
-                    NavigationLink("インストール直後、特定のアプリでキーボードが開かない") {
-                        KeyboardBehaviorIssueAfterInstallTipsView()
-                    }
-                    NavigationLink("特定のアプリケーションで入力がおかしくなる") {
-                        UseMarkedTextTipsView()
-                    }
-                    NavigationLink("絵文字や顔文字の変換候補を表示したい") {
-                        EmojiKaomojiTipsView()
-                    }
-                    NavigationLink("バグの報告や機能のリクエストをしたい") {
-                        ContactView()
-                    }
-                }
+    private func row(for article: TipsArticle) -> some View {
+        IconSummaryRow(
+            title: article.title,
+            summary: article.summary(in: keyboardConfiguration),
+            systemImage: article.systemImage
+        ) {
+            if article == .inputStyle {
+                CurrentInputMethodLabel()
             }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    HeaderLogoView()
-                        .padding(.vertical, 4)
-                }
-            }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(for article: TipsArticle) -> some View {
+        switch article {
+        case .inputStyle: SelectInputStyleTipsView()
+        case .fullAccess: FullAccessTipsView()
+        case .cursor: CursorMoveTipsView()
+        case .deleteSentence: SmoothDeleteTipsView()
+        case .capsLock: CapsLockTipsView()
+        case .emoji: EmojiKaomojiTipsView()
+        case .keyboardSize: OneHandedModeTipsView()
+        case .largeText: KanjiLargeTextTipsView()
+        case .zenzai: ZenzaiSettingView()
+        case .dateTime: DateLiteralSettingTipsView()
+        case .contacts: UseContactInfoSettingTipsView()
+        case .keyboardNotShown: KeyboardBehaviorIssueAfterInstallTipsView()
+        case .brokenInput: UseMarkedTextTipsView()
+        case .pasteDialog: PasteFromOtherAppsPermissionTipsView()
+        case .contact: ContactView()
         }
     }
 }

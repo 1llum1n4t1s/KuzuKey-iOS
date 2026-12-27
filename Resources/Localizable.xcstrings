@@ -59,16 +59,6 @@
         }
       }
     },
-    "1. 設定 → 辞書 → KuzuKeyのユーザ辞書 を開く" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "1. Open Settings → Dictionaries → KuzuKey User Dictionary"
-          }
-        }
-      }
-    },
     "GitHubでソースコードを見る" : {
       "localizations" : {
         "en" : {
@@ -203,26 +193,6 @@
         }
       }
     },
-    "「Zenzaiを使う」をオンにしてお試しください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on “Use Zenzai” to try it."
-          }
-        }
-      }
-    },
-    "「コピーの履歴を残す」や「ペーストボタン」の機能を利用している際、頻繁に「ペーストの許可」を求めるダイアログが出ることがあります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When “Keep copy history” or the paste button is on, a dialog asking for permission to paste may appear often."
-          }
-        }
-      }
-    },
     "「設定」アプリで登録した単語も変換候補に出します。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -291,16 +261,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Very High"
-          }
-        }
-      }
-    },
-    "なお、「コピーの履歴を残す」を有効にしていない場合、クリップボードの中身を定期的に取得することはありません。また、取得したクリップボードのテキストはアプリ内でのみ利用されます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If “Keep copy history” is off, the clipboard is never read periodically. Copied text that is read is used only within the app."
           }
         }
       }
@@ -553,42 +513,12 @@
         }
       }
     },
-    "・'year='yyyy → year=1234（固定文字は'で囲みます）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "・'year='yyyy → year=1234 (wrap fixed text in single quotes)"
-          }
-        }
-      }
-    },
     "・%@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "・%@"
-          }
-        }
-      }
-    },
-    "・EEE a HH:mm → 木 午前 01:23" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "・EEE a HH:mm → Thu AM 01:23"
-          }
-        }
-      }
-    },
-    "・yyyy/MM/dd HH:mm → 1234/01/23 01:23" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "・yyyy/MM/dd HH:mm → 1234/01/23 01:23"
           }
         }
       }
@@ -654,46 +584,6 @@
         }
       }
     },
-    "「ニューラルかな漢字変換システム Zenzai」を導入しました" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Introduced the neural kana-kanji conversion system 'Zenzai'."
-          }
-        }
-      }
-    },
-    "「ペーストを許可」のダイアログについて" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About the 'Allow Paste' Dialog"
-          }
-        }
-      }
-    },
-    "「ほかのAppからペースト」について" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "About 'Paste from other apps'"
-          }
-        }
-      }
-    },
-    "「入力中のテキストを保護」の設定をオンにすることで解決する場合があります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turning on the 'Protect Composing Text' setting may resolve the issue."
-          }
-        }
-      }
-    },
     "「設定」アプリを開く" : {
       "localizations" : {
         "en" : {
@@ -704,55 +594,12 @@
         }
       }
     },
-    "「連絡先」アプリのデータを使って、家族や友人、職場の人の名前を素早く入力することができます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can now quickly input the names of family, friends, and colleagues by using data from the 'Contacts' app."
-          }
-        }
-      }
-    },
     "%@" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@"
-          }
-        }
-      }
-    },
-    "%@ %@に指を置いて左右になぞることでカーソルが滑らかに移動します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Place your finger on the %1$@ %2$@ and slide left or right to move the cursor smoothly."
-          }
-        }
-      }
-    },
-    "%@を押すと再度編集できます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can edit again by tapping %@."
-          }
-        }
-      }
-    },
-    "%@を押すと通常の両手モードに戻ります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap %@ to return to the standard two-handed mode."
           }
         }
       }
@@ -810,47 +657,6 @@
         }
       }
     },
-    "1文字ずつ移動したい場合は%@の%@部分または%@部分をタップすることでそれぞれの方向に1文字ずつ移動します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To move one character at a time, tap the %1$@’s %2$@ section or the %3$@ section; the cursor moves one character in each direction."
-          }
-        }
-      }
-    },
-    "2. 右上の「追加する」を押す" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "2. Tap Add in the top right"
-          }
-        }
-      }
-    },
-    "3. 編集画面で「時刻・ランダム変換」をオンにする" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "3. Turn on 'Time/Random Conversion' in the editor"
-          }
-        }
-      }
-    },
-    "4. 「時刻」を選び、プリセット（yyyy/MM/dd, HH:mm など）かカスタム書式を入力する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "4. Choose 'Time' and select a preset (e.g. yyyy/MM/dd, HH:mm) or enter a custom format"
-          }
-        }
-      }
-    },
     "azooKeyに単語の追加を提案" : {
       "localizations" : {
         "en" : {
@@ -903,36 +709,6 @@
         }
       }
     },
-    "KuzuKeyではキーボード上で文字を拡大して表示することができます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey can display enlarged text directly on the keyboard."
-          }
-        }
-      }
-    },
-    "KuzuKeyでは片手モードを利用可能です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In KuzuKey, you can use one-handed mode."
-          }
-        }
-      }
-    },
-    "KuzuKeyとアプリの相性の問題で、入力がうまくいかないケースがあります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In some apps, input may fail due to compatibility issues."
-          }
-        }
-      }
-    },
     "KuzuKeyのソースコードを閲覧する" : {
       "localizations" : {
         "en" : {
@@ -959,46 +735,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Support azooKey development"
-          }
-        }
-      }
-    },
-    "KuzuKeyは、キーボードの振動フィードバックや、キーボードからのペーストを実現するために、フルアクセスの許可が必要です。フルアクセスを許可していただくことで、これらの機能が使用できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey requires full access permission in order to enable features such as keyboard haptics and pasting from the keyboard. By granting full access, these features can be utilized."
-          }
-        }
-      }
-    },
-    "KuzuKeyはクリップボードの履歴を保存するため、定期的にクリップボードをチェックします。また、ペーストする際にもクリップボードの情報を利用します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey periodically checks the clipboard to save its history, and also uses its information when pasting."
-          }
-        }
-      }
-    },
-    "KuzuKeyは安全なキーボードアプリであり、ユーザの明示的な同意なく、個人情報を外部に送信したり、保存したりすることはありません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey is a safe keyboard app and does not transmit or store personal information without the explicit consent of the user."
-          }
-        }
-      }
-    },
-    "KuzuKeyをインストールした直後、特定のアプリでキーボードが開かないことがあります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Immediately after installing KuzuKey, the keyboard may not open in certain applications."
           }
         }
       }
@@ -1044,32 +780,12 @@
         }
       }
     },
-    "Configuring open access for a custom keyboard | Apple Developer Documentation (英語)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configuring open access for a custom keyboard | Apple Developer Documentation"
-          }
-        }
-      }
-    },
     "License" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "License"
-          }
-        }
-      }
-    },
-    "macOSなどに搭載されている、入力中の文字列を自動的に変換する「ライブ変換」が利用できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can use 'Live Conversion' with which hiragana characters you input are immediately converted into kanji text. This feature is often used in macOS, and now this feature is available on iOS!"
           }
         }
       }
@@ -1205,16 +921,6 @@
         }
       }
     },
-    "Zenzaiを設定" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Configure Zenzai"
-          }
-        }
-      }
-    },
     "アプリを開く" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1222,16 +928,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Open app"
-          }
-        }
-      }
-    },
-    "インストール直後、特定のアプリでキーボードが開かない" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keyboard does not open in certain applications immediately after installation"
           }
         }
       }
@@ -1272,26 +968,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "News"
-          }
-        }
-      }
-    },
-    "カーソルを移動する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move cursor easily"
-          }
-        }
-      }
-    },
-    "カーソルを自由に移動する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Move cursor easily"
           }
         }
       }
@@ -1419,26 +1095,6 @@
         }
       }
     },
-    "キーボードを使えるようにする" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set Up the Keyboard"
-          }
-        }
-      }
-    },
-    "キーボードを有効化する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable Keyboard"
-          }
-        }
-      }
-    },
     "キーボードを開く" : {
       "localizations" : {
         "en" : {
@@ -1485,16 +1141,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Below is the update history of azooKey, on which this app is based."
-          }
-        }
-      }
-    },
-    "ここでは「1234/01/23 01:23」という形式のタイムスタンプを作ってみます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Here, we'll create a timestamp in the 1234/01/23 01:23 format."
           }
         }
       }
@@ -1569,26 +1215,6 @@
         }
       }
     },
-    "この機能を利用するには、「フルアクセス」の許可が必要です。詳しくはこちらをお読みください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To use this feature, 'Full Access' permission is required. Please read more details here."
-          }
-        }
-      }
-    },
-    "この機能を利用するには、連絡先データの利用の許可が必要です。機能を有効化しようとすると、許可を求める画面が表示されるので、「許可」を選んでください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To utilize this feature, permission to access contact data is necessary. When attempting to enable the function, a screen requesting permission will appear. Please select 'Allow' when prompted."
-          }
-        }
-      }
-    },
     "この機能を利用するにはフルアクセスを有効にしてください。" : {
       "localizations" : {
         "en" : {
@@ -1605,16 +1231,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You cannot use KuzuKey until you complete this setup."
-          }
-        }
-      }
-    },
-    "これはKuzuKeyの問題ではなく、OS側のデータの更新が遅れている可能性があります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This may not be an KuzuKey issue, but a delay in updating the data on the OS side."
           }
         }
       }
@@ -1740,26 +1356,6 @@
         }
       }
     },
-    "タイムスタンプを使う" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use timestamp"
-          }
-        }
-      }
-    },
-    "タイムスタンプを設定する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use timestamp"
-          }
-        }
-      }
-    },
     "タブバーボタン" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1792,17 +1388,6 @@
         }
       }
     },
-    "どちらの入力方式でも%@は大文字固定になっていることを意味します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In both input styles, the mark %@ means that currently the keyboard is caps locked."
-          }
-        }
-      }
-    },
     "とても頻繁" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1810,26 +1395,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Very frequently"
-          }
-        }
-      }
-    },
-    "なお、KuzuKeyはオープンソースであり、誰もが実装を確認することができます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Additionally, KuzuKey is an open-source keyboard app, allowing anyone to review the implementation."
-          }
-        }
-      }
-    },
-    "なお、アプリケーション側でカスタムキーボードの利用を禁止する設定がなされている場合もあります。再起動で治らない場合はそちらもご確認ください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Some apps may be configured to disallow custom keyboards. If restarting does not resolve the issue, check the app’s settings as well."
           }
         }
       }
@@ -1864,26 +1429,6 @@
         }
       }
     },
-    "バグの報告や機能のリクエストをしたい" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Report bugs or request new features"
-          }
-        }
-      }
-    },
-    "ヒント: 「M」を1文字にすると先頭ゼロなし（1月→1）になります。「HH」は24時間表記、「ss」は秒、「EEE」は曜日、「a」は午前/午後を表します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tip: A single 'M' removes the leading zero (Jan → 1). 'HH' is 24-hour, 'ss' seconds, 'EEE' weekday, and 'a' AM/PM."
-          }
-        }
-      }
-    },
     "フィードバック" : {
       "localizations" : {
         "en" : {
@@ -1901,16 +1446,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Send feedback"
-          }
-        }
-      }
-    },
-    "フォントはiOSで標準的に利用される「ヒラギノ明朝」を用いています。明朝体の字形は手書きする際の規範的な字形と必ずしも一致しません。ご了承ください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The font is Hiragino Mincho, which is commonly used on iOS. Please note that Mincho glyphs may differ from standard handwritten forms."
           }
         }
       }
@@ -1945,17 +1480,6 @@
         }
       }
     },
-    "フリックのキーボードでは削除%@キーを左にフリックすると、文頭まで削除することができます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In flick input, flick the delete key %@ to the left to delete up to the beginning of the sentence."
-          }
-        }
-      }
-    },
     "フリックの感度" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1977,16 +1501,6 @@
         }
       }
     },
-    "フリック入力では「a/A」キーを上にフリックします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In Flick Input, flick up on the “a/A” key."
-          }
-        }
-      }
-    },
     "フルアクセスが必要です" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1998,72 +1512,12 @@
         }
       }
     },
-    "フルアクセスが必要な機能を使う" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use features requiring full access"
-          }
-        }
-      }
-    },
     "フルアクセスについて" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "About full access"
-          }
-        }
-      }
-    },
-    "フルアクセスをオフにする（設定アプリが開きます）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn off full access (opens the Settings app)"
-          }
-        }
-      }
-    },
-    "フルアクセスをオンにする（設定アプリが開きます）" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn on full access (opens the Settings app)"
-          }
-        }
-      }
-    },
-    "フルアクセスをオンにすると、変換候補を長押しすることでキーボード上で誤変換を報告できるようになります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you turn on full access, you can report mis-conversions on the keyboard by long-pressing conversion candidates."
-          }
-        }
-      }
-    },
-    "フルアクセスを有効化する際、以下のような警告が表示されますが、すべてのキーボードアプリで共通して表示されている警告です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The following warning appears when enabling full access, but it is a warning that is common to all keyboard apps."
-          }
-        }
-      }
-    },
-    "フルアクセスを許可しなくても、キーボードは完全に動作します。上記の機能を使わない場合は、オンにしないことを強くおすすめします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The keyboard will function fully even without granting full access. It is strongly recommended not to turn on full access if you do not need to use the above features."
           }
         }
       }
@@ -2085,16 +1539,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Paste Button"
-          }
-        }
-      }
-    },
-    "また、フルアクセスをオンにしたあとでも、いつでもフルアクセスをオフにすることができます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Furthermore, even after turning on full access, it is possible to turn it off at any time."
           }
         }
       }
@@ -2136,16 +1580,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "User Dictionary"
-          }
-        }
-      }
-    },
-    "ユーザ辞書の編集画面で「時刻・ランダム変換」を使うと、現在の日時やランダム値を自動生成できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Using 'Time/Random Conversion' in the user dictionary editor automatically generates the current date/time or a random value."
           }
         }
       }
@@ -2230,16 +1664,6 @@
         }
       }
     },
-    "ランダム値を使う場合は「ランダム」を選んで、整数/小数/文字列から選び範囲や内容を設定します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "For random values, choose 'Random' and configure Integer/Double/String and the range or items."
-          }
-        }
-      }
-    },
     "リセットする" : {
       "localizations" : {
         "en" : {
@@ -2271,32 +1695,12 @@
         }
       }
     },
-    "一度端末を再起動していただくとデータが更新され、キーボードが使えるようになることがあります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Once you restart your device, the data will be updated and you may be able to use the keyboard."
-          }
-        }
-      }
-    },
     "一部の端末では動作が重い場合があります。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Performance may be slow on some devices."
-          }
-        }
-      }
-    },
-    "一部の端末では動作が重い場合があります。優先度を「速さ」にすると改善する場合があります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "It may be slow on some devices. Setting the priority to “Speed” may help."
           }
         }
       }
@@ -2367,16 +1771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "It is the name of persons, pets, and groups."
-          }
-        }
-      }
-    },
-    "以下は、フルアクセスをオンにすることで利用できる設定項目です。フルアクセスを必要とする設定は、すべてデフォルトで無効になっているため、フルアクセスを許可しただけでキーボードの振る舞いが変わることはありません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Below are the settings that can be accessed by enabling Full Access. Settings requiring Full Access are all disabled by default, so simply granting Full Access will not change the keyboard's behavior."
           }
         }
       }
@@ -2457,16 +1851,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "To use this, allow Full Access under “Keyboards” in the Settings app."
-          }
-        }
-      }
-    },
-    "便利な使い方" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Useful tips"
           }
         }
       }
@@ -2579,7 +1963,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Select input style"
+            "value" : "Select Input Style"
           }
         }
       }
@@ -2793,16 +2177,6 @@
         }
       }
     },
-    "最大限大きなサイズで文字が表示されます。右にスクロールすると途切れている文字を確認することができます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text is displayed as large as possible. Scroll right to view any cropped content."
-          }
-        }
-      }
-    },
     "分" : {
       "localizations" : {
         "en" : {
@@ -2915,26 +2289,6 @@
         }
       }
     },
-    "単語欄にプレビューが表示され、現在時刻での結果を確認できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A preview appears in the Word field so you can check the current-time result."
-          }
-        }
-      }
-    },
-    "参考情報" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reference Information"
-          }
-        }
-      }
-    },
     "右" : {
       "localizations" : {
         "en" : {
@@ -2981,16 +2335,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Include your nickname in the report. It may be used to identify the user."
-          }
-        }
-      }
-    },
-    "報告の際には、「アプリのバージョン」「変換候補と読みと順位」「ローマ字入力かフリック入力か」「学習のあり/なし」の情報がサーバに送信されます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When reporting, information such as the app version, conversion candidate, reading, ranking, input method (roman character input or flick input), and whether or not learning is enabled will be sent to the server."
           }
         }
       }
@@ -3066,32 +2410,12 @@
         }
       }
     },
-    "変換精度向上のため、報告をいただけると大変助かります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reporting would be greatly appreciated as it helps improve conversion accuracy."
-          }
-        }
-      }
-    },
     "大文字に固定する" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caps Lock"
-          }
-        }
-      }
-    },
-    "大文字のみ入力するモード(Caps Lock)を利用できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can use caps lock in KuzuKey."
           }
         }
       }
@@ -3197,16 +2521,6 @@
         }
       }
     },
-    "手順" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Steps"
-          }
-        }
-      }
-    },
     "手順を見る" : {
       "localizations" : {
         "en" : {
@@ -3257,26 +2571,6 @@
         }
       }
     },
-    "文字を拡大するには、まず拡大したい文字を入力した上で変換候補を長押しします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To enlarge text, first enter the text you want to view, then press and hold its conversion candidate."
-          }
-        }
-      }
-    },
-    "文字を拡大表示する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enlarge Text"
-          }
-        }
-      }
-    },
     "文字列" : {
       "localizations" : {
         "en" : {
@@ -3313,17 +2607,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Delete to beginning of the sentence"
-          }
-        }
-      }
-    },
-    "文頭まで削除する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete to beginning of the sentence"
+            "value" : "Delete to Beginning of Sentence"
           }
         }
       }
@@ -3335,16 +2619,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use the New Cursor Bar"
-          }
-        }
-      }
-    },
-    "新機能" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "New Features"
           }
         }
       }
@@ -3365,16 +2639,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Japanese"
-          }
-        }
-      }
-    },
-    "日本語と英語それぞれで「ローマ字入力」または「フリック入力」を選ぶことが可能です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose QWERTY Input or Flick Input independently for Japanese and English."
           }
         }
       }
@@ -3696,26 +2960,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Edit %@"
-          }
-        }
-      }
-    },
-    "絵文字の一覧は、キーボードの左下にある顔のキーから表示できます。左下が地球儀のキーのときは、上のタブバーにある顔のボタンから表示できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To browse all emoji, tap the smiley key at the bottom left of the keyboard. If that key is a globe, tap the smiley button in the tab bar above the keys."
-          }
-        }
-      }
-    },
-    "長押し後表示される画面で「大きな文字で表示」をタップします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On the screen that appears, tap “Show in Large Text”."
           }
         }
       }
@@ -4106,39 +3350,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Right Edge of Keyboard"
-          }
-        }
-      }
-    },
-    "キーボードの上に「完了」などのボタンが並び、キーボードが枠で囲まれます。左右の端をドラッグすると幅が、上の端をドラッグすると高さが変わります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Buttons such as Done appear above the keyboard, and a frame appears around it. Drag the left or right edge to change the width, or the top edge to change the height."
-          }
-        }
-      }
-    },
-    "枠の中をドラッグすると、好きな位置に動かせます。%@と%@をタップすると、片側に寄せられます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Drag inside the frame to move the keyboard. Tap %1$@ or %2$@ to align it to one side."
-          }
-        }
-      }
-    },
-    "「完了」をタップすると、その大きさで使えます。「リセット」をタップすると、最初の大きさに戻ります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap Done to use the new size. Tap Reset to return to the original size."
           }
         }
       }
@@ -4565,16 +3776,6 @@
         }
       }
     },
-    "漢字を拡大表示する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enlarge Kanji"
-          }
-        }
-      }
-    },
     "片手モードの解除ボタンを隠す" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4586,52 +3787,12 @@
         }
       }
     },
-    "片手モードを使う" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use one-handed mode"
-          }
-        }
-      }
-    },
-    "片手モードを利用する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use one-handed mode"
-          }
-        }
-      }
-    },
-    "特定のアプリケーションで入力がおかしくなる" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Input fails in certain applications"
-          }
-        }
-      }
-    },
     "特殊キーの背景色" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Background color of special keys"
-          }
-        }
-      }
-    },
-    "現在は携帯電話式の入力については対応していません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey does not currently support Japanese multi-tap input."
           }
         }
       }
@@ -4826,26 +3987,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Emojis and Kaomojis"
-          }
-        }
-      }
-    },
-    "絵文字と顔文字は別々にオン・オフを選択可能です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can decide whether you use emoji and whether you use kaomoji."
-          }
-        }
-      }
-    },
-    "絵文字や顔文字の変換候補を表示したい" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Emoji and Kaomoji candidates"
           }
         }
       }
@@ -5065,16 +4206,6 @@
         }
       }
     },
-    "解除するにはもう一度キーを押してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Press the key again to turn it off."
-          }
-        }
-      }
-    },
     "言語" : {
       "localizations" : {
         "en" : {
@@ -5101,26 +4232,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Search settings"
-          }
-        }
-      }
-    },
-    "設定アプリで「ほかのAppからペースト」を「許可」にすることで、ダイアログが出なくなります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "By allowing 'Paste from other apps' in Settings, you can avoid these dialogs."
-          }
-        }
-      }
-    },
-    "設定アプリを開く" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open Settings app"
           }
         }
       }
@@ -5161,16 +4272,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Advanced Settings"
-          }
-        }
-      }
-    },
-    "誤って削除してしまった場合は端末を振るか、入力欄を三本指でスワイプすることで取り消し操作を行うことが可能です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "If you delete text by mistake, shake your device or swipe the input field with three fingers to undo it."
           }
         }
       }
@@ -5349,16 +4450,6 @@
         }
       }
     },
-    "連絡先情報を変換に使う" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use contact information for conversion"
-          }
-        }
-      }
-    },
     "選ぶ" : {
       "localizations" : {
         "en" : {
@@ -5491,46 +4582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saves copied text so you can enter it from the history button shown above the keys when you aren't typing."
-          }
-        }
-      }
-    },
-    "「空白」を長押しすると、カーソルバーが現れます。何も入力していないときは、上に並ぶ%@を押しても表示できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Touch and hold the space key to show the cursor bar. When you aren't typing, you can also tap %@ above the keys."
-          }
-        }
-      }
-    },
-    "カーソルバーを消すには、右端の%@を押すか、入力/削除を行ってください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To hide the cursor bar, tap %@ at the right end, or type or delete something."
-          }
-        }
-      }
-    },
-    "何も入力していないときに、キーボードの上に並ぶ%@をタップします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you aren't typing, tap %@ above the keys."
-          }
-        }
-      }
-    },
-    "ローマ字入力では%@キーを長押しするか、続けて2回押します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In QWERTY input, touch and hold the %@ key, or double-tap it."
           }
         }
       }
@@ -5718,6 +4769,1095 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back to Suggestions"
+          }
+        }
+      }
+    },
+    "全" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full"
+          }
+        }
+      }
+    },
+    "全角" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full-width"
+          }
+        }
+      }
+    },
+    "半角" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Half-width"
+          }
+        }
+      }
+    },
+    "はじめに" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Getting Started"
+          }
+        }
+      }
+    },
+    "打つ・直す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing and Editing"
+          }
+        }
+      }
+    },
+    "見やすくする" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easier to See and Reach"
+          }
+        }
+      }
+    },
+    "変換を便利にする" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Better Conversion"
+          }
+        }
+      }
+    },
+    "フルアクセスでできること" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Full Access Adds"
+          }
+        }
+      }
+    },
+    "カーソルを動かす" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move the Cursor"
+          }
+        }
+      }
+    },
+    "絵文字と記号を入れる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Emoji and Symbols"
+          }
+        }
+      }
+    },
+    "大きさを変える・片手で使う" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize or Use One-Handed"
+          }
+        }
+      }
+    },
+    "文字を大きく見る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See Text Larger"
+          }
+        }
+      }
+    },
+    "Zenzaiで変換する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convert with Zenzai"
+          }
+        }
+      }
+    },
+    "今日の日付や時刻を入れる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Today’s Date or Time"
+          }
+        }
+      }
+    },
+    "連絡先の名前を変換に出す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suggest Names from Contacts"
+          }
+        }
+      }
+    },
+    "キーボードが開かない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard Doesn’t Open"
+          }
+        }
+      }
+    },
+    "入力がおかしくなる" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing Goes Wrong"
+          }
+        }
+      }
+    },
+    "ペーストの確認が何度も出る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repeated Paste Prompts"
+          }
+        }
+      }
+    },
+    "不具合の報告・要望" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report a Problem or Request"
+          }
+        }
+      }
+    },
+    "フリックかローマ字を、日本語と英語で別々に選べます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Flick or QWERTY separately for Japanese and English"
+          }
+        }
+      }
+    },
+    "振動、ペースト、コピーの履歴、連絡先" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haptics, paste, copy history, and contacts"
+          }
+        }
+      }
+    },
+    "「空白」を長押し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold 空白 (space)"
+          }
+        }
+      }
+    },
+    "削除キーを左へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick left on the delete key"
+          }
+        }
+      }
+    },
+    "「a/A」を上へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up on a/A"
+          }
+        }
+      }
+    },
+    "シフトキーを長押し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the shift key"
+          }
+        }
+      }
+    },
+    "左下の顔のキーを押す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the smiley key at the bottom left"
+          }
+        }
+      }
+    },
+    "キーの上のサイズ変更ボタンを押す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the resize button above the keys"
+          }
+        }
+      }
+    },
+    "変換候補を長押し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a candidate"
+          }
+        }
+      }
+    },
+    "端末の中のAIが、文脈に合わせて変換します" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On-device AI converts to fit the context"
+          }
+        }
+      }
+    },
+    "ユーザ辞書に、日時に変わる単語を登録" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add a dictionary word that turns into the date or time"
+          }
+        }
+      }
+    },
+    "家族や友人の名前を候補に出します" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows names of family and friends as candidates"
+          }
+        }
+      }
+    },
+    "インストールした直後や、一部のアプリで" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right after installing, or in some apps"
+          }
+        }
+      }
+    },
+    "一部のアプリで、うまく入力できない" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text isn’t entered correctly in some apps"
+          }
+        }
+      }
+    },
+    "「設定」アプリで許可すると出なくなります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow it once in the Settings app to stop them"
+          }
+        }
+      }
+    },
+    "GitHubで受け付けています" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handled on GitHub"
+          }
+        }
+      }
+    },
+    "解除する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn It Off"
+          }
+        }
+      }
+    },
+    "固定している間は、キーの表示が%@に変わります。もう一度押すと解除します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While caps lock is on, the key shows %@. Tap it again to turn it off."
+          }
+        }
+      }
+    },
+    "英語のキーボードで「a/A」を上へフリックします。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On the English keyboard, flick up on a/A."
+          }
+        }
+      }
+    },
+    "シフトキーを長押しするか、続けて2回押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the shift key, or double-tap it."
+          }
+        }
+      }
+    },
+    "「空白」を長押しします。キーの上にカーソルバーが出ます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold 空白 (space). The cursor bar appears above the keys."
+          }
+        }
+      }
+    },
+    "バーを左右になぞると、カーソルが動きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide left or right on the bar to move the cursor."
+          }
+        }
+      }
+    },
+    "両端の矢印を押すと、1文字ずつ動きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the arrows at either end to move one character at a time."
+          }
+        }
+      }
+    },
+    "右端の×を押すか、文字を入れるか消すと、バーは閉じます。何も入力していないときは、キーの上に並ぶ左右の矢印のボタンでも出せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The bar closes when you tap × at the right end, or type or delete something. When you aren’t typing, the left-right arrow button above the keys also opens it."
+          }
+        }
+      }
+    },
+    "関連する設定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Related Settings"
+          }
+        }
+      }
+    },
+    "ユーザ辞書を開き、右上の「追加する」を押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the user dictionary and tap Add at the top right."
+          }
+        }
+      }
+    },
+    "「きょう」のような読みを付け、「時刻・ランダム変換」をオンにします。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter a reading such as きょう, then turn on Time/Random Conversion."
+          }
+        }
+      }
+    },
+    "「時刻」を選び、用意された書式から選ぶか、自分で書きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Time, then pick a preset format or write your own."
+          }
+        }
+      }
+    },
+    "ユーザ辞書を開く" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open User Dictionary"
+          }
+        }
+      }
+    },
+    "「ランダム」を選ぶと、整数、小数、決めた言葉のどれかを毎回選んで入れます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose Random to enter a random integer, decimal, or one of your own words each time."
+          }
+        }
+      }
+    },
+    "HHは24時間表記の時、ssは秒、EEEは曜日、aは午前か午後です。Mを1文字にすると、1月は01ではなく1になります。そのまま出したい文字は ' で囲みます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HH is the 24-hour hour, ss is seconds, EEE is the weekday, and a is AM or PM. A single M shows January as 1 instead of 01. Put text to keep as is inside ' marks."
+          }
+        }
+      }
+    },
+    "キーボードの左下にある顔のキーを押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the smiley key at the bottom left of the keyboard."
+          }
+        }
+      }
+    },
+    "一番下の「絵文字」「記号」で、一覧を切り替えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch lists with 絵文字 (emoji) and 記号 (symbols) at the bottom."
+          }
+        }
+      }
+    },
+    "左下の「あいう」などのキーで、元のキーボードに戻ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the key at the bottom left, such as あいう, to return to the keyboard."
+          }
+        }
+      }
+    },
+    "一覧から選ぶ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose from the List"
+          }
+        }
+      }
+    },
+    "左下が地球儀のキーのときは、キーの上に並ぶ顔のボタンを押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If the bottom left key is a globe, tap the smiley button above the keys."
+          }
+        }
+      }
+    },
+    "変換候補に出す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show as Candidates"
+          }
+        }
+      }
+    },
+    "読みを入力したときに、絵文字や顔文字を候補に出せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji and kaomoji can appear as candidates when you type their reading."
+          }
+        }
+      }
+    },
+    "絵文字と顔文字の設定" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji and Kaomoji Settings"
+          }
+        }
+      }
+    },
+    "フルアクセスを許可しなくても、文字の入力と変換はすべて使えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All typing and conversion works without Full Access."
+          }
+        }
+      }
+    },
+    "フルアクセスを許可しなくても、文字の入力と変換はすべて使えます。下の機能を使わないなら、オフのままにしてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All typing and conversion works without Full Access. If you don’t need the features below, leave it off."
+          }
+        }
+      }
+    },
+    "今はオンです" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currently On"
+          }
+        }
+      }
+    },
+    "今はオフです" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Currently Off"
+          }
+        }
+      }
+    },
+    "許可しただけでは、キーボードの動きは変わりません。いつでもオフに戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allowing it doesn’t change how the keyboard behaves. You can turn it off at any time."
+          }
+        }
+      }
+    },
+    "フルアクセスが必要な機能" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Features That Need Full Access"
+          }
+        }
+      }
+    },
+    "プライバシー" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Privacy"
+          }
+        }
+      }
+    },
+    "オンにするときにiOSが出す警告は、すべてのキーボードアプリで同じものです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The warning iOS shows when you turn it on is the same for every keyboard app."
+          }
+        }
+      }
+    },
+    "KuzuKeyは、同意なく個人情報を外部に送信したり、保存したりしません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KuzuKey does not send or store personal information without your consent."
+          }
+        }
+      }
+    },
+    "Appleによるフルアクセスの説明（英語）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "About Full Access, by Apple"
+          }
+        }
+      }
+    },
+    "見たい文字を入力して、キーの上に出た変換候補を長押しします。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Type the text you want to see, then touch and hold its candidate above the keys."
+          }
+        }
+      }
+    },
+    "「大きな文字で表示」を押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Show in Large Text."
+          }
+        }
+      }
+    },
+    "はみ出した文字は、横にスクロールすると見られます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scroll sideways to see any text that doesn’t fit."
+          }
+        }
+      }
+    },
+    "文字はヒラギノ明朝で表示します。手書きの字の形とは違うことがあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text is shown in Hiragino Mincho, which can differ from handwritten forms."
+          }
+        }
+      }
+    },
+    "端末を再起動します。インストールした直後は、iOSのデータの更新が遅れて開かないことがあります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart your device. Right after installing, the keyboard may not open until iOS updates its data."
+          }
+        }
+      }
+    },
+    "直らないときは、別のアプリで開くか試します。アプリによっては、追加したキーボードを使えないようにしています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If that doesn’t help, try another app. Some apps don’t allow added keyboards."
+          }
+        }
+      }
+    },
+    "パスワードの入力欄では、iOSが標準のキーボードに切り替えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In password fields, iOS switches to its own keyboard."
+          }
+        }
+      }
+    },
+    "何も入力していないときに、キーの上に並ぶサイズ変更ボタンを押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you aren’t typing, tap the resize button above the keys."
+          }
+        }
+      }
+    },
+    "枠の左右の端をドラッグすると幅が、上の端をドラッグすると高さが変わります。枠の中をドラッグすると、位置が動きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the left or right edge of the frame to change the width, or the top edge to change the height. Drag inside the frame to move it."
+          }
+        }
+      }
+    },
+    "「完了」を押すと、その大きさで使えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Done to use the new size."
+          }
+        }
+      }
+    },
+    "「リセット」を押すと、最初の大きさに戻ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Reset to return to the original size."
+          }
+        }
+      }
+    },
+    "サイズ変更の画面で、寄せたい側のボタンを押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While resizing, tap the button for the side you want."
+          }
+        }
+      }
+    },
+    "両手用に戻すときは、空いた側に出るボタンを押します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To go back to full width, tap the button in the empty space beside the keys."
+          }
+        }
+      }
+    },
+    "片手で使う" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use One-Handed"
+          }
+        }
+      }
+    },
+    "「設定」アプリでKuzuKeyの画面を開きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open KuzuKey in the Settings app."
+          }
+        }
+      }
+    },
+    "「ほかのAppからペースト」を押し、「許可」を選びます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Paste from Other Apps and choose Allow."
+          }
+        }
+      }
+    },
+    "確認が出る理由" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Why It Asks"
+          }
+        }
+      }
+    },
+    "「コピーの履歴を残す」がオンのとき、KuzuKeyは履歴に残すためにクリップボードを定期的に確認します。ペーストボタンを使うときにも読み取ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When Keep copy history is on, KuzuKey checks the clipboard regularly to save it. It also reads the clipboard when you use the paste button."
+          }
+        }
+      }
+    },
+    "「コピーの履歴を残す」がオフなら、定期的な確認はしません。読み取った内容は、アプリの中だけで使います。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When Keep copy history is off, there are no regular checks. What it reads is used only inside the app."
+          }
+        }
+      }
+    },
+    "同じキーを何度か押して文字を選ぶ、携帯電話式の入力には対応していません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Multi-tap input, where you press a key repeatedly to choose a character, isn’t supported."
+          }
+        }
+      }
+    },
+    "あわせて使える機能" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Works Well With"
+          }
+        }
+      }
+    },
+    "フリック入力のキーボードで、削除キーを左へフリックします。カーソルの前の、直前の句読点か改行までが消えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "On a flick keyboard, flick left on the delete key. Text before the cursor is deleted back to the last punctuation mark or line break."
+          }
+        }
+      }
+    },
+    "消しすぎたときは、端末を振るか、入力欄を3本指で左へスワイプすると元に戻せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "If you delete too much, shake your device or swipe left on the text field with three fingers to undo."
+          }
+        }
+      }
+    },
+    "オンにすると、連絡先の利用を確認する画面が出ます。「許可」を選んでください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you turn it on, iOS asks to use your contacts. Choose Allow."
+          }
+        }
+      }
+    },
+    "アプリとの相性で、うまく入力できないことがあります。次の設定をオンにすると直る場合があります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Some apps don’t work well with the keyboard. Turning on this setting may fix it."
+          }
+        }
+      }
+    },
+    "直らないときは報告する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Report It If It Persists"
+          }
+        }
+      }
+    },
+    "押す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap"
+          }
+        }
+      }
+    },
+    "長押し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold"
+          }
+        }
+      }
+    },
+    "続けて2回押す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Double-tap"
+          }
+        }
+      }
+    },
+    "左へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick left"
+          }
+        }
+      }
+    },
+    "上へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up"
           }
         }
       }

@@ -1,64 +1,71 @@
-//
-//  FullAccessTipsView.swift
-//  azooKey
-//
-//  Created by ensan on 2023/03/06.
-//  Copyright © 2023 ensan. All rights reserved.
-//
-
+import AzooKeyUtils
 import KeyboardViews
 import SwiftUI
 
 struct FullAccessTipsView: View {
+    @Environment(\.openURL) private var openURL
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
+
     var body: some View {
-        TipsContentView("フルアクセスについて") {
-            TipsContentParagraph {
-                Text("KuzuKeyは、キーボードの振動フィードバックや、キーボードからのペーストを実現するために、フルアクセスの許可が必要です。フルアクセスを許可していただくことで、これらの機能が使用できます。")
+        TipsArticleView(.fullAccess) {
+            Section {
+                if keyboardConfiguration.hasFullAccess {
+                    Text("フルアクセスを許可しなくても、文字の入力と変換はすべて使えます。")
+                } else {
+                    Text("フルアクセスを許可しなくても、文字の入力と変換はすべて使えます。下の機能を使わないなら、オフのままにしてください。")
+                }
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Button("「設定」アプリを開く") {
+                        openURL(url)
+                    }
+                }
+            } header: {
+                Text(keyboardConfiguration.hasFullAccess ? "今はオンです" : "今はオフです")
+            } footer: {
+                Text("許可しただけでは、キーボードの動きは変わりません。いつでもオフに戻せます。")
             }
-            TipsContentParagraph {
-                Text("以下は、フルアクセスをオンにすることで利用できる設定項目です。フルアクセスを必要とする設定は、すべてデフォルトで無効になっているため、フルアクセスを許可しただけでキーボードの振る舞いが変わることはありません。")
-                Text("また、フルアクセスをオンにしたあとでも、いつでもフルアクセスをオフにすることができます。")
-            }
-            // デバイスが触覚フィードバックをサポートしている場合のみ表示する
-            if SemiStaticStates.shared.hapticsAvailable {
-                BoolSettingView(.enableKeyHaptics)
-            }
-            if keyboardConfiguration.japaneseLayout == .flick || keyboardConfiguration.englishLayout == .flick {
-                BoolSettingView(.enablePasteButton)
-            }
-            BoolSettingView(.enableClipboardHistoryManagerTab)
-            ContactImportSettingView()
-
-            if ExternalSubmission.isEnabled {
-                TipsContentParagraph {
-                    Text("フルアクセスをオンにすると、変換候補を長押しすることでキーボード上で誤変換を報告できるようになります。")
-                    Text("報告の際には、「アプリのバージョン」「変換候補と読みと順位」「ローマ字入力かフリック入力か」「学習のあり/なし」の情報がサーバに送信されます。")
-                    Text("変換精度向上のため、報告をいただけると大変助かります。")
+            Section("フルアクセスが必要な機能") {
+                if keyboardConfiguration.hasFullAccess {
+                    settings
+                } else {
+                    features
                 }
             }
-
-            TipsContentParagraph {
-                Text("フルアクセスを許可しなくても、キーボードは完全に動作します。上記の機能を使わない場合は、オンにしないことを強くおすすめします。")
-            }
-
-            TipsContentParagraph {
-                Text("フルアクセスを有効化する際、以下のような警告が表示されますが、すべてのキーボードアプリで共通して表示されている警告です。")
-                TipsImage(.fullAccessAlert)
-                Text("KuzuKeyは安全なキーボードアプリであり、ユーザの明示的な同意なく、個人情報を外部に送信したり、保存したりすることはありません。")
-                Text("なお、KuzuKeyはオープンソースであり、誰もが実装を確認することができます。")
-            }
-            if let url = URL(string: UIApplication.openSettingsURLString) {
-                Button(keyboardConfiguration.hasFullAccess
-                        ? "フルアクセスをオフにする（設定アプリが開きます）"
-                        : "フルアクセスをオンにする（設定アプリが開きます）") {
-                    UIApplication.shared.open(url, options: [:], completionHandler: nil)
-                }
-            }
-            Section("参考情報") {
+            Section("プライバシー") {
+                Text("オンにするときにiOSが出す警告は、すべてのキーボードアプリで同じものです。")
+                Text("KuzuKeyは、同意なく個人情報を外部に送信したり、保存したりしません。")
                 FallbackLink("KuzuKeyのソースコードを閲覧する", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
-                FallbackLink("Configuring open access for a custom keyboard | Apple Developer Documentation (英語)", destination: URL(string: "https://developer.apple.com/documentation/uikit/keyboards_and_input/creating_a_custom_keyboard/configuring_open_access_for_a_custom_keyboard")!)
+                FallbackLink("Appleによるフルアクセスの説明（英語）", destination: URL(string: "https://developer.apple.com/documentation/uikit/keyboards_and_input/creating_a_custom_keyboard/configuring_open_access_for_a_custom_keyboard")!)
             }
         }
+    }
+
+    private var usesFlick: Bool {
+        keyboardConfiguration.japaneseLayout == .flick || keyboardConfiguration.englishLayout == .flick
+    }
+
+    @ViewBuilder
+    private var settings: some View {
+        if SemiStaticStates.shared.hapticsAvailable {
+            BoolSettingView(.enableKeyHaptics)
+        }
+        if usesFlick {
+            BoolSettingView(.enablePasteButton)
+        }
+        BoolSettingView(.enableClipboardHistoryManagerTab)
+        ContactImportSettingView()
+    }
+
+    // 許可するまでは変えられないので、同じ案内を項目ごとに繰り返さず、何ができるかだけを見せる
+    @ViewBuilder
+    private var features: some View {
+        if SemiStaticStates.shared.hapticsAvailable {
+            SettingLabel(title: EnableKeyHaptics.title, explanation: EnableKeyHaptics.explanation)
+        }
+        if usesFlick {
+            SettingLabel(title: EnablePasteButton.title, explanation: EnablePasteButton.explanation)
+        }
+        SettingLabel(title: EnableClipboardHistoryManagerTab.title, explanation: EnableClipboardHistoryManagerTab.explanation)
+        SettingLabel(title: EnableContactImport.title, explanation: EnableContactImport.explanation)
     }
 }

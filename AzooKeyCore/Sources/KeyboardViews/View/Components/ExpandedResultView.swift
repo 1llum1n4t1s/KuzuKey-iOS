@@ -54,7 +54,8 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
     }
 
     private func content(availableWidth: CGFloat) -> some View {
-        VStack {
+        let showsWidth = CandidateCharacterWidth.needsMarks(in: variableStates.resultModel.results)
+        return VStack {
             HStack(alignment: .center) {
                 Spacer()
                     .frame(height: 18)
@@ -77,7 +78,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
             .padding(.top, 10)
             ScrollView {
                 LazyVStack(alignment: .leading) {
-                    ForEach(Self.registerResults(results: variableStates.resultModel.results, interfaceWidth: availableWidth), id: \.id) {results in
+                    ForEach(Self.registerResults(results: variableStates.resultModel.results, interfaceWidth: availableWidth, showsWidth: showsWidth), id: \.id) {results in
                         Divider()
                         HStack {
                             ForEach(results.results, id: \.id) {datum in
@@ -86,7 +87,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                                 } label: {
                                     switch datum.candidate.label {
                                     case .text(let value):
-                                        Text(Design.fonts.forceJapaneseFont(text: value))
+                                        CandidateText(text: value, attributedText: Design.fonts.forceJapaneseFont(text: value), showsWidth: showsWidth)
                                     case .systemImage(let name, let accessibilityLabel):
                                         Image(systemName: name)
                                             .accessibilityLabel(accessibilityLabel ?? name)
@@ -117,7 +118,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
         isResultViewExpanded = false
     }
 
-    private static func registerResults(results: [ResultData], interfaceWidth: CGFloat) -> [SplitedResultData] {
+    private static func registerResults(results: [ResultData], interfaceWidth: CGFloat, showsWidth: Bool) -> [SplitedResultData] {
         var curSum: CGFloat = .zero
         var splited: [SplitedResultData] = []
         var curResult: [ResultData] = []
@@ -127,6 +128,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
             switch datum.candidate.label {
             case .text(let value):
                 width = value.size(withAttributes: [.font: font]).width + 20
+                    + (showsWidth && CandidateCharacterWidth(value) != nil ? CandidateText.markWidth : 0)
             case .systemImage:
                 width = 44
             }
