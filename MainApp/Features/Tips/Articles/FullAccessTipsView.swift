@@ -33,7 +33,7 @@ struct FullAccessTipsView: View {
             }
             Section("プライバシー") {
                 Text("オンにするときにiOSが出す警告は、すべてのキーボードアプリで同じものです。")
-                Text("KuzuKeyは、同意なく個人情報を外部に送信したり、保存したりしません。")
+                Text("KuzuKeyは、入力した文字やコピーした内容を外部に送信しません。")
                 FallbackLink("KuzuKeyのソースコードを閲覧する", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
                 FallbackLink("Appleによるフルアクセスの説明（英語）", destination: URL(string: "https://developer.apple.com/documentation/uikit/keyboards_and_input/creating_a_custom_keyboard/configuring_open_access_for_a_custom_keyboard")!)
             }

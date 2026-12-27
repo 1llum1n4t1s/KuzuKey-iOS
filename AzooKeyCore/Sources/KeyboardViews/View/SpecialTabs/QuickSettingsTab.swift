@@ -43,11 +43,9 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
 
     private func apply(_ change: () -> Void) {
         let usedClipboardHistory = variableStates.clipboardHistoryManager.config.enabled
-        // オフにすると保存されなくなるので、まだ保存していない履歴を先に書く
-        variableStates.clipboardHistoryManager.save()
         change()
-        if !usedClipboardHistory, variableStates.clipboardHistoryManager.config.enabled {
-            // オフの間に持っていた古い一覧で、保存済みの履歴を上書きしないようにする
+        if usedClipboardHistory != variableStates.clipboardHistoryManager.config.enabled {
+            // オフにすると保存した履歴も消えるので、手元の一覧も合わせる
             variableStates.clipboardHistoryManager.reload()
         }
         self.reload()

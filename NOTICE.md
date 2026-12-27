@@ -12,7 +12,7 @@ KuzuKey-iOS は独立したプロジェクトで、azooKey の公式のアプリ
 
 - [azooKey/AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter)（MIT License, Copyright (c) 2023 Miwa / Ensan）: 変換エンジン
 - [azooKey/CustardKit](https://github.com/azooKey/CustardKit): キー配列のデータ形式
-- [azooKey/azooKey_emoji_dictionary_storage](https://github.com/azooKey/azooKey_emoji_dictionary_storage): 絵文字の辞書データ（サブモジュール）
+- [Unicode の絵文字データ](https://unicode.org/Public/emoji/)と [CLDR](https://github.com/unicode-org/cldr)（[Unicode License v3](Tools/emoji-dictionary/LICENSE-unicode.txt)）、[Mozc](https://github.com/google/mozc) の絵文字データ（[BSD 3-Clause](Tools/emoji-dictionary/LICENSE-mozc.txt)）: `EmojiDictionary/` の元データ。作り方は [Tools/emoji-dictionary](Tools/emoji-dictionary/README.md)
 - [Miwa-Keita/zenz-v3.2-small-gguf](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf)、[Miwa-Keita/zenz-v3.2-xsmall-gguf](https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf)（[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)）: Zenzai のモデル（サブモジュール）
 
 辞書などその他のライセンス表示は、アプリの設定の「使い方とサポート」→「オープンソースライセンス」（`MainApp/Features/Settings/About/OpenSourceSoftwaresLicenseView.swift`）にあります。

@@ -41,6 +41,8 @@ public struct ClipboardHistoryManager {
     private(set) var collapsed = false
     /// 今の`items`に取り込み済みの`changeCount`。履歴を保存できたときに記録する。
     private var processedChangeCount: Int?
+    /// 最後に読み書きしたとき、履歴のファイルがあったか
+    private var hadStoredHistory = false
     /// 読み取っても本文を得られなかった`changeCount`。許可の確認を繰り返さないために持つ。
     private var unreadableChangeCount: Int?
     private static let processedChangeCountKey = "clipboard_history_processed_change_count"
@@ -58,6 +60,7 @@ public struct ClipboardHistoryManager {
         self.pasteboard = pasteboard
         self.processedChangeCount = userDefaults.object(forKey: Self.processedChangeCountKey) as? Int
         // TODO: メモリ対策をやる必要がある。
+        self.hadStoredHistory = Self.hasStoredHistory(config: config)
         do {
             self.items = try Self.load(config: config)
             self.collapsed = false
@@ -69,7 +72,12 @@ public struct ClipboardHistoryManager {
         self.sort()
     }
 
-    public mutating func reload() {
+    @MainActor public mutating func reload() {
+        guard self.enabled else {
+            self.items = []
+            return
+        }
+        self.hadStoredHistory = Self.hasStoredHistory(config: config)
         do {
             let newItems = try Self.load(config: config)
             self.items = newItems
@@ -82,7 +90,7 @@ public struct ClipboardHistoryManager {
         }
     }
 
-    @MainActor func save() {
+    @MainActor mutating func save() {
         // 読み込みに失敗している場合は上書きを行わない
         guard !self.collapsed else {
             return
@@ -91,8 +99,15 @@ public struct ClipboardHistoryManager {
         guard self.enabled else {
             return
         }
+        // 本体アプリで設定をオフにして消した履歴を、手元の一覧で書き戻さない
+        if self.hadStoredHistory, !Self.hasStoredHistory(config: config) {
+            self.items = []
+            self.hadStoredHistory = false
+            return
+        }
         do {
             try Self.save(self.items, config: config)
+            self.hadStoredHistory = true
             // 保存できないまま記録すると、次の起動で取り込み直せない
             if let processedChangeCount {
                 userDefaults.set(processedChangeCount, forKey: Self.processedChangeCountKey)
@@ -147,6 +162,22 @@ public struct ClipboardHistoryManager {
 
     private static func historyFileURL(config: any ClipboardHistoryManagerConfiguration) -> URL? {
         config.saveDirectory?.appendingPathComponent("clipboard_history.json", isDirectory: false)
+    }
+
+    private static func hasStoredHistory(config: any ClipboardHistoryManagerConfiguration) -> Bool {
+        historyFileURL(config: config).map { FileManager.default.fileExists(atPath: $0.path) } ?? false
+    }
+
+    /// 保存した履歴を消す。
+    public static func removeStoredHistory(config: any ClipboardHistoryManagerConfiguration) {
+        guard hasStoredHistory(config: config), let historyFileURL = historyFileURL(config: config) else {
+            return
+        }
+        do {
+            try FileManager.default.removeItem(at: historyFileURL)
+        } catch {
+            debug("ClipboardHistoryManager.removeStoredHistory: failed", error)
+        }
     }
 
     static func load(config: any ClipboardHistoryManagerConfiguration) throws -> [ClipboardHistoryItem] {

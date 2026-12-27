@@ -45,14 +45,16 @@ struct UserDictionaryUpdater {
         }
     }
 
-    private static let builtEmojiDictionaryKey = "user_dict_built_emoji_dictionary"
-
-    /// 辞書をまだ作っていないか、OSの更新で使う絵文字辞書が変わった場合に`true`
-    static var needsRebuild: Bool {
-        UserDefaults.standard.string(forKey: builtEmojiDictionaryKey) != emojiDictionaryFileName
+    /// 辞書の作り直しが要るかを見分ける印。同じ名前の絵文字辞書の中身や、辞書に入れる単語の種類を変えたら番号を上げる
+    private static var buildSource: String {
+        "\(emojiDictionaryFileName) 2"
     }
 
-    func loadUserDictInfo() -> (paths: [String], useradds: [UserDictionaryData], hotfixDictionary: [HotfixDictionaryV1.Entry]) {
+    static var needsRebuild: Bool {
+        DictionaryBuildRecord.needsBuild(source: buildSource)
+    }
+
+    func loadUserDictInfo() -> (paths: [String], useradds: [UserDictionaryData]) {
 
         // データファイル名
         let paths: [String] = self.additionalSystemDictionaries.flatMap {
@@ -71,30 +73,7 @@ struct UserDictionaryUpdater {
             useradds = []
         }
 
-        let hotfix: [HotfixDictionaryV1.Entry]
-        if let data = UserDefaults.standard.data(forKey: "azooKey_hotfix_dictionary_storage"),
-           let dictionary = try? HotfixDictionaryV1.load(from: data) {
-            var entries = dictionary.data
-            entries.append(
-                HotfixDictionaryV1.Entry(
-                    word: String(dictionary.metadata.lastUpdate.dropLast(3)),
-                    ruby: "ホットフィックスアップデート",
-                    wordWeight: -15.0,
-                    lcid: CIDData.固有名詞.cid,
-                    rcid: CIDData.固有名詞.cid,
-                    mid: MIDData.数.mid,
-                    date: "",
-                    author: "auto"
-                )
-            )
-            print(entries)
-            hotfix = entries
-        } else {
-            print("azooKey_hotfix_dictionary_storage not found")
-            hotfix = []
-        }
-
-        return (paths, useradds, hotfix)
+        return (paths, useradds)
     }
 
     func makeDictionaryForm(_ data: UserDictionaryData) -> [String] {
@@ -110,66 +89,57 @@ struct UserDictionaryUpdater {
         ))
     }
 
-    func makeDictionaryForm(_ data: HotfixDictionaryV1.Entry) -> [String] {
-        let katakanaRuby = data.ruby.toKatakana()
-        return ["\(katakanaRuby)\t\(data.word)\t\(data.lcid)\t\(data.rcid)\t\(data.mid)\t\(data.wordWeight)"]
+    @MainActor func process() throws {
+        try DictionaryBuildRecord.build(source: Self.buildSource) {
+            try self.exportDictionaries()
+        }
+        var manager = MessageManager()
+        manager.done(.ver1_9_user_dictionary_update)
     }
 
-    @MainActor func process() {
-        var (paths, useradds, hotfix) = self.loadUserDictInfo()
-        // 重複削除（ユーザ辞書とホットフィックスの重複を取り除く）
-        hotfix = hotfix.filter { hotfixEntry in
-            !useradds.contains {
-                $0.word == hotfixEntry.word && $0.ruby.toKatakana() == hotfixEntry.ruby.toKatakana()
-            }
-        }
+    private func exportDictionaries() throws {
+        let (paths, useradds) = self.loadUserDictInfo()
 
         // すべての行を読み込んで、DicdataElementへ変換
         var entries: [DicdataElement] = []
         var shortcutEntries: [DicdataElement] = []
-        do {
-            var csvLines: [Substring] = []
-            for path in paths {
-                let string = try String(contentsOfFile: Bundle.main.bundlePath + "/" + path, encoding: .utf8)
-                csvLines.append(contentsOf: string.split(separator: "\n"))
-            }
-            csvLines.append(contentsOf: useradds.flatMap { self.makeDictionaryForm($0) }.map { Substring($0) })
-            csvLines.append(contentsOf: hotfix.flatMap { self.makeDictionaryForm($0) }.map { Substring($0) })
+        var csvLines: [Substring] = []
+        for path in paths {
+            let string = try String(contentsOfFile: Bundle.main.bundlePath + "/" + path, encoding: .utf8)
+            csvLines.append(contentsOf: string.split(separator: "\n"))
+        }
+        csvLines.append(contentsOf: useradds.flatMap { self.makeDictionaryForm($0) }.map { Substring($0) })
 
-            for line in csvLines {
-                let items = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
-                guard items.count == 6 else {
-                    continue
-                }
-                let ruby = items[0]
-                let rawWord = items[1]
-                guard let storedWord = UserDictionaryWordFilter.filter(rawWord, denylist: self.denylist) else {
-                    continue
-                }
-
-                let lcid = Int(items[2]) ?? 0
-                let rcid = Int(items[3]) ?? lcid
-                let mid = Int(items[4]) ?? 0
-                let value = PValue(items[5]) ?? -30.0
-                let entry = DicdataElement(
-                    word: storedWord,
-                    ruby: ruby,
-                    lcid: lcid,
-                    rcid: rcid,
-                    mid: mid,
-                    value: value
-                )
-                // templateが含まれる場合ショートカット扱いする
-                let isShortcut = Candidate.parseTemplate(storedWord) != storedWord
-                if isShortcut {
-                    shortcutEntries.append(entry)
-                } else {
-                    entries.append(entry)
-                }
+        for line in csvLines {
+            let items = line.split(separator: "\t", omittingEmptySubsequences: false).map(String.init)
+            guard items.count == 6 else {
+                continue
             }
-        } catch {
-            debug("ファイルが存在しません: \(error)")
-            return
+            let ruby = items[0]
+            let rawWord = items[1]
+            guard let storedWord = UserDictionaryWordFilter.filter(rawWord, denylist: self.denylist) else {
+                continue
+            }
+
+            let lcid = Int(items[2]) ?? 0
+            let rcid = Int(items[3]) ?? lcid
+            let mid = Int(items[4]) ?? 0
+            let value = PValue(items[5]) ?? -30.0
+            let entry = DicdataElement(
+                word: storedWord,
+                ruby: ruby,
+                lcid: lcid,
+                rcid: rcid,
+                mid: mid,
+                value: value
+            )
+            // templateが含まれる場合ショートカット扱いする
+            let isShortcut = Candidate.parseTemplate(storedWord) != storedWord
+            if isShortcut {
+                shortcutEntries.append(entry)
+            } else {
+                entries.append(entry)
+            }
         }
 
         // 書き出し先と設定
@@ -177,29 +147,21 @@ struct UserDictionaryUpdater {
         // charID を利用（既存のマッピングを維持）
         let cmap = self.char2UInt8
 
-        do {
-            try DictionaryBuilder.exportDictionary(
-                entries: entries,
-                to: directoryURL,
-                baseName: "user",
-                shardByFirstCharacter: false,
-                char2UInt8: cmap
-            )
-            try DictionaryBuilder.exportDictionary(
-                entries: shortcutEntries,
-                to: directoryURL,
-                baseName: "user_shortcuts",
-                shardByFirstCharacter: false,
-                char2UInt8: cmap
-            )
-            debug(#function, "successfully exported dictionary", directoryURL)
-
-            var manager = MessageManager()
-            manager.done(.ver1_9_user_dictionary_update)
-            UserDefaults.standard.set(Self.emojiDictionaryFileName, forKey: Self.builtEmojiDictionaryKey)
-        } catch {
-            debug(#function, "failed to export dictionary:", error)
-        }
+        try DictionaryBuilder.exportDictionary(
+            entries: entries,
+            to: directoryURL,
+            baseName: "user",
+            shardByFirstCharacter: false,
+            char2UInt8: cmap
+        )
+        try DictionaryBuilder.exportDictionary(
+            entries: shortcutEntries,
+            to: directoryURL,
+            baseName: "user_shortcuts",
+            shardByFirstCharacter: false,
+            char2UInt8: cmap
+        )
+        debug(#function, "successfully exported dictionary", directoryURL)
     }
 
 }

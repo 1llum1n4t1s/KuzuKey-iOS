@@ -33,7 +33,7 @@ public struct AdditionalSystemDictionarySetting: Codable {
 予測変換では絵文字候補がミックスされます。設定の`denylist`が参照されるため、拒否された絵文字は表示されません。
 
 ### データ
-絵文字辞書ファイルはバージョン毎の **プリビルドテキスト (`emoji_dict_E16.0.txt` など)** としてサブモジュール **`azooKey_emoji_dictionary_storage`** に格納されます。 絵文字データを有する`TextReplacer`をAzooKeyKanaKanjiConverterに渡すことで処理を実行します。
+絵文字辞書ファイルはバージョン毎の **プリビルドテキスト (`emoji_dict_E16.0.txt` など)** として **`EmojiDictionary`** に格納されます。作り方は [Tools/emoji-dictionary](../../Tools/emoji-dictionary/README.md) にあります。 絵文字データを有する`TextReplacer`をAzooKeyKanaKanjiConverterに渡すことで処理を実行します。
 
 ### 更新
 * 新しい iOS で絵文字が追加された場合、本体アプリ起動時に **MessageView** で更新ダイアログ（例: `iOS18_4_new_emoji`）を表示します。

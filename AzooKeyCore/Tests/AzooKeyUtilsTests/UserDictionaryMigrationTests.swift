@@ -92,6 +92,43 @@ final class UserDictionaryMigrationTests: XCTestCase {
         XCTAssertEqual((TemplateData(template: migrated[0].formatLiteral!, name: "").literal as? RandomTemplateLiteral)?.value, .string(strings))
     }
 
+    /// 以前の版で編集を重ねて壊れた文字列が、元の文字列に戻ること
+    func test_repeatedly_escaped_random_strings_are_repaired() {
+        for strings in [["Good morning", "a\"b", "c\\d"], ["おはよう ございます"], ["a", "b", "c"]] {
+            var legacy = RandomTemplateLiteral(value: .string(strings)).export()
+            for _ in 0 ..< 3 {
+                let restored = TemplateLiteralStorage.unescapingLegacyRandomStrings(legacy)
+                XCTAssertEqual((TemplateData(template: restored, name: "").literal as? RandomTemplateLiteral)?.value, .string(strings))
+                // 以前の版での編集は、壊れた文字列を読み込んで書き出す
+                legacy = TemplateData(template: legacy, name: "").literal.export()
+            }
+        }
+    }
+
+    /// 版1のデータは、壊れた文字列を1回分だけ戻して保存していることがある
+    func test_partially_unescaped_random_strings_are_repaired() {
+        func template(_ value: String) -> String {
+            "<random type=\"string\" value=\"\(value)\">"
+        }
+        for value in ["Good\\bsmorning,a\\bdb,c\\bbd", "Good\\bbsmorning,a\\bbdb,c\\bbbd"] {
+            XCTAssertEqual(TemplateLiteralStorage.repairingRandomStrings(template(value)), template("Good\\smorning,a\\db,c\\bd"))
+        }
+    }
+
+    func test_correct_random_strings_are_not_changed_by_the_repair() {
+        for strings in [["Good morning", "a\"b"], ["c\\d", "e\\sf"], ["¯\\_(ツ)_/¯"], ["おはよう"], ["Good morning"]] {
+            let exported = TemplateLiteralStorage.export(RandomTemplateLiteral(value: .string(strings)))
+            XCTAssertEqual(TemplateLiteralStorage.repairingRandomStrings(exported), exported)
+        }
+    }
+
+    func test_backslashes_typed_by_the_user_survive_the_legacy_unescaping() {
+        for strings in [["a", "\\n"], ["C:\\temp", "x"], ["\\nu", "\\theta"]] {
+            let restored = TemplateLiteralStorage.unescapingLegacyRandomStrings(RandomTemplateLiteral(value: .string(strings)).export())
+            XCTAssertEqual((TemplateData(template: restored, name: "").literal as? RandomTemplateLiteral)?.value, .string(strings))
+        }
+    }
+
     func test_random_double_range_is_made_finite() {
         for (from, to) in [(Double.nan, 1), (-Double.infinity, .infinity), (-Double.greatestFiniteMagnitude, .greatestFiniteMagnitude)] {
             let literal = TemplateLiteralStorage.sanitizing(RandomTemplateLiteral(value: .double(from: from, to: to)).export())

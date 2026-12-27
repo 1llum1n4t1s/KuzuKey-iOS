@@ -17,7 +17,7 @@ struct UpdateHistoryView: View {
                     String(localized: "キー配列、キーのすき間、文字の大きさを見直しました")
                     String(localized: "何も入力していないときはタブバー、入力中は予測候補を表示します")
                     String(localized: "設定画面を目的別の分類に作り直しました")
-                    String(localized: "KuzuKeyと同じ配色の着せ替えを追加しました")
+                    String(localized: "Windows版のKuzuKeyと同じ配色の着せ替えを追加しました")
                 }
             }
             Section {

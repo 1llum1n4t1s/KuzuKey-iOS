@@ -39,6 +39,19 @@ public struct OneHandedModeSetting: Sendable, Codable, StaticInitialValueAvailab
         }
     }
 
+    /// 表示する幅と、画面の中央からの横のずれ。幅いっぱいのときは、保存した幅ではなく今の幅に合わせる。
+    func frame(orientation: KeyboardOrientation, containerWidth: CGFloat) -> (width: CGFloat, x: CGFloat) {
+        let item = item(orientation: orientation)
+        // 1.0.0は、決める前の幅も保存した。高さと同じく、決めたものだけを使う
+        guard item.isFullWidth != true, heightItem(orientation: orientation).userHasOverwrittenKeyboardHeightSetting else {
+            return (containerWidth, 0)
+        }
+        // 安全のため、画面の幅を超える値を許可しない
+        let width = min(item.width, containerWidth)
+        let limit = (containerWidth - width) / 2
+        return (width, max(-limit, min(item.position.x, limit)))
+    }
+
     public func bottomOffset(orientation: KeyboardOrientation) -> CGFloat {
         let item = heightItem(orientation: orientation)
         // 1.0.0は、決める前の余白も保存した。高さと同じく、決めたものだけを使う
@@ -49,12 +62,22 @@ public struct OneHandedModeSetting: Sendable, Codable, StaticInitialValueAvailab
         process(&self[keyPath: keyPath(orientation: orientation)])
     }
 
-    mutating func set(orientation: KeyboardOrientation, size: CGSize, position: CGPoint, bottomOffset: CGFloat) {
+    /// 既定の高さと幅いっぱいは値ではなく印で保存する。値を保存すると、既定の高さや画面の幅が変わっても反映されない。
+    mutating func set(
+        orientation: KeyboardOrientation,
+        size: CGSize,
+        position: CGPoint,
+        bottomOffset: CGFloat,
+        isDefaultHeight: Bool = false,
+        isFullWidth: Bool = false
+    ) {
+        self[keyPath: keyPath(orientation: orientation)].isLastOnehandedMode = true
         self[keyPath: keyPath(orientation: orientation)].hasUsed = true
+        self[keyPath: keyPath(orientation: orientation)].isFullWidth = isFullWidth
         self[keyPath: keyPath(orientation: orientation)].width = size.width
         self[keyPath: keyPath(orientation: orientation)].position = CGPoint(x: position.x, y: 0)
         let height = OneHandedModeHeightSettingItem(
-            height: size.height,
+            height: isDefaultHeight ? nil : size.height,
             bottomOffset: max(0, bottomOffset),
             userHasOverwrittenKeyboardHeightSetting: true,
             isNeverDefaultHeight: true
@@ -67,12 +90,16 @@ public struct OneHandedModeSetting: Sendable, Codable, StaticInitialValueAvailab
         }
     }
 
-    /// 高さは、利用者が変えるまで保存しない。保存すると、既定の高さを変えても反映されない。
-    mutating func setIfFirst(orientation: KeyboardOrientation, width: CGFloat, position: CGPoint) {
-        if !self[keyPath: keyPath(orientation: orientation)].hasUsed {
-            self[keyPath: keyPath(orientation: orientation)].hasUsed = true
-            self[keyPath: keyPath(orientation: orientation)].width = width
-            self[keyPath: keyPath(orientation: orientation)].position = position
+    /// 全幅に戻す。残すと、次に大きさを変えるときに前の幅と余白から始まる。高さは全幅でも使うので残す。
+    mutating func resetToFullWidth(orientation: KeyboardOrientation) {
+        self[keyPath: keyPath(orientation: orientation)].isLastOnehandedMode = false
+        self[keyPath: keyPath(orientation: orientation)].isFullWidth = true
+        self[keyPath: keyPath(orientation: orientation)].position = .zero
+        switch orientation {
+        case .vertical:
+            self.verticalHeight.bottomOffset = 0
+        case .horizontal:
+            self.horizontalHeight.bottomOffset = 0
         }
     }
 }
@@ -134,6 +161,8 @@ public struct OneHandedModeSettingItem: Sendable, Codable {
     // データ
     var width: CGFloat = .zero
     var position: CGPoint = .zero
+    /// 幅いっぱいか。`width`の代わりに、表示するときの画面の幅を使う。
+    var isFullWidth: Bool?
 }
 
 /// v2.5で導入。

@@ -95,6 +95,7 @@ struct ThemeEditView: CancelableEditor {
     @State private var viewType = ViewType.editor
     @State private var containerWidth: CGFloat = 320
     @State private var isSaveErrorPresented = false
+    @State private var isImageErrorPresented = false
     @State private var saveErrorTitle: LocalizedStringKey = "着せ替えを保存できませんでした"
     @Environment(\.verticalSizeClass) private var verticalSizeClass
 
@@ -128,13 +129,6 @@ struct ThemeEditView: CancelableEditor {
             self.title = "着せ替えを作成"
         }
         self.theme.suggestKeyFillColor = .color(.init(white: 1))
-    }
-    // PHPickerの設定
-    private var config: PHPickerConfiguration {
-        var config = PHPickerConfiguration(photoLibrary: PHPhotoLibrary.shared())
-        config.filter = .images
-        config.selectionLimit = 1
-        return config
     }
 
     var body: some View {
@@ -213,27 +207,27 @@ struct ThemeEditView: CancelableEditor {
                     self.theme.resultBackgroundColor = .color(.white.opacity(0))
                 }
             }
-            .onChange(of: theme.normalKeyFillColor) { (_, value) in
-                if let pushedKeyColor = ColorTools.hsv(value.color, process: {h, s, v, opacity in
-                    let base = (floor(v - 0.5) + 0.5) * 2
-                    return Color(hue: h, saturation: s, brightness: v - base * 0.1, opacity: max(0.05, sqrt(opacity)))
-                }) {
-                    self.theme.pushedKeyFillColor = .color(pushedKeyColor)
-                }
+            .onChange(of: theme.normalKeyFillColor) {
+                self.theme.pushedKeyFillColor = self.theme.suitablePushedKeyFillColor(base: self.base)
             }
             .onChange(of: self.photosPickerItem) { (_, item) in
                 guard let item else {
                     return
                 }
                 Task {
-                    if let data = try await item.loadTransferable(type: Data.self) {
-                        print("Image Data loaded \(data.count)")
-                        if let uiImage = UIImage(data: data) {
-                            print("UIImage loaded \(uiImage)")
-                            self.pickedImage = uiImage.fixedOrientation()
-                            self.isTrimmingViewPresented = true
-                        }
+                    let data = try? await item.loadTransferable(type: Data.self)
+                    // 読み込む間に、別の画像を選んだか取り消した
+                    guard item == self.photosPickerItem else {
+                        return
                     }
+                    // 読み込めたかどうかによらず、同じ写真を選び直せるように選択を戻す
+                    self.photosPickerItem = nil
+                    guard let uiImage = data.flatMap(UIImage.init(data:)) else {
+                        self.isImageErrorPresented = true
+                        return
+                    }
+                    self.pickedImage = uiImage.fixedOrientation()
+                    self.isTrimmingViewPresented = true
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
@@ -262,6 +256,11 @@ struct ThemeEditView: CancelableEditor {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("端末の空き容量を確認して、もう一度お試しください。")
+            }
+            .alert("画像を読み込めませんでした", isPresented: $isImageErrorPresented) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("別の画像を選ぶか、通信できる場所でもう一度お試しください。")
             }
             .navigationDestination(isPresented: $isTrimmingViewPresented) {
                 let context = MainAppDesign.keyboardLayoutContext(

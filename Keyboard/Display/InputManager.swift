@@ -53,6 +53,11 @@ final class InputManager {
     // 変換結果の通知用関数
     private var updateResult: (((inout ResultModel) -> Void) -> Void)?
 
+    /// 学習の消去に失敗したことの通知用関数
+    var notifyLearningResetFailure: (@MainActor () -> Void)?
+    /// 消去に失敗した要求の識別子。入力のたびに繰り返さず、次にキーボードを開いたときにやり直すために持つ。
+    private var failedResetIdentifier: String?
+
     private var liveConversionEnabled: Bool {
         liveConversionManager.enabled && !self.isSelected
     }
@@ -425,6 +430,7 @@ final class InputManager {
 
     @MainActor func closeKeyboard() {
         debug("closeKeyboard: キーボードが閉じます")
+        self.failedResetIdentifier = nil
         self.kanaKanjiConverter.commitUpdateLearningData()
         self.kanaKanjiConverter.updateUserDictionaryURL(Self.sharedContainerURL, forceReload: true)
         // 検索欄の未確定は、proxyを外すと本文へ向かうので先に終える
@@ -1057,11 +1063,16 @@ final class InputManager {
     @MainActor private func requestCandidatesResettingMemoryIfNeeded(_ inputData: ComposingText, options: ConvertRequestOptions) -> ConversionResult {
         let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
         // 変換器が学習の保存先を知るのは、文字のある変換を一度通したあと
-        guard !inputData.convertTarget.isEmpty, let identifier = MemoryResetCondition.pendingResetIdentifier() else {
+        guard !inputData.convertTarget.isEmpty, let identifier = MemoryResetCondition.pendingResetIdentifier(), identifier != self.failedResetIdentifier else {
             return results
         }
         self.kanaKanjiConverter.resetMemory()
-        MemoryResetCondition.markFinished(identifier)
+        if LearningMemoryStorage.removeAll(in: Self.memoryDirectoryURL) {
+            MemoryResetCondition.markFinished(identifier)
+        } else {
+            self.failedResetIdentifier = identifier
+            self.notifyLearningResetFailure?()
+        }
         // 消去前の学習を含む途中結果を捨てる
         self.kanaKanjiConverter.stopComposition()
         return self.kanaKanjiConverter.requestCandidates(inputData, options: options)

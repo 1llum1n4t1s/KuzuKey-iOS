@@ -7,8 +7,9 @@
 
 * azooKey をもとにした KuzuKey の iOS / iPadOS 版です。本家の変更を取り込むため、プロジェクト・ターゲット・モジュール・型の名前は azooKey のままにします。利用者に見える名前と識別子は KuzuKey にします。
 * 構成を変える前に [docs/design/architecture.md](docs/design/architecture.md) を、画面を変える前に [DESIGN.md](DESIGN.md) と [PRODUCT.md](PRODUCT.md) を読んでください。
-* `docs/design/` 以外の `docs/` は本家から取り込んだ文書で、現在の KuzuKey と違うことがあります。コードを正としてください。
+* `docs/design/` と、規約・プライバシーポリシー（`docs/terms-of-service*.md`・`docs/privacy-policy*.md`）以外の `docs/` は本家から取り込んだ文書で、現在の KuzuKey と違うことがあります。コードを正としてください。
 * `ExternalSubmission.isEnabled` は `false` のままにします。送信先が azooKey のものを指すためです。
+* 情報の扱い（通信、保存、権限）を変えるときは、プライバシーポリシーの日本語と英語も直します。
 * 画面の文言を加えるときは、`Resources/Localizable.xcstrings` に英語訳も加えます。設定項目は分類・説明・検索の語を `SettingsItem` にそろえます。
 
 ## 検証

@@ -157,7 +157,7 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		55252D7C2DBCC53800F0C8CA /* EmojiDictionary */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); name = EmojiDictionary; path = azooKey_emoji_dictionary_storage/EmojiDictionary; sourceTree = SOURCE_ROOT; };
+		55252D7C2DBCC53800F0C8CA /* EmojiDictionary */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); name = EmojiDictionary; path = EmojiDictionary; sourceTree = SOURCE_ROOT; };
 		5568293C2E82E77600F08475 /* Resources */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (5568293F2E82E78500F08475 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Resources; sourceTree = "<group>"; };
 		559E8F3E2CAC294600E016FA /* Display */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (559E8F492CAC294600E016FA /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Display; sourceTree = "<group>"; };
 		559E90562CAC29E400E016FA /* Preview Content */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = "Preview Content"; sourceTree = "<group>"; };
@@ -392,6 +392,7 @@
 				1A3DC1F52500D488002CAA93 /* Sources */,
 				1A3DC1F62500D488002CAA93 /* Frameworks */,
 				1A3DC1F72500D488002CAA93 /* Resources */,
+				55E0A1012F4B000000D1C700 /* 使わない絵文字辞書を除く */,
 				1A370E5729082A2C0053D6D4 /* ShellScript */,
 			);
 			buildRules = (
@@ -546,6 +547,26 @@
 			runOnlyForDeploymentPostprocessing = 1;
 			shellPath = /bin/sh;
 			shellScript = "PATH=/opt/homebrew/bin:$PATH\nif which swiftlint >/dev/null; then\n  if [ \"${CI:-}\" != \"true\" ]; then\n    swiftlint --fix --format\n  fi\n  swiftlint\nelse\n  echo \"Warning: SwiftLint does not exist, download from https://github.com/realm/SwiftLint\"\nfi\n";
+		};
+		55E0A1012F4B000000D1C700 /* 使わない絵文字辞書を除く */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/AzooKeyKanaKanjiConverter_KanaKanjiConverterModuleWithDefaultDictionary.bundle",
+			);
+			name = "使わない絵文字辞書を除く";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "# 変換エンジンに付属する azooKey の絵文字辞書は使わないので、配布物に入れない。絵文字は EmojiDictionary から読む\nbundle=\"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/AzooKeyKanaKanjiConverter_KanaKanjiConverterModuleWithDefaultDictionary.bundle\"\nif [ ! -d \"$bundle\" ]; then\n  echo \"error: 変換エンジンのリソースが見つかりません: $bundle\"\n  exit 1\nfi\nrm -rf \"$bundle/EmojiDictionary\"\n# 中身が変わったので、署名があれば付け直す\nif [ -d \"$bundle/_CodeSignature\" ]; then\n  codesign --force --sign \"${EXPANDED_CODE_SIGN_IDENTITY:--}\" --timestamp=none --generate-entitlement-der \"$bundle\"\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

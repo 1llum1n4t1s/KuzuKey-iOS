@@ -84,7 +84,8 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 KeyboardBarButton<Extension>(label: .systemImage("face.smiling"), accessibilityLabel: "絵文字キーボードを開く") {
                     self.action.finishComposition()
                     self.action.setTextDocumentProxy(.preference(.main))
-                    self.action.registerActions([.setUpsideComponent(nil), .moveTab(.system(.emoji_tab))], variableStates: variableStates)
+                    self.variableStates.returnToTabBeforeSearch()
+                    self.action.registerActions([.moveTab(.system(.emoji_tab)), .setUpsideComponent(nil)], variableStates: variableStates)
                 }
                 KeyboardBarButton<Extension>(label: .systemImage("arrowtriangle.down.fill"), accessibilityLabel: "検索を閉じる") {
                     self.action.finishComposition()

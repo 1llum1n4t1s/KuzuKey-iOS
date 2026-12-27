@@ -110,7 +110,6 @@ struct ThemeHomeView: View {
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var manager = ThemeIndexManager.load()
 
-    @State private var editViewIndex: Int?
     @State private var path: [Path] = []
     @State private var isSaveErrorPresented = false
     @State private var listWidth: CGFloat = 400
@@ -244,7 +243,6 @@ struct ThemeHomeView: View {
                         }
                         if index > 0 {
                             Button("編集", systemImage: "slider.horizontal.3") {
-                                self.editViewIndex = index
                                 self.path.append(.edit(index: index))
                             }
                             .accessibilityLabel(Text("\(themeName(at: index))を編集"))
@@ -263,7 +261,6 @@ struct ThemeHomeView: View {
                         }
                     }
                     Button("編集する", systemImage: "slider.horizontal.3") {
-                        self.editViewIndex = index
                         self.path.append(.edit(index: index))
                     }
                     .disabled(index <= 0)
@@ -283,7 +280,6 @@ struct ThemeHomeView: View {
             Form {
                 Section(header: Text("作る")) {
                     Button("着せ替えを作成") {
-                        editViewIndex = nil
                         path.append(.edit(index: nil))
                     }
                     .foregroundStyle(.primary)

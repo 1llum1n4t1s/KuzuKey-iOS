@@ -19,17 +19,21 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
 
     private let keyViewWidth: CGFloat
     private let keyViewHeight: CGFloat
+    /// 押せる範囲の高さ。上下のすき間も押せるようにするときは、キーの見た目より高くする。
+    private let hitHeight: CGFloat
 
     init(model: any SimpleKeyModelProtocol<Extension>, tabDesign: TabDependentDesign) {
         self.model = model
         self.keyViewWidth = tabDesign.keyViewWidth
         self.keyViewHeight = tabDesign.keyViewHeight
+        self.hitHeight = tabDesign.keyViewHeight
     }
 
-    init(model: any SimpleKeyModelProtocol<Extension>, width: CGFloat, height: CGFloat) {
+    init(model: any SimpleKeyModelProtocol<Extension>, width: CGFloat, height: CGFloat, hitHeight: CGFloat? = nil) {
         self.model = model
         self.keyViewWidth = width
         self.keyViewHeight = height
+        self.hitHeight = hitHeight ?? height
     }
 
     @State private var isPressed = false
@@ -80,6 +84,7 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
                 )
             }
             .frame(width: keyViewWidth, height: keyViewHeight)
+            .frame(height: hitHeight)
             .overlay {
                 Group {
                     if !(model is SimpleChangeKeyboardKeyModel<Extension> && SemiStaticStates.shared.needsInputModeSwitchKey) {
@@ -114,6 +119,6 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
                     endReservedLongPress()
                 }
             }
-            .frame(width: keyViewWidth, height: keyViewHeight)
+            .frame(width: keyViewWidth, height: hitHeight)
     }
 }

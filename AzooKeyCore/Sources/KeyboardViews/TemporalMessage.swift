@@ -11,6 +11,7 @@ public enum TemporalMessage: Sendable {
     case doneForgetCandidate
     case doneReportWrongConversion
     case failedReportWrongConversion
+    case failedResetLearning
 
     var title: LocalizedStringKey {
         switch self {
@@ -20,6 +21,8 @@ public enum TemporalMessage: Sendable {
             return "誤変換を報告しました"
         case .failedReportWrongConversion:
             return "誤変換の報告に失敗しました"
+        case .failedResetLearning:
+            return "学習をリセットできませんでした。次にキーボードを開いて入力したときに、もう一度消去します"
         }
     }
 
@@ -31,6 +34,7 @@ public enum TemporalMessage: Sendable {
     var dismissCondition: DismissCondition {
         switch self {
         case .doneForgetCandidate, .doneReportWrongConversion, .failedReportWrongConversion: return .auto
+        case .failedResetLearning: return .ok
         }
     }
 }

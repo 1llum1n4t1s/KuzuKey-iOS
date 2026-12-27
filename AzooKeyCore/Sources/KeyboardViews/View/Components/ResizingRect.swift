@@ -77,7 +77,6 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
         .onChange(of: isDragging) { (_, isDragging) in
             if !isDragging {
                 self.drag = nil
-                self.store()
             }
         }
     }
@@ -88,7 +87,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
         HStack(spacing: 8) {
             Button {
                 KeyboardFeedback<Extension>.reset()
-                self.applyAndStore(bounds.defaultFrame)
+                self.applyAnimated(bounds.defaultFrame)
             } label: {
                 Text("リセット")
                     .padding(.horizontal, 12)
@@ -129,7 +128,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
         let isSelected = bounds.alignment(of: frame) == alignment
         return Button {
             KeyboardFeedback<Extension>.tabOrOtherKey()
-            self.applyAndStore(bounds.frame(frame, aligned: alignment))
+            self.applyAnimated(bounds.frame(frame, aligned: alignment))
         } label: {
             Image(systemName: systemImage)
                 .font(.system(size: 18))
@@ -171,7 +170,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
             Color.clear
                 .contentShape(Rectangle())
                 .gesture(dragGesture(.body))
-                .accessibilityHidden(true)
+                .resizeAccessibility("キーボードの上下の位置", percent: Int((bottomOffset / defaultSize.height * 100).rounded())) { self.adjust(.body, wider: $0) }
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(accentColor, lineWidth: 2)
                 // 一番下の段のキーに線を重ねない
@@ -247,12 +246,12 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
         // 吸い付く幅より大きく動かさないと、同じ大きさから動けない
         let step: CGFloat = wider ? 12 : -12
         let translation: CGSize = switch handle {
-        case .top: .init(width: 0, height: -step)
+        // 左右の位置は、寄せるボタンで変えられる
+        case .top, .body: .init(width: 0, height: -step)
         case .left: .init(width: -step, height: 0)
-        case .right, .body: .init(width: step, height: 0)
+        case .right: .init(width: step, height: 0)
         }
         self.apply(bounds.frame(dragging: handle, from: frame, by: translation))
-        self.store()
     }
 
     // MARK: 反映と保存
@@ -263,27 +262,19 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
         self.bottomOffset = frame.bottomOffset
     }
 
-    private func applyAndStore(_ frame: KeyboardResizeFrame) {
+    private func applyAnimated(_ frame: KeyboardResizeFrame) {
         withAnimation(reduceMotion ? nil : .snappy(duration: 0.25)) {
             self.apply(frame)
         }
-        self.store()
     }
 
+    /// 「完了」を押したときだけ保存する。途中で閉じたり画面を回したりしたら、始める前の大きさに戻す。
     private func store() {
-        // 今の大きさには以前の「高さ」の設定も掛かっているので、保存した後は掛けない
-        variableStates.heightScaleFromKeyboardHeightSetting = 1
-        guard !variableStates.ignoresStoredSize else {
-            return
-        }
-        variableStates.keyboardInternalSettingManager.update(\.oneHandedModeSetting) { value in
-            value.set(
-                orientation: variableStates.keyboardOrientation,
-                size: size,
-                position: position,
-                bottomOffset: bottomOffset
-            )
-        }
+        variableStates.storeFrame(
+            frame,
+            isDefaultHeight: bounds.isDefaultHeight(frame),
+            isFullWidth: bounds.alignment(of: frame) == .full
+        )
     }
 
     private func finish() {

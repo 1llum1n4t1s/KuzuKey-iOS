@@ -27,6 +27,9 @@ enum CandidateCharacterWidth {
     @MainActor static func needsMarks(in results: [ResultData]) -> Bool {
         var hasHalf = false
         var hasFull = false
+        // カタカナはふつう全角なので全角の印は付けないが、半角のカナと並ぶときは見分ける印が要る
+        var hasHalfKana = false
+        var hasFullKana = false
         for result in results {
             guard case let .text(text) = result.candidate.label else {
                 continue
@@ -36,14 +39,22 @@ enum CandidateCharacterWidth {
             case .full: hasFull = true
             case nil: break
             }
-            if hasHalf, hasFull {
+            for scalar in text.unicodeScalars {
+                switch scalar.value {
+                case 0xFF66 ... 0xFF9D: hasHalfKana = true
+                case 0x30A1 ... 0x30FA: hasFullKana = true
+                default: break
+                }
+            }
+            if hasHalf && hasFull || hasHalfKana && hasFullKana {
                 return true
             }
         }
         return false
     }
 
-    var mark: LocalizedStringKey {
+    /// 日本語の字を1文字で示す印なので、ほかの言語でも訳さない。読み上げには`name`を使う。
+    var mark: String {
         self == .half ? "半" : "全"
     }
 
@@ -65,12 +76,12 @@ struct CandidateText: View {
         if showsWidth, let width = CandidateCharacterWidth(text) {
             HStack(alignment: .top, spacing: 2) {
                 Text(attributedText)
-                Text(width.mark)
+                Text(verbatim: width.mark)
                     .font(.system(size: 9))
+                    .fixedSize()
                     .opacity(0.7)
                     .accessibilityHidden(true)
             }
-            .fixedSize(horizontal: true, vertical: false)
             .accessibilityElement(children: .combine)
             .accessibilityValue(Text(width.name))
         } else {

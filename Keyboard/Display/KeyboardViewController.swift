@@ -350,10 +350,7 @@ final class KeyboardViewController: UIInputViewController {
     private func setupInitialKeyboardHeight() {
         @KeyboardSetting(.keyboardHeightScale) var keyboardHeightScale: Double
 
-        let hasOverwritten = Self.variableStates.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: Self.variableStates.keyboardOrientation).userHasOverwrittenKeyboardHeightSetting
-
-        let heightScaleToApply = hasOverwritten ? 1.0 : keyboardHeightScale
-        KeyboardViewController.variableStates.heightScaleFromKeyboardHeightSetting = heightScaleToApply
+        KeyboardViewController.variableStates.heightScaleFromKeyboardHeightSetting = keyboardHeightScale
     }
 
     override func viewWillAppear(_ animated: Bool) {

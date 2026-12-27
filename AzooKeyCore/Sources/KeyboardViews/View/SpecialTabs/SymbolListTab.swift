@@ -92,9 +92,10 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 .frame(width: max(0, cellSize.width - 5), height: cellSize.height - 5)
         }
         .buttonStyle(SymbolButtonStyle<Extension>())
+        .accessibilityValue(selectedCategory.width(of: symbol).map { Text($0.name) } ?? Text(verbatim: ""))
         .overlay(alignment: .topTrailing) {
             if SymbolListCategory.showsHalfwidthMark(for: symbol) {
-                Text("半")
+                Text(verbatim: CandidateCharacterWidth.half.mark)
                     .font(.system(size: 9))
                     .foregroundStyle(theme.textColor.color.opacity(0.7))
                     .padding(3)
@@ -149,7 +150,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                     .frame(maxWidth: .infinity)
                     .frame(height: metrics.footerButtonHeight)
             }
-            .buttonStyle(SymbolButtonStyle<Extension>())
+            .buttonStyle(SymbolButtonStyle<Extension>(hitHeight: metrics.footerHeight))
             PaletteDeleteKey<Extension>()
         }
         .padding(.horizontal, 7.5)
@@ -275,6 +276,14 @@ enum SymbolListCategory: CaseIterable {
         }
     }
 
+    /// 読み上げで伝える幅。「全角半角」の分類は、半角と全角の組だけを並べている。
+    func width(of symbol: String) -> CandidateCharacterWidth? {
+        if Self.showsHalfwidthMark(for: symbol) {
+            return .half
+        }
+        return self == .width ? .full : CandidateCharacterWidth(symbol).flatMap { $0 == .full ? .full : nil }
+    }
+
     /// 全角の記号と見分けられるように、半角の記号には印を付ける。
     static func showsHalfwidthMark(for symbol: String) -> Bool {
         symbol.count <= 2 && symbol.unicodeScalars.allSatisfy { scalar in
@@ -284,6 +293,9 @@ enum SymbolListCategory: CaseIterable {
 }
 
 private struct SymbolButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+    /// 見た目より高くする場合の、押せる範囲の高さ
+    var hitHeight: CGFloat?
+
     @Environment(Extension.Theme.self) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
@@ -294,6 +306,7 @@ private struct SymbolButtonStyle<Extension: ApplicationSpecificKeyboardViewExten
                     .fill(color.color)
                     .blendMode(color.blendMode)
             }
+            .frame(height: hitHeight)
             .contentShape(Rectangle())
     }
 }

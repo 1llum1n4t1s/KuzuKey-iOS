@@ -102,9 +102,9 @@ struct SettingsItemView: View {
                 Text(item.title)
             }
         case .privacyPolicy:
-            FallbackLink("プライバシーポリシー", destination: URL(string: "https://azookey.netlify.app/PrivacyPolicy")!)
+            FallbackLink("プライバシーポリシー", destination: Self.documentURL("privacy-policy"))
         case .termsOfService:
-            FallbackLink("利用規約", destination: URL(string: "https://azookey.netlify.app/TermsOfService")!)
+            FallbackLink("利用規約", destination: Self.documentURL("terms-of-service"))
         case .sourceCode:
             FallbackLink("GitHubでソースコードを見る", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
         case .licenses:
@@ -112,5 +112,11 @@ struct SettingsItemView: View {
                 Text(item.title)
             }
         }
+    }
+
+    /// `docs`にある規約の文書。アプリの表示と同じ言語のものを開く
+    private static func documentURL(_ name: String) -> URL {
+        let language = Bundle.main.preferredLocalizations.first == "ja" ? "" : ".en"
+        return URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS/blob/main/docs/\(name)\(language).md")!
     }
 }

@@ -12,33 +12,41 @@ public struct HostNotificationFilter: Sendable {
     }
 
     private let interval: Duration
-    private var expectation: (cause: Cause, until: ContinuousClock.Instant)?
+    /// 続けて届く通知の間隔。最後の通知からこの時間が過ぎたら、続く通知は利用者の操作とみなす
+    private let settlingInterval: Duration
+    private var expectation: (cause: Cause, until: ContinuousClock.Instant, settled: ContinuousClock.Instant)?
 
-    public init(interval: Duration = .seconds(1)) {
+    public init(interval: Duration = .seconds(1), settlingInterval: Duration = .milliseconds(500)) {
         self.interval = interval
+        self.settlingInterval = settlingInterval
     }
 
     /// キーボードの操作が原因の通知が、このあと届く
     public mutating func expectNotification(cause: Cause, now: ContinuousClock.Instant = .now) {
-        self.expectation = (cause, now + self.interval)
+        self.expectation = (cause, now + self.interval, now + self.interval)
     }
 
     public mutating func reset() {
         self.expectation = nil
     }
 
+    /// 本文の同じ位置をタップした通知は、中身では見分けられない。待っていた通知が届いたら待つ時間を縮めて、そのあとのタップを無視しないようにする。
     /// - Parameters:
     ///   - before: 変更前の状態。変更前の通知がなかったときは`nil`
     ///   - isNewDocument: 直前までの本文とは別の入力欄を指す通知かどうか
-    public func shouldIgnore(before: ObservedTextState?, after: ObservedTextState, isNewDocument: Bool, now: ContinuousClock.Instant = .now) -> Bool {
-        guard let expectation, now < expectation.until else {
+    public mutating func shouldIgnore(before: ObservedTextState?, after: ObservedTextState, isNewDocument: Bool, now: ContinuousClock.Instant = .now) -> Bool {
+        guard let expectation, now < min(expectation.until, expectation.settled) else {
             return false
         }
-        switch expectation.cause {
+        let isExpected = switch expectation.cause {
         case .focusingKeyboardTextField:
-            return isNewDocument || before == nil || before == after || after == .init(left: "", center: "", right: "")
+            isNewDocument || before == nil || before == after || after == .init(left: "", center: "", right: "")
         case .insertingIntoHost:
-            return !isNewDocument && (before == nil || before == after)
+            !isNewDocument && (before == nil || before == after)
         }
+        if isExpected {
+            self.expectation = (expectation.cause, expectation.until, now + self.settlingInterval)
+        }
+        return isExpected
     }
 }

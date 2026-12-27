@@ -13,8 +13,4 @@ extension View {
     @inlinable nonisolated func onEnterBackground(perform action: @escaping (NotificationCenter.Publisher.Output) -> Void ) -> some View {
         self.onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification), perform: action)
     }
-
-    @inlinable nonisolated func onEnterForeground(perform action: @escaping (NotificationCenter.Publisher.Output) -> Void ) -> some View {
-        self.onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification), perform: action)
-    }
 }

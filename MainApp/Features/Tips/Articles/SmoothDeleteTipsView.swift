@@ -10,7 +10,7 @@ struct SmoothDeleteTipsView: View {
                     TipsKeyFigure(.image("delete.left"), .flickLeft)
                 }
             } footer: {
-                Text("消しすぎたときは、端末を振るか、入力欄を3本指で左へスワイプすると元に戻せます。")
+                Text("消しすぎたときは、消した直後にキーの上の左端へ出る、取り消しのボタンを押します。端末を振るか、入力欄を3本指で左へスワイプしても元に戻せます。")
             }
         }
     }

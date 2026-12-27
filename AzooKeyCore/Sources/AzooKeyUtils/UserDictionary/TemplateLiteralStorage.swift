@@ -19,10 +19,27 @@ public enum TemplateLiteralStorage {
         sanitizingRandomDouble(clampingDateDelta(template))
     }
 
-    /// 以前の版が2回エスケープして保存した文字列の書式を、1回分だけ戻す
+    /// 以前の版が2回エスケープして保存した文字列の書式を戻す。編集して保存し直すたびに重なった分も戻す
     public static func unescapingLegacyRandomStrings(_ template: String) -> String {
+        repairingRandomStrings(replacingValue(in: template, ofRandomType: "string", unescaped))
+    }
+
+    /// 重ねてエスケープされた文字列の書式を、1回だけエスケープした形に戻す。
+    /// `\`の後がすべて`b`と、`\`・空白・`"`の置換後の文字の組なら、重なっているとみなす。改行などは入力欄から入らないので、`\n`は利用者が入れた文字とみなす。区切りが`\c`のものは、直した後の版で利用者が保存した文字列なので変えない
+    public static func repairingRandomStrings(_ template: String) -> String {
         replacingValue(in: template, ofRandomType: "string") { value in
-            escapeTable.reversed().reduce(value) { $0.replacingOccurrences(of: $1.1, with: $1.0) }
+            var value = value
+            while isEscapedRepeatedly(value) {
+                value = unescaped(value)
+            }
+            return value
+        }
+    }
+
+    private static func isEscapedRepeatedly(_ value: String) -> Bool {
+        let parts = value.components(separatedBy: "\\").dropFirst()
+        return !parts.isEmpty && parts.allSatisfy { part in
+            part.first == "b" && part.dropFirst().first.map("bsd".contains) ?? false
         }
     }
 
@@ -71,6 +88,10 @@ public enum TemplateLiteralStorage {
 
     /// 変換器の`templateDataSpecificEscaped()`と同じ置換。外から呼べないので持つ
     private static let escapeTable = [("\\", "\\b"), ("\0", "\\0"), ("\n", "\\n"), ("\t", "\\t"), (",", "\\c"), (" ", "\\s"), ("\"", "\\d")]
+
+    private static func unescaped(_ string: String) -> String {
+        escapeTable.reversed().reduce(string) { $0.replacingOccurrences(of: $1.1, with: $1.0) }
+    }
 
     private static func escaped(_ string: String) -> String {
         escapeTable

@@ -161,8 +161,9 @@ extension UserDictionaryData {
         case ruby, word, isVerb, isPersonName, isPlaceName, id, shared, isTemplateMode, formatLiteral, formatLiteralVersion
     }
 
-    /// 書式の保存形式の版。印のないデータは、文字列を2回エスケープして保存している
-    private static let currentFormatLiteralVersion = 1
+    /// 書式の保存形式の版。印のないデータは、文字列を2回エスケープして保存している。
+    /// 1のデータには、それを編集して重なったエスケープが残っていることがある
+    private static let currentFormatLiteralVersion = 2
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -174,9 +175,14 @@ extension UserDictionaryData {
         self.id = try container.decode(Int.self, forKey: .id)
         self.shared = try? container.decode(Bool.self, forKey: .shared)
         self.isTemplateMode = (try? container.decode(Bool.self, forKey: .isTemplateMode)) ?? false
-        let isLegacy = (try? container.decode(Int.self, forKey: .formatLiteralVersion)) == nil
+        let version = try? container.decode(Int.self, forKey: .formatLiteralVersion)
         self.formatLiteral = (try? container.decode(String.self, forKey: .formatLiteral)).map {
-            TemplateLiteralStorage.sanitizing(isLegacy ? TemplateLiteralStorage.unescapingLegacyRandomStrings($0) : $0)
+            let literal = switch version {
+            case nil: TemplateLiteralStorage.unescapingLegacyRandomStrings($0)
+            case 1: TemplateLiteralStorage.repairingRandomStrings($0)
+            default: $0
+            }
+            return TemplateLiteralStorage.sanitizing(literal)
         }
     }
 

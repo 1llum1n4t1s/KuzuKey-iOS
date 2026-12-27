@@ -18,18 +18,19 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 | `AzooKeyCore/SwiftUIUtils` | SwiftUI の共通部品 |
 | `azooKeyTests/`、`MainAppUITests/`、`AzooKeyCore/Tests/` | テスト |
 
-変換エンジンは外部パッケージ [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) で、`Package.swift` で revision を固定し、`ZenzaiCPU` trait を使う。Zenzai のモデルと絵文字の辞書はサブモジュールから取り込む。
+変換エンジンは外部パッケージ [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) で、`Package.swift` で revision を固定し、`ZenzaiCPU` trait を使う。Zenzai のモデルはサブモジュールから取り込む。絵文字の辞書（`EmojiDictionary/`）は、`Tools/emoji-dictionary` が Unicode・CLDR・Mozc のデータから作る。変換エンジンに付属する azooKey の絵文字辞書は使わず、`Keyboard` のビルドの最後に配布物から除く。
 
 ## データの流れ
 
 - 本体アプリとキーボードは別のプロセスで、App Group `group.com.kuzukey.app` の `UserDefaults` とコンテナを介して設定・着せ替え・辞書を共有する。
-- 本体アプリは登録された単語と追加辞書から辞書ファイルを作ってコンテナに置き、キーボードがそれを読む。
+- 本体アプリは登録された単語と、付属の絵文字・顔文字の辞書から辞書ファイルを作ってコンテナに置き、キーボードがそれを読む。
 - キーボードの操作は `KeyboardActionManager` から `InputManager` へ渡り、変換器の候補が画面に返る。
 - フルアクセスがないとキーボードは App Group へ書けない。キーボードの中で変えた設定と着せ替えの選択は、キーボード側の `UserDefaults` に控え、共有の値に重ねて読む（`LayeredSettings`）。そのあと本体アプリで同じ設定を変えたら本体アプリの値に従い、フルアクセスが許可されたら控えを共有の値へ移す。
 - キーボードから本体アプリは `kuzukey://` の URL で開く。
 
 ## 守る条件
 
+- アプリもキーボードも外部と通信しない。通信や情報の扱いを変えるときは、先に [プライバシーポリシー](../privacy-policy.md) を直す。
 - 利用者の入力や作成物を外部へ送る機能は `ExternalSubmission.isEnabled = false` で止めている。送信先が azooKey のものを指すため、有効にするには先に送信先と規約を KuzuKey のものに変える。
 - 変換はフルアクセスなしで動く状態を保つ。フルアクセスが要るのは、振動、ペーストボタン、コピーの履歴、連絡先の利用。
 

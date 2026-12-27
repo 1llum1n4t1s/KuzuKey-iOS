@@ -39,13 +39,13 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         var maxCount: Int { 0 }
     }
 
-    @MainActor private func makeStates(width: CGFloat, idiom: KeyboardLayoutIdiom) -> VariableStates {
+    @MainActor private func makeStates(width: CGFloat, idiom: KeyboardLayoutIdiom, userDefaults: UserDefaults? = nil) -> VariableStates {
         VariableStates(
             interfaceWidth: width,
             orientation: .vertical,
             clipboardHistoryManagerConfig: ClipboardConfig(),
             tabManagerConfig: TabConfig(),
-            userDefaults: UserDefaults(suiteName: "OneHandedModeTests.\(UUID().uuidString)")!,
+            userDefaults: userDefaults ?? UserDefaults(suiteName: "OneHandedModeTests.\(UUID().uuidString)")!,
             layoutIdiom: idiom
         )
     }
@@ -76,6 +76,155 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         XCTAssertEqual(apply(setting), [legacyHeight, 0])
     }
 
+    /// サイズ変更の画面が大きさを決めたときの保存
+    @MainActor private func finishResizing(_ states: VariableStates, width: CGFloat, height: CGFloat, x: CGFloat = 0, bottomOffset: CGFloat = 0) {
+        let bounds = KeyboardResizeBounds(
+            containerWidth: states.containerWidth,
+            defaultHeight: Design.keyboardHeight(context: states.layoutContext),
+            maximumHeight: states.maximumHeight - KeyboardResizeBounds.toolbarHeight
+        )
+        let frame = KeyboardResizeFrame(size: CGSize(width: width, height: height), x: x, bottomOffset: bottomOffset)
+        states.storeFrame(frame, isDefaultHeight: bounds.isDefaultHeight(frame), isFullWidth: bounds.alignment(of: frame) == .full)
+        states.interfaceSize = frame.size
+        states.interfacePosition.x = frame.x
+        states.interfaceBottomOffset = frame.bottomOffset
+        states.setResizingMode(.onehanded)
+    }
+
+    /// 幅いっぱいのまま高さだけを決めたときは、画面の幅が変わると幅も追従すること
+    @MainActor func test_fullWidthFollowsTheContainerWhenOnlyTheHeightIsChosen() {
+        let states = makeStates(width: 375, idiom: .phone)
+        states.setResizingMode(.resizing)
+        finishResizing(states, width: 375, height: 300)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 375, height: 300))
+
+        states.setContainerWidth(402, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 402, height: 300))
+        states.setResizingMode(.resizing)
+        XCTAssertEqual(states.interfaceSize.width, 402)
+    }
+
+    @MainActor func test_chosenWidthIsKeptWhenTheContainerWidens() {
+        let states = makeStates(width: 375, idiom: .phone)
+        states.setResizingMode(.resizing)
+        finishResizing(states, width: 300, height: 250, x: -37.5)
+
+        states.setContainerWidth(402, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 300, height: 250))
+        XCTAssertEqual(states.interfacePosition.x, -37.5)
+    }
+
+    /// 大きさを決める前に画面の幅が変わっても、サイズ変更は今の幅から始まること
+    @MainActor func test_resizingStartsFromTheCurrentWidthBeforeAnySizeIsChosen() {
+        let states = makeStates(width: 375, idiom: .phone)
+        states.setContainerWidth(375, orientation: .vertical)
+        states.setContainerWidth(402, orientation: .vertical)
+        states.setResizingMode(.resizing)
+        XCTAssertEqual(states.interfaceSize.width, 402)
+    }
+
+    @MainActor func test_defaultHeightIsNotStoredAsAValue() {
+        let states = makeStates(width: 402, idiom: .phone)
+        let height = Design.keyboardHeight(context: states.layoutContext)
+        states.setResizingMode(.resizing)
+        finishResizing(states, width: 320, height: height, x: 41)
+        XCTAssertNil(states.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: .vertical).height)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 320, height: height))
+    }
+
+    /// 全幅に戻した後のサイズ変更が、前の幅と余白から始まらないこと
+    @MainActor func test_resizingAfterReturningToFullWidthStartsFromFullWidth() {
+        let states = makeStates(width: 402, idiom: .phone)
+        states.setResizingMode(.resizing)
+        finishResizing(states, width: 300, height: 300, x: 51, bottomOffset: 20)
+        states.setResizingMode(.fullwidth)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 402, height: 300))
+
+        states.setResizingMode(.resizing)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 402, height: 300))
+        XCTAssertEqual(states.interfacePosition.x, 0)
+        XCTAssertEqual(states.interfaceBottomOffset, 0)
+    }
+
+    @MainActor func test_closingTheKeyboardEndsResizing() {
+        let states = makeStates(width: 402, idiom: .phone)
+        states.setResizingMode(.fullwidth)
+        let height = states.maximumHeight
+        states.setResizingMode(.resizing)
+        states.closeKeyboard()
+        XCTAssertEqual(states.resizingState, .fullwidth)
+        XCTAssertEqual(states.maximumHeight, height)
+
+        finishResizing(states, width: 300, height: 250)
+        states.setResizingMode(.resizing)
+        states.closeKeyboard()
+        XCTAssertEqual(states.resizingState, .onehanded)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 300, height: 250))
+    }
+
+    /// 「完了」を押す前に閉じたら、動かした大きさを残さず、始める前の大きさに戻ること
+    @MainActor func test_closingTheKeyboardDiscardsTheUnfinishedSize() {
+        func resizeAndClose(_ states: VariableStates) {
+            states.setResizingMode(.resizing)
+            states.interfaceSize = CGSize(width: 250, height: 230)
+            states.interfacePosition.x = 20
+            states.interfaceBottomOffset = 10
+            // 変更中に届く、幅の変わらない通知では消さない
+            states.setContainerWidth(states.containerWidth, orientation: .vertical)
+            XCTAssertEqual(states.interfaceSize, CGSize(width: 250, height: 230))
+            states.closeKeyboard()
+            states.setContainerWidth(states.containerWidth, orientation: .vertical)
+        }
+
+        let phone = makeStates(width: 402, idiom: .phone)
+        let floating = makeStates(width: 800, idiom: .pad)
+        // 全幅用に保存した状態は、フローティングの大きさに影響しない
+        floating.setResizingMode(.onehanded)
+        floating.setContainerWidth(320, orientation: .vertical)
+        floating.setResizingMode(.fullwidth)
+        for states in [phone, floating] {
+            let size = states.interfaceSize
+            resizeAndClose(states)
+            XCTAssertEqual(states.resizingState, .fullwidth)
+            XCTAssertEqual(states.interfaceSize, size)
+            XCTAssertEqual(states.interfaceBottomOffset, 0)
+
+            states.setResizingMode(.resizing)
+            finishResizing(states, width: 300, height: 250, x: -10, bottomOffset: 15)
+            resizeAndClose(states)
+            XCTAssertEqual(states.resizingState, .onehanded)
+            XCTAssertEqual(states.interfaceSize, CGSize(width: 300, height: 250))
+            XCTAssertEqual(states.interfacePosition.x, -10)
+            XCTAssertEqual(states.interfaceBottomOffset, 15)
+            XCTAssertEqual(states.maximumHeight, 265)
+        }
+    }
+
+    /// 変更中に画面を回したら変更をやめ、向きを戻すと始める前の大きさになること
+    @MainActor func test_rotatingDiscardsTheUnfinishedSize() {
+        let phone = makeStates(width: 402, idiom: .phone)
+        phone.setResizingMode(.resizing)
+        finishResizing(phone, width: 300, height: 250, bottomOffset: 15)
+        phone.setResizingMode(.resizing)
+        phone.interfaceSize = CGSize(width: 260, height: 230)
+        phone.setContainerWidth(874, orientation: .horizontal)
+        XCTAssertEqual(phone.resizingState, .fullwidth)
+        XCTAssertEqual(phone.interfaceSize.width, 874)
+        phone.setContainerWidth(402, orientation: .vertical)
+        XCTAssertEqual(phone.resizingState, .onehanded)
+        XCTAssertEqual(phone.interfaceSize, CGSize(width: 300, height: 250))
+        XCTAssertEqual(phone.interfaceBottomOffset, 15)
+
+        // フローティングは、幅が同じまま向きだけが変わることがある
+        let floating = makeStates(width: 320, idiom: .pad)
+        finishResizing(floating, width: 280, height: 250)
+        floating.setResizingMode(.resizing)
+        floating.interfaceSize = CGSize(width: 250, height: 230)
+        floating.setContainerWidth(320, orientation: .horizontal)
+        XCTAssertEqual(floating.resizingState, .onehanded)
+        XCTAssertEqual(floating.interfaceSize, CGSize(width: 280, height: 250))
+    }
+
     @MainActor func test_floatingPadIgnoresTheHeightStoredForFullWidth() {
         let states = makeStates(width: 800, idiom: .pad)
         states.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {
@@ -96,26 +245,52 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         XCTAssertEqual(states.interfaceSize.width, 320)
         states.setContainerWidth(330, orientation: .vertical)
         XCTAssertEqual(states.interfaceSize.width, 330)
-        states.setResizingMode(.onehanded)
+        finishResizing(states, width: 300, height: 250)
 
         XCTAssertFalse(states.keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: .vertical).isLastOnehandedMode)
     }
 
-    @MainActor func test_floatingPadKeepsTheUnsavedSizeUntilTheWidthChanges() {
+    /// フローティングで決めた大きさは、全幅の大きさとは別に保存し、次に開いたときや向きを変えたときも使うこと
+    @MainActor func test_floatingPadKeepsItsOwnSize() {
+        let userDefaults = UserDefaults(suiteName: "OneHandedModeTests.\(UUID().uuidString)")!
+        let states = makeStates(width: 800, idiom: .pad, userDefaults: userDefaults)
+        finishResizing(states, width: 600, height: 300, x: 50)
+        states.setContainerWidth(320, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 320, height: Design.keyboardHeight(context: states.layoutContext)))
+        states.setResizingMode(.resizing)
+        finishResizing(states, width: 250, height: 220, x: 35, bottomOffset: 10)
+
+        states.setContainerWidth(800, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 600, height: 300))
+        XCTAssertEqual(states.interfacePosition.x, 50)
+
+        let reopened = makeStates(width: 320, idiom: .pad, userDefaults: userDefaults)
+        reopened.updateResizingState()
+        for orientation in [KeyboardOrientation.vertical, .horizontal] {
+            reopened.setContainerWidth(320, orientation: orientation)
+            XCTAssertEqual(reopened.resizingState, .onehanded)
+            XCTAssertEqual(reopened.interfaceSize, CGSize(width: 250, height: 220))
+            XCTAssertEqual(reopened.interfacePosition.x, 35)
+            XCTAssertEqual(reopened.interfaceBottomOffset, 10)
+        }
+
+        // 幅が狭くなっても、画面からはみ出さない
+        reopened.setContainerWidth(300, orientation: .vertical)
+        XCTAssertEqual(reopened.interfacePosition.x, 25)
+    }
+
+    /// 以前の「高さ」の設定は、大きさを決めた表示には掛けず、決めていない表示には掛け続けること
+    @MainActor func test_legacyHeightScaleAppliesOnlyWhereNoSizeIsChosen() {
         let states = makeStates(width: 800, idiom: .pad)
+        states.heightScaleFromKeyboardHeightSetting = 1.2
         states.setContainerWidth(320, orientation: .vertical)
         states.setResizingMode(.resizing)
-        states.interfaceSize.width = 250
-        states.interfacePosition.x = 35
-        states.setResizingMode(.onehanded)
-
+        finishResizing(states, width: 280, height: 220)
         states.setContainerWidth(320, orientation: .vertical)
-        states.setTab(.system(.emoji_tab))
-        XCTAssertEqual(states.interfaceSize.width, 250)
-        XCTAssertEqual(states.interfacePosition.x, 35)
+        XCTAssertEqual(states.interfaceSize.height, 220)
 
-        states.setContainerWidth(330, orientation: .vertical)
-        XCTAssertEqual(states.interfaceSize.width, 330)
+        states.setContainerWidth(800, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize.height, Design.keyboardHeight(context: states.layoutContext) * 1.2, accuracy: 0.01)
     }
 
     @MainActor func test_resizingFitsAStoredFrameIntoTheRegion() {

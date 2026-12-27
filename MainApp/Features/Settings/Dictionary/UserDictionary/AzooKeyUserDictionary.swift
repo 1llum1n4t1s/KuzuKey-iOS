@@ -34,13 +34,15 @@ private final class UserDictManagerVariables {
         }
     }
 
-    @MainActor func save() {
+    /// - returns: 変換候補にも反映できたかどうか
+    @discardableResult
+    @MainActor func save() -> Bool {
         TemplateData.save(templates)
 
         let userDictionary = UserDictionary(items: self.items)
         userDictionary.save()
 
-        AdditionalDictManager().userDictUpdate()
+        return AdditionalDictManager().userDictUpdate()
     }
 }
 
@@ -63,6 +65,7 @@ private struct UserDictionaryDataListView: View {
     private let variables: UserDictManagerVariables
     @State private var editMode = EditMode.inactive
     @State private var addsFirstWord = false
+    @State private var isUpdateFailed = false
 
     init(variables: UserDictManagerVariables) {
         self.variables = variables
@@ -114,7 +117,7 @@ private struct UserDictionaryDataListView: View {
                             .contextMenu {
                                 Button(role: .destructive) {
                                     variables.items.removeAll(where: {$0.id == data.id})
-                                    variables.save()
+                                    isUpdateFailed = !variables.save()
                                 } label: {
                                     Label("削除", systemImage: "trash")
                                 }
@@ -139,6 +142,7 @@ private struct UserDictionaryDataListView: View {
         .navigationDestination(isPresented: $addsFirstWord) {
             newWordEditor
         }
+        .dictionaryUpdateFailureAlert(isPresented: $isUpdateFailed)
         .navigationTitle(Text("ユーザ辞書"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -165,7 +169,7 @@ private struct UserDictionaryDataListView: View {
                 variables.items[$0].id < variables.items[$1].id
             }
             variables.items.remove(atOffsets: IndexSet(offsets.map {sortedIndices[$0]}))
-            variables.save()
+            isUpdateFailed = !variables.save()
         }
     }
 }
@@ -200,6 +204,7 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     @State private var showConfirmationDialogue = false
     @State private var sending = false
     @State private var isCancelled = false
+    @State private var isUpdateFailed = false
     @FocusState private var focusOnWordField: Bool?
 
     @ViewBuilder
@@ -336,7 +341,12 @@ private struct UserDictionaryDataEditor: CancelableEditor {
                 }
             }
         }
-        .onDisappear(perform: self.save)
+        .dictionaryUpdateFailureAlert(isPresented: $isUpdateFailed) {
+            dismiss()
+        }
+        .onDisappear {
+            self.save()
+        }
         .onEnterBackground { _ in
             self.save()
         }
@@ -350,7 +360,11 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     }
 
     private func saveAndDismiss() {
-        self.save()
+        // 失敗の案内は、閉じる前のこの画面で出す
+        guard self.save() else {
+            isUpdateFailed = true
+            return
+        }
         dismiss()
         MainAppFeedback.success()
     }
@@ -366,21 +380,27 @@ private struct UserDictionaryDataEditor: CancelableEditor {
             } else {
                 variables.items[index] = base.0
             }
-            variables.save()
+            guard variables.save() else {
+                isUpdateFailed = true
+                return
+            }
         }
         dismiss()
     }
 
+    /// - returns: 保存するものが無いか、変換候補にも反映できた場合に`true`
     @MainActor
-    private func save() {
+    @discardableResult
+    private func save() -> Bool {
         if !isCancelled && item.error == nil {
             if let itemIndex = variables.items.firstIndex(where: {$0.id == self.item.id}) {
                 variables.items[itemIndex] = item.makeStableData()
             } else {
                 variables.items.append(item.makeStableData())
             }
-            variables.save()
+            return variables.save()
         }
+        return true
     }
 
     private func sendSharedWord(data: UserDictionaryData, note: String) async -> Bool {

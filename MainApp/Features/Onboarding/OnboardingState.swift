@@ -38,6 +38,13 @@ final class OnboardingState {
         UserDefaults.standard.set(progress.rawValue, forKey: "tutorial_progress")
     }
 
+    /// 「設定」アプリで変えて戻ってきたときに、今の状態に合わせる。案内を開いている間は、案内が自分で確かめて次の手順へ進む。
+    func reloadKeyboardActivation() {
+        if !isPresented {
+            isKeyboardActivated = SharedStore.checkKeyboardActivation()
+        }
+    }
+
     func markKeyboardActivated() {
         isKeyboardActivated = true
     }

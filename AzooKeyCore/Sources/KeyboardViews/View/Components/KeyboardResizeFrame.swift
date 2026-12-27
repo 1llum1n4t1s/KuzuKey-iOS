@@ -133,8 +133,12 @@ struct KeyboardResizeBounds: Equatable {
         .init(size: .init(width: containerWidth, height: defaultHeight), x: 0, bottomOffset: 0)
     }
 
+    func isDefaultHeight(_ frame: KeyboardResizeFrame) -> Bool {
+        abs(frame.size.height - defaultHeight) <= 0.1
+    }
+
     func isDefault(_ frame: KeyboardResizeFrame) -> Bool {
-        alignment(of: frame) == .full && abs(frame.size.height - defaultHeight) <= 0.1 && frame.bottomOffset <= 0.1
+        alignment(of: frame) == .full && isDefaultHeight(frame) && frame.bottomOffset <= 0.1
     }
 
     func snaps(of frame: KeyboardResizeFrame) -> Set<Snap> {
@@ -152,7 +156,7 @@ struct KeyboardResizeBounds: Equatable {
         if frame.bottomOffset <= 0.1 {
             snaps.insert(.bottom)
         }
-        if abs(frame.size.height - defaultHeight) <= 0.1 {
+        if isDefaultHeight(frame) {
             snaps.insert(.defaultHeight)
         }
         return snaps

@@ -10,6 +10,7 @@ import AzooKeyUtils
 import Foundation
 import KeyboardViews
 import SwiftUI
+import func SwiftUtils.debug
 
 protocol OnOffSettingSet {
     associatedtype Target: Hashable, CaseIterable, RawRepresentable where Target.RawValue == String
@@ -83,7 +84,9 @@ final class AdditionalDictManager {
         self.blockTargets = .init(dataList: blockList ?? [])
     }
 
-    @MainActor func userDictUpdate() {
+    /// - returns: 変換用の辞書を書き出せたかどうか。失敗しても設定は保存され、次の起動で作り直す。
+    @discardableResult
+    @MainActor func userDictUpdate() -> Bool {
         var additionalSystemDictionaries: [AdditionalSystemDictionarySetting.SystemDictionaryType] = []
         var blockTargets: [String] = []
 
@@ -116,7 +119,14 @@ final class AdditionalDictManager {
             additionalSystemDictionaries: additionalSystemDictionaries,
             denylist: Set(blockTargets)
         )
-        builder.process()
+        let isUpdated: Bool
+        do {
+            try builder.process()
+            isUpdated = true
+        } catch {
+            debug(#function, "failed to export dictionary:", error)
+            isUpdated = false
+        }
         // MARK: v2.3→v2.4のMigration処理
         // 元々コンテナApp内部でのみ管理していた絵文字関連の設定情報をキーボード拡張との共有情報にするための処理
         if !AdditionalSystemDictionarySettingKey.available {
@@ -126,12 +136,12 @@ final class AdditionalDictManager {
                 .kaomoji: .init(enabled: self.systemDict[.kaomoji]),
             ])
         }
+        return isUpdated
     }
 }
 
 @MainActor
 private struct ClassicAdditionalDictManageViewMain: View {
-    let style: AdditionalDictManageViewMain.Style
     @State private var viewModel = AdditionalDictManager()
 
     var body: some View {
@@ -145,11 +155,9 @@ private struct ClassicAdditionalDictManageViewMain: View {
                 Text(verbatim: "(◍•ᴗ•◍)")
             }
         }
-        if self.style == .all {
-            Section(header: Text("不快な絵文字を表示しない")) {
-                Toggle("ゴキブリの絵文字を非表示", isOn: $viewModel.blockTargets[.gokiburi])
-                Toggle("クモの絵文字を非表示", isOn: $viewModel.blockTargets[.spiders])
-            }
+        Section(header: Text("不快な絵文字を表示しない")) {
+            Toggle("ゴキブリの絵文字を非表示", isOn: $viewModel.blockTargets[.gokiburi])
+            Toggle("クモの絵文字を非表示", isOn: $viewModel.blockTargets[.spiders])
         }
     }
 }
@@ -185,7 +193,7 @@ extension AdditionalSystemDictionarySetting {
 
 @MainActor
 private struct NewerAdditionalDictManageViewMain: View {
-    let style: AdditionalDictManageViewMain.Style
+    @Binding var isUpdateFailed: Bool
     @State private var setting = SettingUpdater<AdditionalSystemDictionarySettingKey>()
 
     var body: some View {
@@ -200,40 +208,31 @@ private struct NewerAdditionalDictManageViewMain: View {
                     Text(verbatim: "(◍•ᴗ•◍)")
                 }
             }
-            if self.style == .all {
-                Section(header: Text("不快な絵文字を表示しない")) {
-                    Toggle("ゴキブリの絵文字を非表示", isOn: $setting.value[.emoji, ["\u{1FAB3}"], query: .denylist])
-                    Toggle("蚊の絵文字を非表示", isOn: $setting.value[.emoji, ["🦟"], query: .denylist])
-                    Toggle("クモの絵文字を非表示", isOn: $setting.value[.emoji, ["🕸", "🕷"], query: .denylist])
-                    Toggle("ミミズの絵文字を非表示", isOn: $setting.value[.emoji, ["🪱"], query: .denylist])
-                }
-                .disabled(!setting.value[.emoji, query: .enabled])
+            Section(header: Text("不快な絵文字を表示しない")) {
+                Toggle("ゴキブリの絵文字を非表示", isOn: $setting.value[.emoji, ["\u{1FAB3}"], query: .denylist])
+                Toggle("蚊の絵文字を非表示", isOn: $setting.value[.emoji, ["🦟"], query: .denylist])
+                Toggle("クモの絵文字を非表示", isOn: $setting.value[.emoji, ["🕸", "🕷"], query: .denylist])
+                Toggle("ミミズの絵文字を非表示", isOn: $setting.value[.emoji, ["🪱"], query: .denylist])
             }
+            .disabled(!setting.value[.emoji, query: .enabled])
         }
         .onChange(of: self.setting.value) { (_, _) in
-            AdditionalDictManager().userDictUpdate()
+            isUpdateFailed = !AdditionalDictManager().userDictUpdate()
         }
     }
 }
 
 @MainActor
-struct AdditionalDictManageViewMain: View {
-    enum Style {
-        case simple
-        case all
-    }
-    private let style: Style
-    init(style: Style = .all) {
-        self.style = style
-    }
+private struct AdditionalDictManageViewMain: View {
+    @Binding var isUpdateFailed: Bool
 
     var body: some View {
         if AdditionalSystemDictionarySettingKey.available {
             // v2.4以降
-            NewerAdditionalDictManageViewMain(style: style)
+            NewerAdditionalDictManageViewMain(isUpdateFailed: $isUpdateFailed)
         } else {
             // v2.3以前
-            ClassicAdditionalDictManageViewMain(style: style)
+            ClassicAdditionalDictManageViewMain()
         }
     }
 
@@ -241,10 +240,13 @@ struct AdditionalDictManageViewMain: View {
 
 struct AdditionalDictManageView: View {
     @Environment(RequestReviewManager.self) private var reviewPrompt
+    @State private var isUpdateFailed = false
+
     var body: some View {
         Form {
-            AdditionalDictManageViewMain()
+            AdditionalDictManageViewMain(isUpdateFailed: $isUpdateFailed)
         }
+        .dictionaryUpdateFailureAlert(isPresented: $isUpdateFailed)
         .navigationTitle(Text("絵文字と顔文字"))
         .navigationBarTitleDisplayMode(.inline)
         .onDisappear {

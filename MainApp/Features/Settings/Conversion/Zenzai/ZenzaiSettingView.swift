@@ -30,6 +30,9 @@ struct ZenzaiSettingItemView: View {
 }
 
 struct ZenzaiSettingView: View {
+    /// 「使い方」から開いたときは、一覧の行と同じ題にする
+    var title: LocalizedStringResource = "Zenzai"
+
     var body: some View {
         Form {
             Section {
@@ -53,7 +56,7 @@ struct ZenzaiSettingView: View {
                 Text("入力誤り訂正についても現在サポートしていません。")
             }
         }
-        .navigationTitle("Zenzai")
+        .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
     }
 }

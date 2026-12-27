@@ -33,4 +33,18 @@ final class LayoutAdaptationUITests: XCTestCase {
         XCTAssertNotEqual(preview.frame.width, 402, accuracy: 1)
         XCTAssertEqual(preview.frame.height / preview.frame.width, 202.0 / 402.0, accuracy: 0.01)
     }
+
+    /// 別の画面を開く記事も含めて、一覧の行と開いた画面の題が同じこと
+    func test_tipsArticlesOpenWithTheTitleOfTheirRow() {
+        let app = launchApp()
+        app.descendants(matching: .any)["使い方"].firstMatch.tap()
+        for (article, title) in [("inputStyle", "入力方法を選ぶ"), ("zenzai", "Zenzaiで変換する"), ("contact", "不具合の報告・要望")] {
+            let row = app.descendants(matching: .any)["tips-article-\(article)"].firstMatch
+            for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+            row.tap()
+            XCTAssertTrue(app.navigationBars[title].waitForExistence(timeout: 5), title)
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.navigationBars["使い方"].waitForExistence(timeout: 5))
+        }
+    }
 }

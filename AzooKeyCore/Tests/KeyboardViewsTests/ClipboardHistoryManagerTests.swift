@@ -4,7 +4,7 @@ import XCTest
 @MainActor
 final class ClipboardHistoryManagerTests: XCTestCase {
     private struct Config: ClipboardHistoryManagerConfiguration {
-        var enabled: Bool { true }
+        var enabled = true
         var saveDirectory: URL?
         var maxCount: Int { 50 }
     }
@@ -89,6 +89,33 @@ final class ClipboardHistoryManagerTests: XCTestCase {
         keyboard.checkUpdate()
 
         XCTAssertTrue(keyboard.items.isEmpty)
+    }
+
+    /// オフにして消した履歴が、別のプロセスの手元の一覧から書き戻されないこと
+    func test_removedHistoryIsNotWrittenBack() throws {
+        let config = Config(saveDirectory: try makeDirectory())
+        let pasteboard = Pasteboard()
+        var keyboard = ClipboardHistoryManager(config: config, userDefaults: makeUserDefaults(), pasteboard: pasteboard)
+        keyboard.checkUpdate()
+        keyboard.save()
+
+        ClipboardHistoryManager.removeStoredHistory(config: config)
+        keyboard.save()
+        XCTAssertTrue(keyboard.items.isEmpty)
+        XCTAssertTrue(try ClipboardHistoryManager.load(config: config).isEmpty)
+
+        pasteboard.changeCount += 1
+        keyboard.checkUpdate()
+        keyboard.save()
+        XCTAssertEqual(try ClipboardHistoryManager.load(config: config).map(\.content), [.text("コピー")])
+    }
+
+    func test_turningOffClearsTheItemsInMemory() throws {
+        var manager = ClipboardHistoryManager(config: Config(saveDirectory: try makeDirectory()), userDefaults: makeUserDefaults(), pasteboard: Pasteboard())
+        manager.checkUpdate()
+        manager.config = Config(enabled: false, saveDirectory: manager.config.saveDirectory)
+        manager.reload()
+        XCTAssertTrue(manager.items.isEmpty)
     }
 
     func test_unreadableItemsDoNotDiscardTheRest() throws {

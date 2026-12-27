@@ -214,10 +214,27 @@ public extension KeyboardSettingKey where Self == EnableContactImport {
 /// - note: この機能はフルアクセスがないと実現できない
 public struct EnableClipboardHistoryManagerTab: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "コピーの履歴を残す"
-    public static let explanation: LocalizedStringResource = "コピーした文字列を保存し、何も入力していないときに上に並ぶ履歴ボタンから入力できるようにします。"
+    public static let explanation: LocalizedStringResource = "コピーした文字列を保存し、何も入力していないときに上に並ぶ履歴ボタンから入力できるようにします。オフにすると、保存した履歴を消します。"
     public static let defaultValue = false
     public static let key: String = "enable_clipboard_history_manager_tab"
     public static let requireFullAccess: Bool = true
+
+    @MainActor public static var value: Bool {
+        get {
+            get() ?? defaultValue
+        }
+        set {
+            set(newValue: newValue)
+            removeStoredHistoryIfDisabled()
+        }
+    }
+
+    /// オフのときは、保存した履歴を残さない。消せなかったときや、消さない版でオフにしていたときのため、本体アプリの起動時にも呼ぶ。
+    @MainActor public static func removeStoredHistoryIfDisabled() {
+        if !value {
+            ClipboardHistoryManager.removeStoredHistory(config: ClipboardHistoryManagerConfig())
+        }
+    }
 }
 
 public extension KeyboardSettingKey where Self == EnableClipboardHistoryManagerTab {

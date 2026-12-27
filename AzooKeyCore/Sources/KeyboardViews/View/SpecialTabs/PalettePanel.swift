@@ -56,7 +56,8 @@ struct PaletteReturnKey<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 pressActions: [.moveTab(.system(.last_tab))]
             ),
             width: metrics.footerButtonWidth(48),
-            height: metrics.footerButtonHeight
+            height: metrics.footerButtonHeight,
+            hitHeight: metrics.footerHeight
         )
         .accessibilityHint(Text("文字のキーに戻ります"))
     }
@@ -96,6 +97,7 @@ struct PaletteSwitch<Extension: ApplicationSpecificKeyboardViewExtension>: View 
             .foregroundStyle(theme.textColor.color)
             .frame(width: metrics.footerButtonWidth(48), height: metrics.footerButtonHeight)
             .background(PanelButtonBackground<Extension>(isSelected: isSelected))
+            .frame(height: metrics.footerHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -118,7 +120,8 @@ struct PaletteDeleteKey<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 longPressActions: .init(repeat: [.delete(1)])
             ),
             width: metrics.footerButtonWidth(48),
-            height: metrics.footerButtonHeight
+            height: metrics.footerButtonHeight,
+            hitHeight: metrics.footerHeight
         )
     }
 }

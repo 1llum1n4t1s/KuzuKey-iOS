@@ -9,6 +9,9 @@
 import SwiftUI
 
 struct ContactView: View {
+    /// 「使い方」から開いたときは、一覧の行と同じ題にする
+    var title: LocalizedStringResource = "お問い合わせ"
+
     var body: some View {
         Form {
             Section(footer: Text("お問い合わせ内容を選んでください。ブラウザでGitHubが開きます。")) {
@@ -20,7 +23,7 @@ struct ContactView: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .navigationTitle(Text("お問い合わせ"))
+        .navigationTitle(Text(title))
         .navigationBarTitleDisplayMode(.inline)
 
     }

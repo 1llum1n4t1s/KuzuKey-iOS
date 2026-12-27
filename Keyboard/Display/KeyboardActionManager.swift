@@ -58,6 +58,9 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 self?.refreshUpsideComponent(for: variableStates)
             }
         }
+        self.inputManager.notifyLearningResetFailure = { [weak variableStates] in
+            variableStates?.temporalMessage = .failedResetLearning
+        }
     }
 
     override func notifySettingsChanged() {

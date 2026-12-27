@@ -60,7 +60,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .cursor: "「空白」を長押し"
         case .deleteSentence: "削除キーを左へフリック"
         case .capsLock: configuration.englishLayout == .flick ? "「a/A」を上へフリック" : "シフトキーを長押し"
-        case .emoji: "左下の顔のキーを押す"
+        case .emoji: "顔のマークのボタンを押す"
         case .keyboardSize: "キーの上のサイズ変更ボタンを押す"
         case .largeText: "変換候補を長押し"
         case .zenzai: "端末の中のAIが、文脈に合わせて変換します"

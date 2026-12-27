@@ -31,8 +31,6 @@ struct ThemeShareView: View {
         self.shareImage = shareImage
     }
     @State private var showActivityView: Bool = false
-    // キャプチャ用
-    @State private var captureRect: CGRect = .zero
     @State private var previewContainerWidth: CGFloat = 0
     private var shareImage: ShareImage
 
@@ -92,22 +90,6 @@ struct ThemeShareView: View {
             proxy.size.width
         } action: { width in
             previewContainerWidth = width
-        }
-    }
-
-    @MainActor private func shareOnTwitter() {
-        let parameters = [
-            "text": String(localized: "KuzuKeyで着せ替えました！"),
-            "url": "https://github.com/1llum1n4t1s/KuzuKey-iOS",
-            "hashtags": "KuzuKey",
-        ]
-        // 作成したテキストをエンコード
-        let encodedText = parameters.map {"\($0.key)=\($0.value)"}.joined(separator: "&").addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)
-
-        // エンコードしたテキストをURLに繋げ、URLを開いてツイート画面を表示させる
-        if let encodedText,
-           let url = URL(string: "https://twitter.com/intent/tweet?text=\(encodedText)") {
-            UIApplication.shared.open(url)
         }
     }
 }
@@ -181,22 +163,5 @@ private struct ShareButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: 3).foregroundStyle(.blue)
             }
             .padding()
-    }
-}
-
-private extension View {
-    @MainActor func snapshot() -> UIImage {
-        let controller = UIHostingController(rootView: self)
-        let view = controller.view
-
-        let targetSize = controller.view.intrinsicContentSize
-        view?.bounds = CGRect(origin: .zero, size: targetSize)
-        view?.backgroundColor = .clear
-
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
-
-        return renderer.image { _ in
-            view?.drawHierarchy(in: controller.view.bounds, afterScreenUpdates: true)
-        }
     }
 }

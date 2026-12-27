@@ -50,13 +50,13 @@ struct TipsHomeView: View {
         case .emoji: EmojiKaomojiTipsView()
         case .keyboardSize: OneHandedModeTipsView()
         case .largeText: KanjiLargeTextTipsView()
-        case .zenzai: ZenzaiSettingView()
+        case .zenzai: ZenzaiSettingView(title: article.title)
         case .dateTime: DateLiteralSettingTipsView()
         case .contacts: UseContactInfoSettingTipsView()
         case .keyboardNotShown: KeyboardBehaviorIssueAfterInstallTipsView()
         case .brokenInput: UseMarkedTextTipsView()
         case .pasteDialog: PasteFromOtherAppsPermissionTipsView()
-        case .contact: ContactView()
+        case .contact: ContactView(title: article.title)
         }
     }
 }

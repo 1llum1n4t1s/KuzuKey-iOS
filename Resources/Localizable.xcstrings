@@ -359,6 +359,17 @@
         }
       }
     },
+    "キーボードの上下の位置" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard vertical position"
+          }
+        }
+      }
+    },
     "キーボードを有効にする" : {
       "localizations" : {
         "en" : {
@@ -456,16 +467,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Switch between flick and QWERTY, key behavior"
-          }
-        }
-      }
-    },
-    "ホットフィックス" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hotfix"
           }
         }
       }
@@ -1378,16 +1379,6 @@
         }
       }
     },
-    "データの更新処理中です" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Data update in progress"
-          }
-        }
-      }
-    },
     "とても頻繁" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1455,7 +1446,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Privacy Policy (Japanese)"
+            "value" : "Privacy Policy"
           }
         }
       }
@@ -2000,6 +1991,28 @@
         }
       }
     },
+    "内容は保存しました。端末の空き容量を増やすと、次にアプリを起動したときに反映します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your changes are saved. Free up storage on your device, and they will take effect the next time you launch the app."
+          }
+        }
+      }
+    },
+    "別の画像を選ぶか、通信できる場所でもう一度お試しください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose another image, or try again when you’re online."
+          }
+        }
+      }
+    },
     "単語の登録、連絡先、絵文字と顔文字" : {
       "localizations" : {
         "en" : {
@@ -2058,6 +2071,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose which emojis and kaomojis are suggested."
+          }
+        }
+      }
+    },
+    "変換候補に反映できませんでした" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Update Conversion Candidates"
           }
         }
       }
@@ -2202,7 +2226,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Terms of Service (Japanese)"
+            "value" : "Terms of Service"
           }
         }
       }
@@ -2864,6 +2888,17 @@
         }
       }
     },
+    "画像を読み込めませんでした" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Load the Image"
+          }
+        }
+      }
+    },
     "登録した単語はまだありません" : {
       "localizations" : {
         "en" : {
@@ -3194,6 +3229,16 @@
         }
       }
     },
+    "学習をリセットできませんでした。次にキーボードを開いて入力したときに、もう一度消去します" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Learning couldn't be reset. It will be erased again the next time you open the keyboard and type."
+          }
+        }
+      }
+    },
     "誤変換を報告しました" : {
       "localizations" : {
         "en" : {
@@ -3494,12 +3539,13 @@
         }
       }
     },
-    "KuzuKeyと同じ配色の着せ替えを追加しました" : {
+    "Windows版のKuzuKeyと同じ配色の着せ替えを追加しました" : {
+      "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Added themes with the same colors as KuzuKey"
+            "value" : "Added themes with the same colors as KuzuKey for Windows"
           }
         }
       }
@@ -3520,16 +3566,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@Invalid value. Enter a valid number."
-          }
-        }
-      }
-    },
-    "%@完了しました" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@Done"
           }
         }
       }
@@ -3634,12 +3670,12 @@
         }
       }
     },
-    "本アプリケーションは絵文字への変換候補を表示するためにEmoji-IME-Dictionaryのデータを使用しています。" : {
+    "本アプリケーションは絵文字の一覧と読みにUnicodeの絵文字データとCLDRを使用しています。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "This application uses data from \"Emoji-IME-Dictionary\" to display emoji conversion suggestions."
+            "value" : "This application uses Unicode emoji data and CLDR for its emoji list and readings."
           }
         }
       }
@@ -4575,13 +4611,13 @@
         }
       }
     },
-    "コピーした文字列を保存し、何も入力していないときに上に並ぶ履歴ボタンから入力できるようにします。" : {
+    "コピーした文字列を保存し、何も入力していないときに上に並ぶ履歴ボタンから入力できるようにします。オフにすると、保存した履歴を消します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Saves copied text so you can enter it from the history button shown above the keys when you aren't typing."
+            "value" : "Saves copied text so you can enter it from the history button shown above the keys when you aren't typing. Turning this off erases the saved history."
           }
         }
       }
@@ -4769,17 +4805,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back to Suggestions"
-          }
-        }
-      }
-    },
-    "全" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Full"
           }
         }
       }
@@ -5048,13 +5073,13 @@
         }
       }
     },
-    "左下の顔のキーを押す" : {
+    "顔のマークのボタンを押す" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the smiley key at the bottom left"
+            "value" : "Tap the smiley button"
           }
         }
       }
@@ -5257,13 +5282,13 @@
         }
       }
     },
-    "ユーザ辞書を開き、右上の「追加する」を押します。" : {
+    "ユーザ辞書を開き、右上の「＋」を押します。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open the user dictionary and tap Add at the top right."
+            "value" : "Open the user dictionary and tap + at the top right."
           }
         }
       }
@@ -5499,13 +5524,13 @@
         }
       }
     },
-    "KuzuKeyは、同意なく個人情報を外部に送信したり、保存したりしません。" : {
+    "KuzuKeyは、入力した文字やコピーした内容を外部に送信しません。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "KuzuKey does not send or store personal information without your consent."
+            "value" : "KuzuKey does not send the text you type or the content you copy anywhere."
           }
         }
       }
@@ -5763,13 +5788,13 @@
         }
       }
     },
-    "消しすぎたときは、端末を振るか、入力欄を3本指で左へスワイプすると元に戻せます。" : {
+    "消しすぎたときは、消した直後にキーの上の左端へ出る、取り消しのボタンを押します。端末を振るか、入力欄を3本指で左へスワイプしても元に戻せます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If you delete too much, shake your device or swipe left on the text field with three fingers to undo."
+            "value" : "If you delete too much, tap the undo button that appears above the keys on the left right after deleting. You can also shake your device or swipe left on the text field with three fingers."
           }
         }
       }
@@ -5858,17 +5883,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flick up"
-          }
-        }
-      }
-    },
-    "半" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Half"
           }
         }
       }

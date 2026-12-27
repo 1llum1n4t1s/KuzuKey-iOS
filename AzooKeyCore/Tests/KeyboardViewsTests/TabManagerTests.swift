@@ -67,6 +67,54 @@ final class TabManagerTests: XCTestCase {
         XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
     }
 
+    /// 絵文字の検索は日本語のタブへ移るが、絵文字へ戻った後の戻り先は、絵文字を最初に開く前のタブのままにすること
+    func test_emojiSearchKeepsTheTabToReturnTo() {
+        func search(_ states: VariableStates) {
+            states.setTab(.system(.emoji_tab))
+            states.setTab(.system(.user_japanese))
+            states.upsideComponent = .search([.emoji])
+        }
+        func returnToEmoji(_ states: VariableStates) {
+            states.returnToTabBeforeSearch()
+            states.setTab(.system(.emoji_tab))
+            states.upsideComponent = nil
+        }
+
+        let states = makeStates()
+        states.setTab(.system(.user_english))
+        for _ in 0..<2 {
+            search(states)
+            returnToEmoji(states)
+            XCTAssertEqual(states.tabManager.returnTabLabel, "ABC")
+        }
+        states.setTab(.system(.last_tab))
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        XCTAssertEqual(states.keyboardLanguage, .en_US)
+
+        // 検索の途中で開いたパネルからは、検索に使っていたタブへ戻る
+        search(states)
+        states.setTab(.system(.emoji_tab))
+        states.setTab(.system(.last_tab))
+        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        returnToEmoji(states)
+        states.setTab(.system(.last_tab))
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+
+        // 言語を持たない数字のタブへ戻っても、その前に使っていた言語を保つ
+        states.setTab(.system(.flick_numbersymbols))
+        search(states)
+        returnToEmoji(states)
+        states.setTab(.system(.last_tab))
+        XCTAssertEqual(states.keyboardLanguage, .en_US)
+
+        let temporary = makeStates()
+        temporary.setKeyboardType(.URL)
+        search(temporary)
+        returnToEmoji(temporary)
+        temporary.setTab(.system(.last_tab))
+        XCTAssertEqual(temporary.tabManager.existentialTab(), .qwerty_abc)
+    }
+
     func test_closingDropsTheTemporaryTabWithoutReloading() {
         let states = makeStates()
         states.setKeyboardType(.numberPad)

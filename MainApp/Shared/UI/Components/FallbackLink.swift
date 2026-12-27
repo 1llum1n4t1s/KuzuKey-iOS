@@ -12,34 +12,20 @@ struct FallbackLink: View {
     @State private var showAlert = false
     private let title: LocalizedStringKey
     private let url: URL
-    private let icon: Icon
-    enum Icon {
-        case link
-        case mail
-        var systemImage: String {
-            switch self {
-            case .link: return "arrow.up.forward.square"
-            case .mail: return "envelope"
-            }
-        }
-    }
 
-    init(_ title: LocalizedStringKey, destination: String, icon: Icon = .link) {
+    init(_ title: LocalizedStringKey, destination: String) {
         self.title = title
         self.url = URL(string: destination)!
-        self.icon = icon
     }
 
-    init(_ title: LocalizedStringKey, destination: URL, icon: Icon = .link) {
+    init(_ title: LocalizedStringKey, destination: URL) {
         self.title = title
         self.url = destination
-        self.icon = icon
     }
 
-    init(verbatim title: String, destination: String, icon: Icon = .link) {
+    init(verbatim title: String, destination: String) {
         self.title = LocalizedStringKey("\(title)")
         self.url = URL(string: destination)!
-        self.icon = icon
     }
 
     var body: some View {
@@ -51,7 +37,7 @@ struct FallbackLink: View {
                 self.showAlert = true
             }
         } label: {
-            Label(title, systemImage: icon.systemImage)
+            Label(title, systemImage: "arrow.up.forward.square")
         }
         .alert("ブラウザを開けませんでした", isPresented: $showAlert) {
             Button("OK") {

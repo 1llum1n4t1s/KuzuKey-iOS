@@ -6,6 +6,7 @@ enum UserDictionaryMigrationRunner {
     private static let flagKey = "user_dict_migration_v1_done"
     private static let userDictKey = "user_dict"
     private static let backupKey = "user_dict_backup_v1"
+    private static let repairFlagKey = "user_dict_random_string_repair_done"
 
     @MainActor static func runIfNeeded() {
         let templates = TemplateData.load()
@@ -47,6 +48,19 @@ enum UserDictionaryMigrationRunner {
             updated.save()
             AdditionalDictManager().userDictUpdate()
         }
+        repairRandomStringsIfNeeded()
+    }
+
+    /// 壊れた文字列は読み込むときに直るので、一度だけ保存し直して、変換候補に使う辞書も作り直す
+    @MainActor private static func repairRandomStringsIfNeeded() {
+        guard !UserDefaults.standard.bool(forKey: repairFlagKey) else {
+            return
+        }
+        if let userDict = UserDictionary.get(), userDict.items.contains(where: { $0.formatLiteral?.hasPrefix("<random") == true }) {
+            userDict.save()
+            AdditionalDictManager().userDictUpdate()
+        }
+        UserDefaults.standard.set(true, forKey: repairFlagKey)
     }
 
     #if DEBUG

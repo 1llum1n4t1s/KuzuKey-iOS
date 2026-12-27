@@ -1,5 +1,4 @@
 import SwiftUI
-import func SwiftUtils.debug
 
 @MainActor
 struct SettingsCategoryView: View {
@@ -24,36 +23,8 @@ struct SettingsCategoryView: View {
                     }
                 }
             }
-            #if DEBUG
-            if category == .dictionary {
-                HotfixDictionaryDebugSection()
-            }
-            #endif
         }
         .navigationTitle(Text(category.title))
         .navigationBarTitleDisplayMode(.inline)
     }
 }
-
-#if DEBUG
-private struct HotfixDictionaryDebugSection: View {
-    var body: some View {
-        Section("デバッグ") {
-            Button {
-                Task {
-                    do {
-                        try await HotfixDictionaryV1.updateIfRequired(ignoreFrequency: true)
-                    } catch {
-                        debug("HotfixDictionaryDebugSection", error)
-                    }
-                }
-            } label: {
-                LabeledContent("ホットフィックス") {
-                    Text(verbatim: HotfixDictionaryV1.cachedTag ?? "-")
-                        .monospaced()
-                }
-            }
-        }
-    }
-}
-#endif

@@ -76,6 +76,8 @@ public struct TabManager {
     private var lastTab: ManagerTab?
     /// 一時的なタブから移動したときの、そのタブ。戻るときに`lastTab`の上へ重ねる。
     private var lastTemporalTab: ManagerTab?
+    /// 絵文字の検索を始める前の戻り先
+    private var tabBeforeSearch: (tab: ManagerTab, temporalTab: ManagerTab?, language: KeyboardLanguage)?
     /// 絵文字や記号一覧を開く前の言語。言語を持たない数字のタブへ戻るときに使う。
     private var lastTextLanguage: KeyboardLanguage = .ja_JP
 
@@ -186,6 +188,24 @@ public struct TabManager {
         if changesTab {
             let actualTab = Self.existentialTab(of: self.tab, config: config)
             self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language ?? self.lastTextLanguage)
+        }
+    }
+
+    /// 検索は日本語のタブへ移るので、始める前の戻り先を覚えておく
+    mutating func beginSearch() {
+        self.tabBeforeSearch = self.lastTab.map { ($0, self.lastTemporalTab, self.lastTextLanguage) }
+    }
+
+    mutating func endSearch() {
+        self.tabBeforeSearch = nil
+    }
+
+    /// 検索から元の絵文字のパネルへ戻る前に呼ぶ。検索用のタブではなく、検索を始める前のタブが戻り先になる。
+    @MainActor mutating func returnToTabBeforeSearch(variableStates: VariableStates) {
+        if let tabBeforeSearch {
+            self.currentTab = tabBeforeSearch.tab
+            self.temporalTab = tabBeforeSearch.temporalTab
+            variableStates.keyboardLanguage = tabBeforeSearch.language
         }
     }
 

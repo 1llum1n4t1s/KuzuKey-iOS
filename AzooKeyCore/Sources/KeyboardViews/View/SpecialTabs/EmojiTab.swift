@@ -358,6 +358,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             .frame(minWidth: 0, maxWidth: variants.isEmpty ? .infinity : metrics.footerButtonWidth(44))
             .frame(height: metrics.footerButtonHeight)
             .background(PanelButtonBackground<Extension>(isSelected: false))
+            .frame(height: metrics.footerHeight)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -387,7 +388,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                         .frame(minWidth: 44)
                         .frame(height: metrics.footerButtonHeight)
                     }
-                    .buttonStyle(EmojiButtonStyle<Extension>())
+                    .buttonStyle(EmojiButtonStyle<Extension>(hitHeight: metrics.footerHeight))
                     .disabled(!data.candidate.inputable)
                     .contextMenu {
                         ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: false)
@@ -396,7 +397,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: metrics.footerButtonHeight)
+        .frame(height: metrics.footerHeight)
     }
 
     private var expandButton: some View {
@@ -413,6 +414,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 .foregroundStyle(theme.textColor.color)
                 .frame(width: metrics.footerButtonWidth(44), height: metrics.footerButtonHeight)
                 .background(PanelButtonBackground<Extension>(isSelected: false))
+                .frame(height: metrics.footerHeight)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -465,6 +467,8 @@ private enum EmojiFileCache {
 
 private struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
     @Environment(Extension.Theme.self) private var theme
+    /// 見た目より広く反応させるときの、押せる高さ
+    var hitHeight: CGFloat?
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -472,6 +476,7 @@ private struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtens
                 configuration.isPressed ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
                 in: RoundedRectangle(cornerRadius: 8)
             )
+            .frame(height: hitHeight)
             .contentShape(Rectangle())
     }
 }

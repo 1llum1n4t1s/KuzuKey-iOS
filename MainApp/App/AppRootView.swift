@@ -9,25 +9,23 @@ struct AppRootView: View {
 
     var body: some View {
         @Bindable var onboarding = onboarding
-        ZStack {
-            AppTabView()
-                .onAppear {
-                    onboarding.presentInterruptedTutorialIfNeeded()
-                }
-                .task {
-                    await AppLaunchTasks.performMaintenance()
-                }
-                .fullScreenCover(isPresented: $onboarding.isPresented, content: {
-                    EnableAzooKeyView(resumeProgress: onboarding.resumeProgress)
-                })
-                .onOpenURL(perform: router.open)
-            AppDataUpdateOverlay()
-        }
-        .onChange(of: scenePhase, initial: true) {
-            keyboardConfiguration.reloadFullAccess()
-            if scenePhase == .active {
-                keyboardConfiguration.reloadLayouts()
+        AppTabView()
+            .onAppear {
+                onboarding.presentInterruptedTutorialIfNeeded()
             }
-        }
+            .task {
+                await AppLaunchTasks.performMaintenance()
+            }
+            .fullScreenCover(isPresented: $onboarding.isPresented, content: {
+                EnableAzooKeyView(resumeProgress: onboarding.resumeProgress)
+            })
+            .onOpenURL(perform: router.open)
+            .onChange(of: scenePhase, initial: true) {
+                keyboardConfiguration.reloadFullAccess()
+                if scenePhase == .active {
+                    keyboardConfiguration.reloadLayouts()
+                    onboarding.reloadKeyboardActivation()
+                }
+            }
     }
 }
