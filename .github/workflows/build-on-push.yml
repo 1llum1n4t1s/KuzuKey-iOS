@@ -2,10 +2,23 @@ name: Build on push
 
 on:
   push:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
 
 permissions:
   contents: read
+
+# 続けてpushしたときは、最新のコミットだけを確かめます。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 無料枠で同時に動くmacOSのジョブは5つまでです。1回のpushのジョブをこれ以下に保つと、待ち時間が出ません。
 
 jobs:
   build:
@@ -27,10 +40,12 @@ jobs:
       - name: Cache DerivedData
         uses: actions/cache@v6
         with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-derived-data-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          path: |
+            ~/Library/Developer/Xcode/DerivedData
+            AzooKeyCore/.build
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-build-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-derived-data-
+            ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-build-
 
       - name: Build Project
         run: |
@@ -40,13 +55,35 @@ jobs:
                      -configuration Release \
                      CODE_SIGNING_ALLOWED=NO
 
-  layout_tests:
-    name: Build and Layout Tests (Xcode 27.1)
+      - name: Build packages for macOS
+        # TODO: add KeyboardViews
+        run: |
+          swift build --package-path AzooKeyCore --target CustardKit
+          swift build --package-path AzooKeyCore --target SwiftUIUtils
+          swift build --package-path AzooKeyCore --target KeyboardThemes
+
+      - name: Run CustardKit tests
+        working-directory: AzooKeyCore
+        run: |
+          xcodebuild test \
+            -scheme CustardKitTests \
+            -destination 'platform=macOS'
+
+  xcode_27:
+    name: ${{ matrix.name }} (Xcode 27.1)
     # 時間のかかるビルド・回帰・UIテストはmainへのマージ後に実行します。
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     # iOS 27.1 SDKが入っているGitHub公式のプレビューイメージを使っています。
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Release Build
+            id: build
+          - name: Layout Tests
+            id: layout-tests
     defaults:
       run:
         shell: bash
@@ -66,11 +103,12 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-derived-data-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-${{ matrix.id }}-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-derived-data-
+            ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-${{ matrix.id }}-
 
       - name: Build with Xcode 27.1
+        if: matrix.id == 'build'
         run: |
           mkdir -p TestResults
           xcodebuild build -project azooKey.xcodeproj \
@@ -78,7 +116,9 @@ jobs:
             CODE_SIGNING_ALLOWED=NO | tee TestResults/build.log
 
       - name: Run keyboard regression tests
+        if: matrix.id == 'layout-tests'
         run: |
+          mkdir -p TestResults
           xcodebuild test -project azooKey.xcodeproj -scheme KeyboardLayoutTests \
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
             -resultBundlePath TestResults/keyboard.xcresult \
@@ -90,33 +130,27 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: layout-test-results
+          name: xcode-27-${{ matrix.id }}-results
           path: TestResults
           if-no-files-found: warn
           retention-days: 14
 
   app_ui_tests:
     name: App UI Tests (${{ matrix.name }})
-    # プレビューイメージは余力が少なく、シミュレータの起動中にビルドすると止まることがあります。
     # 端末ごとに実行環境を分け、ビルドを終えてからシミュレータを起動します。
-    # iPadはiOS 27だと起動するだけで止まるため、対応する最小のiOS 18系で動かします。
+    # Xcode 27のプレビューイメージでは、アプリの操作中に止まることがよくあるので、
+    # 対応する最小のiOS 18系で動かします。iOS 27はLayout Testsで確かめます。
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    runs-on: macos-15
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
           - name: iPhone
-            device: iPhone 18 Pro
-            runner: xcode-27
-            xcode: "27.1"
-            runtime: iOS-27-0
+            device: iPhone 16 Pro
           - name: iPad
             device: iPad mini (A17 Pro)
-            runner: macos-15
-            xcode: "26.3"
-            runtime: iOS-18-6
     defaults:
       run:
         shell: bash
@@ -130,7 +164,15 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: ${{ matrix.xcode }}
+          xcode-version: "26.3"
+
+      - name: Cache DerivedData
+        uses: actions/cache@v6
+        with:
+          path: DerivedData
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-ui-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-ui-tests-
 
       - name: Build app UI tests
         timeout-minutes: 25
@@ -146,7 +188,7 @@ jobs:
         timeout-minutes: 15
         env:
           DEVICE_NAME: ${{ matrix.device }}
-          RUNTIME_NAME: ${{ matrix.runtime }}
+          RUNTIME_NAME: iOS-18-6
         run: |
           device_id=$(xcrun simctl list devices available --json | python3 -c '
           import json, os, sys
