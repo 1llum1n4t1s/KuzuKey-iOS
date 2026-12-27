@@ -47,7 +47,24 @@ final class TabSwitchKeyTests: XCTestCase {
         }
     }
 
-    /// 地球儀キーが要らない端末では、右隣のキーが広がり、段にすき間も重なりも残らないこと
+    /// フリックの言語のキーは、未確定の文字がある間だけ「カナ」になること
+    func test_flickLanguageKeyBecomesKatakanaKeyOnlyWhileComposing() throws {
+        let position = CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 2))
+        for custard in [Custard.flickJapanese, .flickEnglish, .flickNumberSymbols] {
+            let states = makeStates()
+            let idle = try actions(position, custard: custard, states: states)
+            states.setEnterKeyState(.complete)
+            XCTAssertEqual(try actions(position, custard: custard, states: states), [.completeCharacterForm([.katakana])])
+            states.setEnterKeyState(.return)
+            XCTAssertEqual(try actions(position, custard: custard, states: states), idle)
+            XCTAssertNotEqual(idle, [.completeCharacterForm([.katakana])])
+        }
+        let states = makeStates()
+        states.setEnterKeyState(.complete)
+        XCTAssertEqual(try actions(.gridFit(.init(x: 0, y: 3)), custard: .qwertyJapanese, states: states), [.moveTab(.system(.user_english))])
+    }
+
+    /// 地球儀キーが要らない端末では、隣のキーが広がり、段にすき間も重なりも残らないこと
     func test_keyNextToTheGlobeFillsItsPlaceWhenItIsNotNeeded() throws {
         let original = SemiStaticStates.shared.needsInputModeSwitchKey
         defer {
@@ -59,15 +76,17 @@ final class TabSwitchKeyTests: XCTestCase {
                 SemiStaticStates.shared.setNeedsInputModeSwitchKey(needsGlobe)
                 let positions = custard.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self).map(\.position)
                 XCTAssertEqual(positions.count, custard.interface.keys.count - (needsGlobe ? 0 : 1))
-                let bottom = try XCTUnwrap(positions.map(\.y).max())
-                let row = positions.filter { $0.y == bottom }.sorted { $0.x < $1.x }
+                let bottom = try XCTUnwrap(positions.map { $0.y + $0.height }.max())
+                let row = positions.filter { $0.y + $0.height == bottom }.sorted { $0.x < $1.x }
                 var end: CGFloat = 0
                 for key in row {
                     XCTAssertEqual(key.x, end, accuracy: 0.001)
                     end = key.x + key.width
                 }
-                // フリックの右端は、上の段から続く確定キー
-                XCTAssertEqual(end, isFlick ? 4 : 10, accuracy: 0.001)
+                XCTAssertEqual(end, isFlick ? 5 : 10, accuracy: 0.001)
+                if isFlick {
+                    XCTAssertEqual(row.first?.height, needsGlobe ? 1 : 2)
+                }
             }
         }
     }

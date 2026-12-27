@@ -45,7 +45,7 @@ extension CustardInterface {
 
 private extension CustardInterface {
     /// 画面に出すキーと、その位置。
-    /// 地球儀キーが要らない端末では、そのキーを出さず、右隣のキーを左へ広げる。
+    /// 地球儀キーが要らない端末では、そのキーを出さず、フリックは上のキーを下へ、QWERTY は右隣のキーを左へ広げる。
     var visibleGridKeys: [GridFitPositionSpecifier: CustardInterfaceKey] {
         var gridKeys: [GridFitPositionSpecifier: CustardInterfaceKey] = [:]
         var globe: GridFitPositionSpecifier?
@@ -60,6 +60,16 @@ private extension CustardInterface {
             }
         }
         guard let globe else {
+            return gridKeys
+        }
+        if self.keyStyle == .tenkeyStyle {
+            let upperKeys = gridKeys.keys.filter { $0.x == globe.x && $0.y < globe.y }
+            if let position = upperKeys.max(by: { $0.y < $1.y }), let key = gridKeys.removeValue(forKey: position) {
+                let bottom: Double = globe.y + globe.height
+                var extended = position
+                extended.height = bottom - position.y
+                gridKeys[extended] = key
+            }
             return gridKeys
         }
         let rightKeys = gridKeys.keys.filter { $0.y == globe.y && $0.x > globe.x }
@@ -140,7 +150,10 @@ public extension CustardInterface {
                 case .changeKeyboard, .inputModeSwitch:
                     UnifiedChangeKeyboardKeyModel<Extension>()
                 case .qwertyLanguageSwitch, .languageSwitch:
-                    LanguageSwitchKeyModel<Extension>(textSize: self.keyStyle == .pcStyle ? .small : .large)
+                    LanguageSwitchKeyModel<Extension>(
+                        textSize: self.keyStyle == .pcStyle ? .small : .large,
+                        becomesKatakanaKey: self.keyStyle == .tenkeyStyle
+                    )
                 case .qwertyShift:
                     QwertyShiftKeyModel<Extension>()
                 case .qwertyDynamicChange:

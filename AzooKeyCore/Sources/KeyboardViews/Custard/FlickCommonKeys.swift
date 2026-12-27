@@ -19,23 +19,4 @@ extension CustardInterfaceCustomKey {
             ]
         )
     }
-
-    /// 入力中の文字をカタカナで確定するキー。上フリックでは半角にする。
-    static func flickKatakana() -> Self {
-        .init(
-            design: .init(label: .text("カナ"), color: .special),
-            press_actions: [.completeCharacterForm([.katakana])],
-            longpress_actions: .none,
-            variations: [
-                .init(
-                    type: .flickVariation(.top),
-                    key: .init(
-                        design: .init(label: .text("ｶﾅ")),
-                        press_actions: [.completeCharacterForm([.halfwidthKatakana])],
-                        longpress_actions: .none
-                    )
-                ),
-            ]
-        )
-    }
 }
