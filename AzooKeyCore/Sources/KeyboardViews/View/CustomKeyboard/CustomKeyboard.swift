@@ -82,13 +82,18 @@ public extension CustardInterface {
             return position
         }
 
-        return self.keys.reduce(into: []) { models, value in
+        // クロージャーの中に書くと、型の推論に時間がかかりすぎて、遅い環境でビルドできない
+        var models: [(position: UnifiedPositionSpecifier, model: any UnifiedKeyModelProtocol<Extension>)] = []
+        for value in self.keys {
             guard case var .gridFit(data) = value.key, !hiddenPositions.contains(data) else {
-                return
+                continue
             }
-            if let hidden = hiddenPositions.first(where: { $0.y == data.y && abs($0.x + $0.width - data.x) < 0.01 }) {
-                data.width += data.x - hidden.x
-                data.x = hidden.x
+            for hidden in hiddenPositions where hidden.y == data.y {
+                let hiddenEnd: Double = hidden.x + hidden.width
+                if abs(hiddenEnd - data.x) < 0.01 {
+                    data.width += data.x - hidden.x
+                    data.x = hidden.x
+                }
             }
             let pos = UnifiedPositionSpecifier(
                 x: CGFloat(data.x),
@@ -199,6 +204,7 @@ public extension CustardInterface {
                 models.append((pos, model))
             }
         }
+        return models
     }
     func tabDesign(
         interfaceSize: CGSize,
