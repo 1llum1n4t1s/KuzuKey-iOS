@@ -48,6 +48,7 @@ struct TipsHomeView: View {
         case .deleteSentence: SmoothDeleteTipsView()
         case .capsLock: CapsLockTipsView()
         case .emoji: EmojiKaomojiTipsView()
+        case .passwordAutoFill: PasswordAutoFillTipsView()
         case .keyboardSize: OneHandedModeTipsView()
         case .largeText: KanjiLargeTextTipsView()
         case .zenzai: ZenzaiSettingView(title: article.title)

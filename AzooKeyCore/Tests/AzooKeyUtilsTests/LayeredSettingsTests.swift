@@ -1,4 +1,5 @@
 @testable import AzooKeyUtils
+import KeyboardViews
 import XCTest
 
 @MainActor
@@ -32,6 +33,20 @@ final class LayeredSettingsTests: XCTestCase {
         settings.set(true, forKey: "a")
         XCTAssertEqual(settings.object(forKey: "a") as? Bool, true)
         XCTAssertNil(shared.object(forKey: "a"))
+    }
+
+    func test_layoutChoiceIsNeededUntilALayoutIsSaved() {
+        let settings = makeSettings()
+        XCTAssertTrue(AzooKeySettingProvider.needsLayoutChoice(in: settings))
+        // 既定と同じ配列を選んだときも、フルアクセスがないときも、もう聞かない
+        settings.set(JapaneseKeyboardLayout.defaultValue.saveValue, forKey: JapaneseKeyboardLayout.key)
+        XCTAssertFalse(AzooKeySettingProvider.needsLayoutChoice(in: settings))
+        XCTAssertNil(shared.object(forKey: JapaneseKeyboardLayout.key))
+    }
+
+    func test_layoutChoiceIsNotNeededAfterChoosingInTheApp() {
+        shared.set(LanguageLayout.qwerty.saveValue, forKey: EnglishKeyboardLayout.key)
+        XCTAssertFalse(AzooKeySettingProvider.needsLayoutChoice(in: makeSettings()))
     }
 
     func test_laterChangeInTheAppWins() {

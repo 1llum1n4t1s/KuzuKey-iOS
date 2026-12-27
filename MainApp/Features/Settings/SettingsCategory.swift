@@ -32,7 +32,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .inputMethod: "フリックとローマ字の切り替え、キーの動作"
         case .conversion: "ライブ変換、Zenzai、変換候補、学習"
         case .dictionary: "単語の登録、連絡先、絵文字と顔文字"
-        case .appearance: "文字サイズ、音と振動、カーソルバー"
+        case .appearance: "文字サイズ、音と振動、片手モード"
         case .support: "使い方、お問い合わせ、アプリの情報"
         }
     }
@@ -52,7 +52,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .inputMethod: [
             .init(title: nil, items: [.japaneseLayout]),
             .init(title: nil, items: [.englishLayout]),
-            .init(title: "キーの動作", items: [.flickSensitivity, .nextCandidateKey, .pasteButton])
+            .init(title: "キーの動作", items: [.flickOnly, .flickSensitivity, .nextCandidateKey])
         ]
         case .conversion: [
             .init(title: "ライブ変換", items: [.liveConversion, .automaticCompletion]),
@@ -68,7 +68,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .appearance: [
             .init(title: "文字サイズ", items: [.resultFontSize]),
             .init(title: "音と振動", items: [.keySound, .keyHaptics]),
-            .init(title: "カーソルバーと片手モード", items: [.cursorBar, .oneHandedMode]),
+            .init(title: "片手モード", items: [.oneHandedMode]),
             .init(title: "コピーの履歴", items: [.clipboardHistory, .pastePermission])
         ]
         case .support: [

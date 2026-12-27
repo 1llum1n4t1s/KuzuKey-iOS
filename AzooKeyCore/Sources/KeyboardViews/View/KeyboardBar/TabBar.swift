@@ -29,12 +29,9 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var undoAction: ActionType? {
-        // 設定と着せ替えの項目は取り消しと入れ替わる。開いている間に入れ替えると、閉じるボタンが無くなる
-        switch variableStates.tabManager.existentialTab() {
-        case .special(.quick_settings), .special(.theme_list): return nil
-        default: break
-        }
-        guard let undoAction = variableStates.undoAction,
+        // 設定の項目は取り消しと入れ替わる。開いている間に入れ替えると、閉じるボタンが無くなる
+        guard variableStates.tabManager.existentialTab() != .special(.quick_settings),
+              let undoAction = variableStates.undoAction,
               undoAction.textChangedCount == variableStates.textChangedCount else {
             return nil
         }
@@ -52,7 +49,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         } else {
             TabBarItem.items(
                 undoAction: undoAction,
-                includesEmoji: SemiStaticStates.shared.needsInputModeSwitchKey,
                 includesClipboardHistory: variableStates.tabManager.existentialTab() == .special(.clipboard_history_tab)
                     || variableStates.clipboardHistoryManager.config.enabled && SemiStaticStates.shared.hasFullAccess
             )
@@ -124,19 +120,49 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .accessibilityLabel(Text(title))
     }
 
+    private func buttons(_ items: ArraySlice<TabBarItem>) -> some View {
+        ForEach(items.indices, id: \.self) { index in
+            self.button(items[index])
+        }
+    }
+
+    private var showsReturnButton: Bool {
+        variableStates.barState == .tab && variableStates.resultModel.displayState != .nothing
+    }
+
+    @ViewBuilder
+    private var trailingButton: some View {
+        if showsSymbols {
+            self.closeButton("記号の候補を閉じる") {
+                self.hidesSymbols = true
+            }
+        } else if showsReturnButton {
+            self.closeButton("予測候補に戻る") {
+                self.action.registerAction(.setTabBar(.off), variableStates: variableStates)
+            }
+        }
+    }
+
     var body: some View {
         HStack(spacing: 0) {
-            ForEach(items.indices, id: \.self) { index in
-                self.button(items[index])
-            }
-            if showsSymbols {
-                self.closeButton("記号の候補を閉じる") {
-                    self.hidesSymbols = true
+            let items = items
+            if let center = items.firstIndex(where: \.isCentered) {
+                // 左右の項目の数が違っても中央がずれないように、左右を同じ幅にする
+                let sideCount = max(center, items.count - center - 1 + (showsReturnButton ? 1 : 0))
+                HStack(spacing: 0) {
+                    self.buttons(items[..<center])
                 }
-            } else if variableStates.barState == .tab, variableStates.resultModel.displayState != .nothing {
-                self.closeButton("予測候補に戻る") {
-                    self.action.registerAction(.setTabBar(.off), variableStates: variableStates)
+                .frame(maxWidth: .infinity)
+                self.button(items[center])
+                    .frame(width: max(0, variableStates.interfaceSize.width - 8) / CGFloat(sideCount * 2 + 1))
+                HStack(spacing: 0) {
+                    self.buttons(items[(center + 1)...])
+                    self.trailingButton
                 }
+                .frame(maxWidth: .infinity)
+            } else {
+                self.buttons(items[...])
+                self.trailingButton
             }
         }
         .padding(.horizontal, 4)

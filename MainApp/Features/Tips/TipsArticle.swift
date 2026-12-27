@@ -7,7 +7,7 @@ enum TipsArticle: String, Hashable, Identifiable {
     // はじめに
     case inputStyle, fullAccess
     // 打つ・直す
-    case cursor, deleteSentence, capsLock, emoji
+    case cursor, deleteSentence, capsLock, emoji, passwordAutoFill
     // 見やすくする
     case keyboardSize, largeText
     // 変換を便利にする
@@ -24,7 +24,7 @@ enum TipsArticle: String, Hashable, Identifiable {
 
     static let groups: [Group] = [
         .init(title: "はじめに", articles: [.inputStyle, .fullAccess]),
-        .init(title: "打つ・直す", articles: [.cursor, .deleteSentence, .capsLock, .emoji]),
+        .init(title: "打つ・直す", articles: [.cursor, .deleteSentence, .capsLock, .emoji, .passwordAutoFill]),
         .init(title: "見やすくする", articles: [.keyboardSize, .largeText]),
         .init(title: "変換を便利にする", articles: [.zenzai, .dateTime, .contacts]),
         .init(title: "困ったときは", articles: [.keyboardNotShown, .brokenInput, .pasteDialog, .contact])
@@ -40,6 +40,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .deleteSentence: "文頭まで一気に消す"
         case .capsLock: "大文字に固定する"
         case .emoji: "絵文字と記号を入れる"
+        case .passwordAutoFill: "保存したパスワードを入れる"
         case .keyboardSize: "大きさを変える・片手で使う"
         case .largeText: "文字を大きく見る"
         case .zenzai: "Zenzaiで変換する"
@@ -56,15 +57,16 @@ enum TipsArticle: String, Hashable, Identifiable {
     @MainActor func summary(in configuration: KeyboardConfigurationState) -> LocalizedStringResource {
         switch self {
         case .inputStyle: "フリックかローマ字を、日本語と英語で別々に選べます"
-        case .fullAccess: "振動、ペースト、コピーの履歴、連絡先"
+        case .fullAccess: "振動、コピーの履歴、連絡先"
         case .cursor: "「空白」を長押し"
         case .deleteSentence: "削除キーを左へフリック"
         case .capsLock: configuration.englishLayout == .flick ? "「a/A」を上へフリック" : "シフトキーを長押し"
         case .emoji: "顔のマークのボタンを押す"
-        case .keyboardSize: "キーの上のサイズ変更ボタンを押す"
+        case .passwordAutoFill: "キーの上の鍵のボタンを押す"
+        case .keyboardSize: "設定ボタンを押し、「大きさと音」を選ぶ"
         case .largeText: "変換候補を長押し"
         case .zenzai: "端末の中のAIが、文脈に合わせて変換します"
-        case .dateTime: "ユーザ辞書に、日時に変わる単語を登録"
+        case .dateTime: "「きょう」などと入力して、候補から選ぶ"
         case .contacts: "家族や友人の名前を候補に出します"
         case .keyboardNotShown: "インストールした直後や、一部のアプリで"
         case .brokenInput: "一部のアプリで、うまく入力できない"
@@ -81,6 +83,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .deleteSentence: "delete.left"
         case .capsLock: "capslock"
         case .emoji: "face.smiling"
+        case .passwordAutoFill: "key"
         case .keyboardSize: "aspectratio"
         case .largeText: "plus.magnifyingglass"
         case .zenzai: "sparkles"

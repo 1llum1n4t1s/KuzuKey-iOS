@@ -1,9 +1,9 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 着せ替えを、本体アプリを開かずに選ぶタブ。
+/// 設定のパネルの中で、着せ替えを選ぶ一覧。
 @MainActor
-struct ThemeListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
+struct ThemeChoiceGrid<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.userActionManager) private var action
@@ -16,11 +16,9 @@ struct ThemeListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     var body: some View {
-        PanelTabContainer<Extension, _>(title: "着せ替え", appLinkTitle: "アプリで作る", appURL: "kuzukey://theme") {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
-                ForEach(choices) { choice in
-                    button(choice)
-                }
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
+            ForEach(choices) { choice in
+                button(choice)
             }
         }
         .onAppear {

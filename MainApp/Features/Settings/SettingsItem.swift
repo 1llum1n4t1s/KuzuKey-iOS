@@ -6,13 +6,13 @@ import SwiftUtils
 /// 設定画面に並ぶ項目。分類の画面と検索結果は、どちらもこの一覧から作る。
 enum SettingsItem: String, Hashable, Identifiable {
     // 入力方法
-    case japaneseLayout, englishLayout, flickSensitivity, nextCandidateKey, pasteButton
+    case japaneseLayout, englishLayout, flickOnly, flickSensitivity, nextCandidateKey
     // 変換と学習
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset, markedText
     // 辞書
     case userDictionary, osUserDictionary, contactImport, additionalDictionary
     // 見た目と操作感
-    case resultFontSize, keySound, keyHaptics, cursorBar, oneHandedMode, clipboardHistory, pastePermission
+    case resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
     // 使い方とサポート
     case tips, contact, contribution, version, updateHistory, urlScheme, privacyPolicy, termsOfService, sourceCode, licenses
 
@@ -22,9 +22,9 @@ enum SettingsItem: String, Hashable, Identifiable {
         switch self {
         case .japaneseLayout: "日本語キーボード"
         case .englishLayout: "英語キーボード"
+        case .flickOnly: FlickOnly.title
         case .flickSensitivity: FlickSensitivitySettingKey.title
         case .nextCandidateKey: UseNextCandidateKey.title
-        case .pasteButton: EnablePasteButton.title
         case .liveConversion: LiveConversionInputMode.title
         case .automaticCompletion: AutomaticCompletionStrengthKey.title
         case .zenzai: EnableZenzai.title
@@ -40,7 +40,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .resultFontSize: ResultViewFontSize.title
         case .keySound: EnableKeySound.title
         case .keyHaptics: EnableKeyHaptics.title
-        case .cursorBar: UseReflectStyleCursorBar.title
         case .oneHandedMode: HideResetButtonInOneHandedMode.title
         case .clipboardHistory: EnableClipboardHistoryManagerTab.title
         case .pastePermission: "ペーストの確認が何度も出る"
@@ -61,9 +60,9 @@ enum SettingsItem: String, Hashable, Identifiable {
     private var keywords: [String] {
         switch self {
         case .japaneseLayout, .englishLayout: ["キーボードの種類", "レイアウト", "配列", "入力方式", "フリック", "ローマ字", "にほんご", "えいご", "layout", "flick", "qwerty"]
+        case .flickOnly: ["ケータイ入力", "ガラケー", "トグル入力", "連打", "同じキー", "あいうえお", "multi-tap"]
         case .flickSensitivity: ["かんど", "反応", "誤入力", "sensitivity"]
         case .nextCandidateKey: ["空白キー", "スペース", "じこうほ", "space"]
-        case .pasteButton: ["ペーストキー", "貼り付け", "はりつけ", "フルアクセス", "paste"]
         case .liveConversion: ["自動変換", "らいぶへんかん", "live"]
         case .automaticCompletion: ["ライブ変換", "じどうかくてい", "live"]
         case .zenzai: ["ぜんざい", "AI", "ニューラル", "優先度", "エフォート", "精度", "重い", "effort"]
@@ -78,7 +77,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .resultFontSize: ["フォント", "大きさ", "もじさいず", "font"]
         case .keySound: ["サウンド", "クリック音", "おと", "sound"]
         case .keyHaptics: ["バイブ", "触覚", "しんどう", "フルアクセス", "haptics"]
-        case .cursorBar: ["カーソル移動", "cursor"]
         case .oneHandedMode: ["かたて", "one-handed"]
         case .clipboardHistory, .pastePermission: ["クリップボード履歴", "コピー履歴", "ペースト", "りれき", "フルアクセス", "clipboard"]
         case .tips: ["ヘルプ", "説明", "つかいかた", "help"]
@@ -94,7 +92,7 @@ enum SettingsItem: String, Hashable, Identifiable {
     /// 端末や現在の入力方法に関係のない項目は出さない。
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
-        case .flickSensitivity, .pasteButton:
+        case .flickOnly, .flickSensitivity:
             configuration.japaneseLayout == .flick || configuration.englishLayout == .flick
         case .keyHaptics:
             SemiStaticStates.shared.hapticsAvailable

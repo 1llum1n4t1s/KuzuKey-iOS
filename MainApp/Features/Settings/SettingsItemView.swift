@@ -15,12 +15,12 @@ struct SettingsItemView: View {
             LanguageLayoutSettingView(.japaneseKeyboardLayout, language: .japanese)
         case .englishLayout:
             LanguageLayoutSettingView(.englishKeyboardLayout, language: .english)
+        case .flickOnly:
+            BoolSettingView(.flickOnly)
         case .flickSensitivity:
             FlickSensitivitySettingView()
         case .nextCandidateKey:
             BoolSettingView(.useNextCandidateKey)
-        case .pasteButton:
-            BoolSettingView(.enablePasteButton)
         case .liveConversion:
             BoolSettingView(.liveConversion)
         case .automaticCompletion:
@@ -56,8 +56,6 @@ struct SettingsItemView: View {
             BoolSettingView(.enableKeySound)
         case .keyHaptics:
             BoolSettingView(.enableKeyHaptics)
-        case .cursorBar:
-            BoolSettingView(.useReflectStyleCursorBar)
         case .oneHandedMode:
             BoolSettingView(.hideResetButtonInOneHandedMode)
         case .clipboardHistory:
@@ -102,9 +100,9 @@ struct SettingsItemView: View {
                 Text(item.title)
             }
         case .privacyPolicy:
-            FallbackLink("プライバシーポリシー", destination: Self.documentURL("privacy-policy"))
+            FallbackLink("プライバシーポリシー", destination: AppDocument.privacyPolicy.url)
         case .termsOfService:
-            FallbackLink("利用規約", destination: Self.documentURL("terms-of-service"))
+            FallbackLink("利用規約", destination: AppDocument.termsOfService.url)
         case .sourceCode:
             FallbackLink("GitHubでソースコードを見る", destination: URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS")!)
         case .licenses:
@@ -112,11 +110,5 @@ struct SettingsItemView: View {
                 Text(item.title)
             }
         }
-    }
-
-    /// `docs`にある規約の文書。アプリの表示と同じ言語のものを開く
-    private static func documentURL(_ name: String) -> URL {
-        let language = Bundle.main.preferredLocalizations.first == "ja" ? "" : ".en"
-        return URL(string: "https://github.com/1llum1n4t1s/KuzuKey-iOS/blob/main/docs/\(name)\(language).md")!
     }
 }

@@ -16,9 +16,6 @@ struct CursorMoveTipsView: View {
             } footer: {
                 Text("右端の×を押すか、文字を入れるか消すと、バーは閉じます。何も入力していないときは、キーの上に並ぶ左右の矢印のボタンでも出せます。")
             }
-            Section("関連する設定") {
-                BoolSettingView(.useReflectStyleCursorBar)
-            }
         }
     }
 }

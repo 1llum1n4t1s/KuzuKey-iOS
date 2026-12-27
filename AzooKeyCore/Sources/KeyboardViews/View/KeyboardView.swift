@@ -15,6 +15,7 @@ import SwiftUIUtils
 public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @State private var messageManager = MessageManager(necessaryMessages: Extension.MessageProvider.messages, userDefaults: Extension.MessageProvider.userDefaults)
     @State private var isResultViewExpanded = false
+    @State private var needsLayoutChoice = Extension.SettingProvider.needsLayoutChoice
 
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.showMessage) private var showMessage
@@ -186,7 +187,11 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             if variableStates.boolStates.isTextMagnifying {
                 LargeTextView(text: variableStates.magnifyingText, isViewOpen: $variableStates.boolStates.isTextMagnifying)
             }
-            if showMessage {
+            if showsLayoutChoice {
+                LayoutChoiceView<Extension> {
+                    self.needsLayoutChoice = false
+                }
+            } else if showMessage {
                 ForEach(messageManager.necessaryMessages, id: \.id) {data in
                     if messageManager.requireShow(data.id) {
                         MessageView(data: data, manager: $messageManager)
@@ -202,6 +207,18 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             }
         }
         .frame(height: totalBackgroundHeight)
+        .onChange(of: variableStates.settingsRevision) {
+            // 本体アプリで先に選んだときは、もう聞かない
+            self.needsLayoutChoice = Extension.SettingProvider.needsLayoutChoice
+        }
+    }
+
+    /// 数字だけの入力欄では、入力方法が関わらないので聞かない。
+    private var showsLayoutChoice: Bool {
+        guard showMessage, needsLayoutChoice, let language = variableStates.tabManager.existentialTab().language else {
+            return false
+        }
+        return language != .none
     }
 
     @MainActor @ViewBuilder
@@ -231,8 +248,6 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                 EmojiTab<Extension>()
             case .symbol_list:
                 SymbolListTab<Extension>()
-            case .theme_list:
-                ThemeListTab<Extension>()
             case .quick_settings:
                 QuickSettingsTab<Extension>()
             }
@@ -245,22 +260,6 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             var interface = custard.interface
             interface.keys[.gridFit(.init(x: 4, y: 1))] = .system(.nextCandidate)
             custard.interface = interface
-        }
-        if Extension.SettingProvider.enablePasteButton, SemiStaticStates.shared.hasFullAccess {
-            let position = CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 0))
-            if case var .custom(key) = custard.interface.keys[position] {
-                key.variations.append(
-                    .init(
-                        type: .flickVariation(.top),
-                        key: .init(
-                            design: .init(label: .systemImage("doc.on.clipboard")),
-                            press_actions: [.paste],
-                            longpress_actions: .none
-                        )
-                    )
-                )
-                custard.interface.keys[position] = .custom(key)
-            }
         }
         return custard
     }

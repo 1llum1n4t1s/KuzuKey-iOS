@@ -210,7 +210,6 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         case "arrow.right": "カーソルを右に移動"
         case "arrowtriangle.left.and.line.vertical.and.arrowtriangle.right": "カーソル移動"
         case "arrow.uturn.backward": "戻る"
-        case "face.smiling": "絵文字と記号"
         case "doc.on.clipboard": "ペースト"
         default: nil
         }

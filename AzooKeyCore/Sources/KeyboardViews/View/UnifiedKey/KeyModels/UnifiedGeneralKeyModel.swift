@@ -47,8 +47,15 @@ struct UnifiedGeneralKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
         self.shouldUppercaseForEnglish = shouldUppercaseForEnglish
     }
 
-    func pressActions(variableStates _: VariableStates) -> [ActionType] {
-        centerPress
+    func pressActions(variableStates: VariableStates) -> [ActionType] {
+        guard !flickMap.isEmpty else {
+            return centerPress
+        }
+        return MultiTapInput.pressActions(
+            centerPress,
+            tab: variableStates.tabManager.existentialTab(),
+            flickOnly: Extension.SettingProvider.flickOnly
+        )
     }
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
         centerLongpress

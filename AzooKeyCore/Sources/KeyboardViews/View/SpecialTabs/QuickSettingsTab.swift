@@ -1,7 +1,7 @@
 import KeyboardThemes
 import SwiftUI
 
-/// よく変える設定を、本体アプリを開かずに切り替えるタブ。
+/// よく変える設定を、本体アプリを開かずに切り替えるタブ。下の段で分類を選ぶ。
 @MainActor
 struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
@@ -12,27 +12,131 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     @State private var japaneseLayout = Extension.SettingProvider.japaneseKeyboardLayout
     @State private var englishLayout = Extension.SettingProvider.englishKeyboardLayout
 
-    private var columnCount: Int {
-        variableStates.interfaceSize.width >= 600 ? 3 : 2
+    private var isWide: Bool {
+        variableStates.interfaceSize.width >= 600
     }
 
     var body: some View {
-        PanelTabContainer<Extension, _>(title: "設定", appLinkTitle: "アプリですべて見る", appURL: "kuzukey://settings") {
-            VStack(spacing: 6) {
+        VStack(spacing: 0) {
+            ScrollView(.vertical) {
+                VStack(spacing: 6) {
+                    content
+                }
+                .padding(.horizontal, 7.5)
+                .padding(.vertical, 4)
+            }
+            // 分類を変えたら、前の分類のスクロール位置を引き継がない
+            .id(section)
+            .frame(height: max(0, keysHeight - footerHeight))
+            footer
+        }
+        .foregroundStyle(theme.resultTextColor.color)
+        .frame(width: variableStates.interfaceSize.width)
+        // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .onAppear(perform: reload)
+    }
+
+    private var section: KeyboardSettingsSection {
+        variableStates.settingsSection
+    }
+
+    private var keysHeight: CGFloat {
+        TabDependentDesign(
+            width: 1,
+            height: 1,
+            interfaceSize: variableStates.interfaceSize,
+            layoutContext: variableStates.layoutContext
+        ).keysHeight
+    }
+
+    private var footerHeight: CGFloat {
+        max(44, keysHeight * 0.2)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch section {
+        case .input:
+            // 横向きは縦が狭いので、横に並べて下の設定も見えるようにする
+            let rows = isWide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
+            rows {
                 layoutRow("日本語", selection: japaneseLayout) { layout in
                     Extension.SettingProvider.setJapaneseKeyboardLayout(layout)
                 }
                 layoutRow("英語", selection: englishLayout) { layout in
                     Extension.SettingProvider.setEnglishKeyboardLayout(layout)
                 }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columnCount), spacing: 6) {
-                    ForEach(toggles) { toggle in
-                        toggleButton(toggle)
+            }
+            toggleGrid
+            appLink("アプリですべて見る", url: "kuzukey://settings")
+        case .conversion:
+            toggleGrid
+            appLink("アプリですべて見る", url: "kuzukey://settings")
+        case .theme:
+            ThemeChoiceGrid<Extension>()
+            appLink("アプリで作る", url: "kuzukey://theme")
+        case .sizeAndSound:
+            rowButton("キーボードの大きさを変える", systemImage: "aspectratio") {
+                KeyboardFeedback<Extension>.tabOrOtherKey()
+                // 文字のキーを見ながら変えられるように、パネルを閉じてから始める
+                self.action.registerActions([.setTabBar(.off), .moveTab(.system(.last_tab)), .enableResizingMode], variableStates: variableStates)
+            }
+            toggleGrid
+            appLink("アプリですべて見る", url: "kuzukey://settings")
+        }
+    }
+
+    private var toggleGrid: some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: isWide ? 3 : 2), spacing: 6) {
+            ForEach(toggles.filter { $0.section == section }) { toggle in
+                toggleButton(toggle)
+            }
+        }
+    }
+
+    private var footer: some View {
+        HStack(spacing: 4) {
+            ForEach(KeyboardSettingsSection.allCases, id: \.self) { item in
+                PaletteCategoryButton<Extension, _>(title: item.title, isSelected: item == section) {
+                    variableStates.settingsSection = item
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: item.systemImage)
+                            .font(.system(size: 16))
+                            .symbolVariant(item == section ? .fill : .none)
+                            .frame(height: 18)
+                        Text(item.title)
+                            .font(.caption2.weight(item == section ? .bold : .regular))
+                            .minimumScaleFactor(0.7)
                     }
                 }
             }
         }
-        .onAppear(perform: reload)
+        .padding(.horizontal, 7.5)
+        .frame(height: footerHeight)
+    }
+
+    private func appLink(_ title: LocalizedStringKey, url: String) -> some View {
+        rowButton(title, systemImage: "arrow.up.forward.app") {
+            self.action.registerAction(.openApp(url), variableStates: variableStates)
+        }
+    }
+
+    private func rowButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(theme.textColor.color)
+                .padding(.horizontal, 10)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(PanelButtonBackground<Extension>(isSelected: false))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private func reload() {

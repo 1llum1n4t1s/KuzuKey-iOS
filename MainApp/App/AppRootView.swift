@@ -19,6 +19,10 @@ struct AppRootView: View {
             .fullScreenCover(isPresented: $onboarding.isPresented, content: {
                 EnableAzooKeyView(resumeProgress: onboarding.resumeProgress)
             })
+            .onChange(of: onboarding.isPresented) {
+                // 案内の中で開いたキーボードで、入力方法を選んでいることがある
+                keyboardConfiguration.reloadLayouts()
+            }
             .onOpenURL(perform: router.open)
             .onChange(of: scenePhase, initial: true) {
                 keyboardConfiguration.reloadFullAccess()

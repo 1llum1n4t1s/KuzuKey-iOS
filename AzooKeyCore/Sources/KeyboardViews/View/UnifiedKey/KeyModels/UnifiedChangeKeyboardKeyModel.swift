@@ -4,12 +4,6 @@ import KeyboardThemes
 import SwiftUI
 
 struct UnifiedChangeKeyboardKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: UnifiedKeyModelProtocol {
-    @MainActor private var _enablePasteButton: Bool {
-        Extension.SettingProvider.enablePasteButton
-    }
-    @MainActor private var usePasteButton: Bool {
-        !SemiStaticStates.shared.needsInputModeSwitchKey && SemiStaticStates.shared.hasFullAccess && _enablePasteButton
-    }
     func pressActions(variableStates: VariableStates) -> [ActionType] {
         switch SemiStaticStates.shared.needsInputModeSwitchKey {
         case true:
@@ -21,14 +15,11 @@ struct UnifiedChangeKeyboardKeyModel<Extension: ApplicationSpecificKeyboardViewE
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
         .none
     }
-    func variationSpace(variableStates: VariableStates) -> UnifiedVariationSpace {
-        if usePasteButton {
-            return .fourWay([.top: UnifiedVariation(label: .image("doc.on.clipboard"), pressActions: [.paste])])
-        }
-        return .none
+    func variationSpace(variableStates _: VariableStates) -> UnifiedVariationSpace {
+        .none
     }
-    func isFlickAble(to direction: FlickDirection, variableStates _: VariableStates) -> Bool {
-        direction == .top && usePasteButton
+    func isFlickAble(to _: FlickDirection, variableStates _: VariableStates) -> Bool {
+        false
     }
 
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states _: VariableStates, color _: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {

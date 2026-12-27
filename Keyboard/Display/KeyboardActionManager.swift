@@ -29,10 +29,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     private var textChangeContext = TextChangeContext()
     private var hostNotificationFilter = HostNotificationFilter()
     private var pendingReportDismissTask: Task<Void, Never>?
+    private var multiTapInput = MultiTapInput()
 
     // キーボードを閉じる際に呼び出す
     // inputManagerはキーボードを閉じる際にある種の操作を行う
     @MainActor func closeKeyboard() {
+        self.multiTapInput.reset()
         self.inputManager.closeKeyboard()
         for (_, task) in self.tasks {
             task.cancel()
@@ -81,6 +83,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     }
 
     override func undoPaste(_ text: String, variableStates: VariableStates) {
+        self.multiTapInput.reset()
         self.textEditingActionDidBegin(variableStates: variableStates)
         self.shiftStateOff(variableStates: variableStates)
         self.inputManager.deletePastedText(text)
@@ -130,6 +133,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///   - candidate: 確定された候補。
     ///   - variableStates: 状態。
     override func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
+        self.multiTapInput.reset()
         if let candidate = candidate as? Candidate {
             self.inputManager.complete(candidate: candidate)
             self.registerActions(candidate.actions.map(\.action), variableStates: variableStates)
@@ -242,6 +246,9 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 self.inputManager.input(text: input, requireSetResult: requireSetResult, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle)
             }
             self.shiftStateOff(variableStates: variableStates)
+        case let .multiTapInput(key):
+            self.inputMultiTap(key, requireSetResult: requireSetResult, variableStates: variableStates)
+            return
         case let .insertMainDisplay(text):
             self.hostNotificationFilter.expectNotification(cause: .insertingIntoHost)
             self.inputManager.insertMainDisplayText(text)
@@ -373,6 +380,9 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         case .dismissKeyboard:
             self.delegate?.dismissKeyboard()
 
+        case .switchToNextKeyboard:
+            self.delegate?.advanceToNextInputMode()
+
         case let .openApp(scheme):
             delegate?.openApp(scheme: scheme)
 
@@ -402,6 +412,34 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         if requireSetResult {
             self.reflectActionResult(undoAction: undoAction, variableStates: variableStates)
         }
+    }
+
+    /// 同じキーを続けて押したときは、直前の文字を次の文字に置き換える
+    @MainActor private func inputMultiTap(_ key: [String], requireSetResult: Bool, variableStates: VariableStates) {
+        var multiTapInput = self.multiTapInput
+        let step = multiTapInput.advance(
+            key,
+            isUppercase: variableStates.keyboardLanguage == .en_US && (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted),
+            textChangedCount: variableStates.textChangedCount,
+            canReplace: {
+                // 自動で確定した文字は、本文を書き換えてしまうので置き換えない
+                !self.inputManager.isSelected && self.inputManager.composingText.convertTargetBeforeCursor.hasSuffix($0)
+            }
+        )
+        switch step {
+        case let .insert(text):
+            self.doAction(.input(text), requireSetResult: requireSetResult, variableStates: variableStates)
+        case let .replace(text):
+            self.textEditingActionDidBegin(variableStates: variableStates)
+            self.inputManager.deleteBackward(convertTargetCount: 1, requireSetResult: false)
+            self.inputManager.input(text: text, requireSetResult: requireSetResult, inputStyle: variableStates.inputStyle)
+            if requireSetResult {
+                self.reflectActionResult(variableStates: variableStates)
+            }
+        }
+        multiTapInput.didApply(textChangedCount: variableStates.textChangedCount)
+        // 選択中の候補の確定などで途中に消されることがあるので、最後に入れる
+        self.multiTapInput = multiTapInput
     }
 
     /// VariableStateに操作の結果を反映する
@@ -485,8 +523,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     /// - Parameters:
     ///   - action: 行われた動作。
     override func registerAction(_ action: ActionType, variableStates: VariableStates) {
-        self.syncKeyboardLanguage(variableStates: variableStates)
-        self.doAction(action, variableStates: variableStates)
+        self.registerActions([action], variableStates: variableStates)
     }
 
     /// キーボードを開き直したときなど、操作を通らずにタブが変わった場合も、今のタブの言語で入力する
@@ -505,7 +542,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
     private func actionTriggerStyle(_ action: ActionType) -> ActionTriggerStyle {
         switch action {
-        case .input, .delete, .changeCharacterType, .smoothDelete, .smartDelete, .moveCursor, .replaceLastCharacters, .smartMoveCursor:
+        case .input, .multiTapInput, .delete, .changeCharacterType, .smoothDelete, .smartDelete, .moveCursor, .replaceLastCharacters, .smartMoveCursor:
             .maybe
         case .enter:
             .separator
@@ -540,6 +577,13 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     /// - `setResult`を一度のみ実施する
     override func registerActions(_ actions: [ActionType], variableStates: VariableStates) {
         self.syncKeyboardLanguage(variableStates: variableStates)
+        if case .multiTapInput? = actions.first {
+            self.doAction(actions[0], variableStates: variableStates)
+            return
+        }
+        if self.multiTapInput.finish(before: actions, textChangedCount: variableStates.textChangedCount) {
+            return
+        }
         var actions = actions[...]
         while let firstIndex = actions.firstIndex(where: { actionTriggerStyle($0) == .separator }) {
             self.runActionBlock(actionBlock: actions[..<firstIndex], variableStates: variableStates)

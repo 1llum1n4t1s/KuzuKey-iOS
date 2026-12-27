@@ -68,22 +68,34 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         EnglishKeyboardLayout.value = layout
     }
 
+    public static var needsLayoutChoice: Bool {
+        needsLayoutChoice(in: SharedStore.settings)
+    }
+
+    static func needsLayoutChoice(in settings: LayeredSettings) -> Bool {
+        [JapaneseKeyboardLayout.key, EnglishKeyboardLayout.key].allSatisfy { settings.object(forKey: $0) == nil }
+    }
+
     public static var quickToggles: [KeyboardQuickToggle] {
-        var toggles = [
-            quickToggle(LiveConversionInputMode.self, systemImage: "wand.and.stars"),
-            quickToggle(EnableZenzai.self, systemImage: "cpu"),
-            quickToggle(UseNextCandidateKey.self, systemImage: "arrow.right.to.line"),
-            quickToggle(EnableKeySound.self, systemImage: "speaker.wave.2"),
+        var toggles: [KeyboardQuickToggle] = []
+        if japaneseKeyboardLayout == .flick || englishKeyboardLayout == .flick {
+            toggles.append(quickToggle(FlickOnly.self, in: .input, systemImage: "hand.draw"))
+        }
+        toggles += [
+            quickToggle(UseNextCandidateKey.self, in: .input, systemImage: "arrow.right.to.line"),
+            quickToggle(EnableClipboardHistoryManagerTab.self, in: .input, systemImage: "doc.badge.clock"),
+            quickToggle(LiveConversionInputMode.self, in: .conversion, systemImage: "wand.and.stars"),
+            quickToggle(EnableZenzai.self, in: .conversion, systemImage: "cpu"),
+            quickToggle(EnableKeySound.self, in: .sizeAndSound, systemImage: "speaker.wave.2"),
         ]
         if SemiStaticStates.shared.hapticsAvailable {
-            toggles.append(quickToggle(EnableKeyHaptics.self, systemImage: "iphone.radiowaves.left.and.right"))
+            toggles.append(quickToggle(EnableKeyHaptics.self, in: .sizeAndSound, systemImage: "iphone.radiowaves.left.and.right"))
         }
-        toggles.append(quickToggle(EnableClipboardHistoryManagerTab.self, systemImage: "doc.badge.clock"))
         return toggles
     }
 
-    private static func quickToggle<Key: BoolKeyboardSettingKey>(_ key: Key.Type, systemImage: String) -> KeyboardQuickToggle {
-        .init(id: key.key, title: key.title, systemImage: systemImage, requiresFullAccess: key.requireFullAccess, isOn: key.value) {
+    private static func quickToggle<Key: BoolKeyboardSettingKey>(_ key: Key.Type, in section: KeyboardSettingsSection, systemImage: String) -> KeyboardQuickToggle {
+        .init(id: key.key, section: section, title: key.title, systemImage: systemImage, requiresFullAccess: key.requireFullAccess, isOn: key.value) {
             key.value = $0
         }
     }
@@ -108,16 +120,12 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         EnableKeyHaptics.value
     }
 
-    public static var enablePasteButton: Bool {
-        EnablePasteButton.value
+    public static var flickOnly: Bool {
+        FlickOnly.value
     }
 
     public static var hideResetButtonInOneHandedMode: Bool {
         HideResetButtonInOneHandedMode.value
-    }
-
-    public static var useReflectStyleCursorBar: Bool {
-        UseReflectStyleCursorBar.value
     }
 
     public static var useNextCandidateKey: Bool {

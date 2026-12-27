@@ -26,6 +26,98 @@ final class TabManagerTests: XCTestCase {
         )
     }
 
+    private final class MutableTabConfig: TabManagerConfiguration {
+        var japaneseLayout = LanguageLayout.flick
+        var englishLayout = LanguageLayout.flick
+    }
+
+    func test_changingTheLayoutUpdatesTheInputStyleOfTheCurrentTab() {
+        let config = MutableTabConfig()
+        let states = VariableStates(
+            interfaceWidth: 390,
+            orientation: .vertical,
+            clipboardHistoryManagerConfig: ClipboardConfig(),
+            tabManagerConfig: config,
+            userDefaults: UserDefaults(suiteName: "TabManagerTests.\(UUID().uuidString)")!,
+            layoutIdiom: .phone
+        )
+        states.initialize()
+        config.japaneseLayout = .qwerty
+        states.keyboardLayoutDidChange()
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_hira)
+        XCTAssertEqual(states.inputStyle, KeyboardTab.ExistentialTab.qwerty_hira.inputStyle)
+    }
+
+    func test_asciiOnlyFieldsStartWithoutJapanese() {
+        let text = makeStates()
+        text.setKeyboardType(.asciiCapable)
+        XCTAssertEqual(text.tabManager.existentialTab(), .qwerty_abc)
+        XCTAssertEqual(text.keyboardLanguage, .en_US)
+        let number = makeStates()
+        number.setKeyboardType(.asciiCapableNumberPad)
+        XCTAssertEqual(number.tabManager.existentialTab(), .custard(.numberPad))
+    }
+
+    func test_movingToAnotherFieldFollowsItsType() {
+        let states = makeStates()
+        states.moveToField(keyboardType: .asciiCapable)
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        // 同じ種類の欄では、手で選んだタブを保つ
+        states.setTab(.system(.user_japanese))
+        states.moveToField(keyboardType: .asciiCapable)
+        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        states.moveToField(keyboardType: .numberPad)
+        XCTAssertEqual(states.tabManager.existentialTab(), .custard(.numberPad))
+        states.moveToField(keyboardType: .default)
+        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+    }
+
+    func test_movingToAnotherFieldFromAPanelReturnsToItsTab() {
+        for (from, to, expected) in [
+            (UIKeyboardType.asciiCapable, UIKeyboardType.default, KeyboardTab.ExistentialTab.flick_hira),
+            (.default, .asciiCapable, .qwerty_abc),
+        ] {
+            // 絵文字の検索の途中
+            let searching = makeStates()
+            searching.setKeyboardType(from)
+            searching.setTab(.system(.emoji_tab))
+            searching.setTab(.system(.user_japanese))
+            searching.upsideComponent = .search([.emoji])
+            searching.moveToField(keyboardType: to)
+            searching.returnToTabBeforeSearch()
+            searching.setTab(.system(.emoji_tab))
+            searching.upsideComponent = nil
+            searching.setTab(.system(.last_tab))
+            XCTAssertEqual(searching.tabManager.existentialTab(), expected)
+
+            // 設定のパネル
+            let settings = makeStates()
+            settings.setKeyboardType(from)
+            settings.setTab(.system(.quick_settings_tab))
+            settings.moveToField(keyboardType: to)
+            XCTAssertEqual(settings.tabManager.existentialTab(), expected)
+        }
+        // 数字のタブへ戻っても、前の欄の英語が残らない
+        for panel in [TabData.SystemTab.emoji_tab, .quick_settings_tab] {
+            let number = makeStates()
+            number.setTab(.system(.flick_numbersymbols))
+            number.moveToField(keyboardType: .asciiCapable)
+            number.setTab(.system(panel))
+            number.setTab(.system(.emoji_tab))
+            number.moveToField(keyboardType: .default)
+            number.setTab(.system(.last_tab))
+            XCTAssertEqual(number.keyboardLanguage, .ja_JP)
+        }
+        // 絵文字のパネルは開いたまま、戻り先だけを合わせる
+        let emoji = makeStates()
+        emoji.setKeyboardType(.asciiCapable)
+        emoji.setTab(.system(.emoji_tab))
+        emoji.moveToField(keyboardType: .default)
+        emoji.setTab(.system(.last_tab))
+        XCTAssertEqual(emoji.tabManager.existentialTab(), .flick_hira)
+    }
+
     func test_backFromConsecutiveSpecialTabsReturnsToTheTextTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
@@ -138,15 +230,13 @@ final class TabManagerTests: XCTestCase {
     }
 
     func test_settingPanelsAreNotReopenedWithTheKeyboard() {
-        for tab in [TabData.SystemTab.quick_settings_tab, .theme_list_tab] {
-            let states = makeStates()
-            states.setTab(.system(.user_english))
-            states.setTab(.system(tab))
-            states.closeKeyboard()
-            states.initialize()
-            XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
-            XCTAssertEqual(states.keyboardLanguage, .en_US)
-        }
+        let states = makeStates()
+        states.setTab(.system(.user_english))
+        states.setTab(.system(.quick_settings_tab))
+        states.closeKeyboard()
+        states.initialize()
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        XCTAssertEqual(states.keyboardLanguage, .en_US)
     }
 
     func test_closingOnASettingPanelRestoresTheInputStyleWithoutReloading() {
@@ -172,14 +262,21 @@ final class TabManagerTests: XCTestCase {
     /// パネルはタブバーの項目をもう一度押して閉じるので、開いている間はタブバーを隠せない
     @MainActor func test_everyTabBarDestinationKeepsTheTabBar() {
         let states = makeStates()
-        let destinations = TabBarItem.items(undoAction: nil, includesEmoji: true, includesClipboardHistory: true).compactMap(\.destination)
-        XCTAssertEqual(destinations.count, 4)
+        let destinations = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).compactMap(\.destination)
+        XCTAssertEqual(destinations.count, 3)
         for destination in destinations {
             states.setTab(destination)
             XCTAssertTrue(states.tabManager.existentialTab().isTabBarPanel)
             states.setTab(.system(.last_tab))
             XCTAssertFalse(states.tabManager.existentialTab().isTabBarPanel)
         }
+    }
+
+    func test_onlyTheSettingsItemIsReplacedByUndo() {
+        let items = TabBarItem.items(undoAction: nil, includesClipboardHistory: false)
+        let undoItems = TabBarItem.items(undoAction: .delete(1), includesClipboardHistory: false)
+        XCTAssertEqual(undoItems.first?.actions, [.delete(1)])
+        XCTAssertEqual(undoItems.dropFirst().map(\.actions), items.dropFirst().map(\.actions))
     }
 
     func test_symbolsShareThePanelWithEmojiAndAreInsertedDirectly() {

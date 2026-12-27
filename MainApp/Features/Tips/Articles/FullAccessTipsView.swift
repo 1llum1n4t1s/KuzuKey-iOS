@@ -40,17 +40,10 @@ struct FullAccessTipsView: View {
         }
     }
 
-    private var usesFlick: Bool {
-        keyboardConfiguration.japaneseLayout == .flick || keyboardConfiguration.englishLayout == .flick
-    }
-
     @ViewBuilder
     private var settings: some View {
         if SemiStaticStates.shared.hapticsAvailable {
             BoolSettingView(.enableKeyHaptics)
-        }
-        if usesFlick {
-            BoolSettingView(.enablePasteButton)
         }
         BoolSettingView(.enableClipboardHistoryManagerTab)
         ContactImportSettingView()
@@ -61,9 +54,6 @@ struct FullAccessTipsView: View {
     private var features: some View {
         if SemiStaticStates.shared.hapticsAvailable {
             SettingLabel(title: EnableKeyHaptics.title, explanation: EnableKeyHaptics.explanation)
-        }
-        if usesFlick {
-            SettingLabel(title: EnablePasteButton.title, explanation: EnablePasteButton.explanation)
         }
         SettingLabel(title: EnableClipboardHistoryManagerTab.title, explanation: EnableClipboardHistoryManagerTab.explanation)
         SettingLabel(title: EnableContactImport.title, explanation: EnableContactImport.explanation)

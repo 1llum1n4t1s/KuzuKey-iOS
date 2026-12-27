@@ -4,8 +4,12 @@ import KeyboardThemes
 import SwiftUI
 
 struct FlickKanaSymbolsKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: UnifiedKeyModelProtocol {
-    func pressActions(variableStates _: VariableStates) -> [ActionType] {
-        CustomizableFlickKey.kanaSymbols.defaultSetting.compiled().actions
+    func pressActions(variableStates: VariableStates) -> [ActionType] {
+        MultiTapInput.pressActions(
+            CustomizableFlickKey.kanaSymbols.defaultSetting.compiled().actions,
+            tab: variableStates.tabManager.existentialTab(),
+            flickOnly: Extension.SettingProvider.flickOnly
+        )
     }
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
         CustomizableFlickKey.kanaSymbols.defaultSetting.compiled().longpressActions

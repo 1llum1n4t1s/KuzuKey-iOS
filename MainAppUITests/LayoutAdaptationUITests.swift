@@ -15,10 +15,8 @@ final class LayoutAdaptationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"] + arguments
         app.launch()
-        if app.buttons["手順を見る"].waitForExistence(timeout: 5) {
-            app.buttons["手順を見る"].tap()
-            for _ in 0..<6 where !app.buttons["閉じる"].isHittable { app.swipeUp() }
-            app.buttons["閉じる"].tap()
+        if app.buttons["あとで設定する"].waitForExistence(timeout: 5) {
+            app.buttons["あとで設定する"].tap()
         }
         return app
     }

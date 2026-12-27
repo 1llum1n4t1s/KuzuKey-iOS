@@ -9,7 +9,7 @@ struct KeyboardBehaviorIssueAfterInstallTipsView: View {
                 TipsStep(1, "端末を再起動します。インストールした直後は、iOSのデータの更新が遅れて開かないことがあります。")
                 TipsStep(2, "直らないときは、別のアプリで開くか試します。アプリによっては、追加したキーボードを使えないようにしています。")
             } footer: {
-                Text("パスワードの入力欄では、iOSが標準のキーボードに切り替えます。")
+                Text("電話番号とパスワードの入力欄では、iOSが標準のキーボードに切り替えます。")
             }
         }
     }

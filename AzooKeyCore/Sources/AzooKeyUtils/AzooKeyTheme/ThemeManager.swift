@@ -15,8 +15,8 @@ import UIKit
 
 struct ThemeIndices: Codable, Equatable {
     static var defaultThemeIndex: Int { 0 }
-    /// 自動の着せ替えに統合した、以前の「Classic」と「ライト」の番号。別の着せ替えに使い回さない。
-    private static let mergedThemeIndices: Set<Int> = [-1, -2]
+    /// 以前の「Classic」と「ライト」の番号と、引き継ぎ先。別の着せ替えに使い回さない。
+    private static let replacedThemeIndices = [-1: defaultThemeIndex, -2: KuzuKeyTheme.light.rawValue]
     var currentIndices: [Int] = [0]
     var selectedIndex: Int = 0
     var selectedIndex_dark: Int = 0
@@ -38,12 +38,12 @@ struct ThemeIndices: Codable, Equatable {
         self.currentIndices = try container.decode([Int].self, forKey: .currentIndices)
         let selectedIndex = try container.decode(Int.self, forKey: .selectedIndex)
         let selectedIndex_dark = (try? container.decode(Int.self, forKey: .selectedIndex_dark)) ?? selectedIndex
-        self.selectedIndex = Self.resolvingMerged(selectedIndex)
-        self.selectedIndex_dark = Self.resolvingMerged(selectedIndex_dark)
+        self.selectedIndex = Self.resolvingReplaced(selectedIndex)
+        self.selectedIndex_dark = Self.resolvingReplaced(selectedIndex_dark)
     }
 
-    private static func resolvingMerged(_ index: Int) -> Int {
-        mergedThemeIndices.contains(index) ? defaultThemeIndex : index
+    private static func resolvingReplaced(_ index: Int) -> Int {
+        replacedThemeIndices[index] ?? index
     }
 }
 

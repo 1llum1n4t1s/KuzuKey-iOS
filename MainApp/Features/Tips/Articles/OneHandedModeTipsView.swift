@@ -6,11 +6,12 @@ struct OneHandedModeTipsView: View {
     var body: some View {
         TipsArticleView(.keyboardSize) {
             Section {
-                TipsStep(1, "何も入力していないときに、キーの上に並ぶサイズ変更ボタンを押します。") {
-                    TipsKeyFigure(.image("aspectratio"), .press)
+                TipsStep(1, "何も入力していないときに、キーの上に並ぶ設定ボタンを押します。") {
+                    TipsKeyFigure(.image("gearshape"), .press)
                 }
-                TipsStep(2, "枠の左右の端をドラッグすると幅が、上の端をドラッグすると高さが変わります。枠の中をドラッグすると、位置が動きます。")
-                TipsStep(3, "「完了」を押すと、その大きさで使えます。")
+                TipsStep(2, "「大きさと音」を選び、「キーボードの大きさを変える」を押します。")
+                TipsStep(3, "枠の左右の端をドラッグすると幅が、上の端をドラッグすると高さが変わります。枠の中をドラッグすると、位置が動きます。")
+                TipsStep(4, "「完了」を押すと、その大きさで使えます。")
             } footer: {
                 Text("「リセット」を押すと、最初の大きさに戻ります。")
             }

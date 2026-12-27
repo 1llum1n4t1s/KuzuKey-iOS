@@ -36,6 +36,20 @@ final class CandidateCharacterWidthTests: XCTestCase {
         XCTAssertFalse(needsMarks(["ア", "カナ"]))
     }
 
+    /// 全角と半角の両方がある記号が、同じ段で隣り合うこと
+    func test_bothWidthsOfASymbolAreAdjacent() {
+        for category in [SymbolListCategory.common, .width, .brackets] {
+            let symbols = category.symbols
+            XCTAssertEqual(Set(symbols).count, symbols.count)
+            for (index, symbol) in symbols.enumerated() {
+                guard let half = symbol.applyingTransform(.fullwidthToHalfwidth, reverse: false), half != symbol,
+                      SymbolListCategory.showsHalfwidthMark(for: half) else { continue }
+                XCTAssertTrue(index.isMultiple(of: 2), symbol)
+                XCTAssertEqual(symbols[min(index + 1, symbols.count - 1)], half, symbol)
+            }
+        }
+    }
+
     /// 印が見えなくても、記号の幅を読み上げで区別できること
     @MainActor func test_symbolsTellTheirWidth() {
         XCTAssertEqual(CandidateCharacterWidth.half.mark, "半")

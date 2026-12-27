@@ -9,7 +9,7 @@ final class OnboardingState {
 
     var resumeProgress: EnableAzooKeyViewProgress? {
         if isKeyboardActivated, !tutorialFinishedSuccessfully {
-            return .setting
+            return .switchKeyboard
         }
         return nil
     }
@@ -25,6 +25,12 @@ final class OnboardingState {
     }
 
     func dismiss() {
+        isPresented = false
+    }
+
+    /// 案内を終える。次に起動したときは表示しない。
+    func finish() {
+        setTutorialProgress(.finish)
         isPresented = false
     }
 

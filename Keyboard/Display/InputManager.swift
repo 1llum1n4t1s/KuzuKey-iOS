@@ -356,12 +356,21 @@ final class InputManager {
         self.updatePostCompositionPredictionCandidates(candidate: candidate)
     }
 
+    @MainActor private func updateLearningData(_ candidate: Candidate) {
+        var candidate = candidate
+        // 学習しない候補も「直前の語」として残り、次の確定で一緒に覚えられてしまう
+        if !candidate.isLearningTarget {
+            candidate.data = []
+        }
+        self.kanaKanjiConverter.updateLearningData(candidate)
+    }
+
     /// 変換を選択した場合に呼ばれる
     @MainActor func complete(candidate: Candidate) {
         self.updateLog(candidate: candidate)
         self.composingText.prefixComplete(composingCount: candidate.composingCount)
         self.displayedTextManager.updateComposingText(composingText: self.composingText, completedPrefix: candidate.text, isSelected: self.isSelected)
-        self.kanaKanjiConverter.updateLearningData(candidate)
+        self.updateLearningData(candidate)
         guard !self.composingText.isEmpty else {
             // ここで入力を停止する
             self.stopComposition()
@@ -386,7 +395,7 @@ final class InputManager {
         self.updateLog(candidate: candidate)
         var composingText = self.composingText
         composingText.prefixComplete(composingCount: candidate.composingCount)
-        self.kanaKanjiConverter.updateLearningData(candidate)
+        self.updateLearningData(candidate)
 
         if composingText.isEmpty {
             self.liveConversionManager.stopComposition()
@@ -1098,7 +1107,7 @@ final class InputManager {
 
         if let updateResult {
             updateResult { model in
-                model.setResults(results.mainResults)
+                model.setResults(RelativeDateExpression.inserting(into: results.mainResults, inputData: inputData))
                 model.resetSupplementaryCandidates()
             }
             if inputData.convertTarget == "えもじ", #available(iOS 26, *) {

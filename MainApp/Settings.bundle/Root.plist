@@ -5,6 +5,23 @@
 	<key>StringsTable</key>
 	<string>Root</string>
 	<key>PreferenceSpecifiers</key>
-	<array/>
+	<array>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>SETUP_TITLE</string>
+			<key>FooterText</key>
+			<string>SETUP_STEPS</string>
+		</dict>
+		<dict>
+			<key>Type</key>
+			<string>PSGroupSpecifier</string>
+			<key>Title</key>
+			<string>MISSING_TITLE</string>
+			<key>FooterText</key>
+			<string>MISSING_STEPS</string>
+		</dict>
+	</array>
 </dict>
 </plist>

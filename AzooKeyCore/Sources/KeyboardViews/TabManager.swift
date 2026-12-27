@@ -43,8 +43,6 @@ extension TabData {
                 return .existential(.special(.emoji))
             case .symbol_list_tab:
                 return .existential(.special(.symbol_list))
-            case .theme_list_tab:
-                return .existential(.special(.theme_list))
             case .quick_settings_tab:
                 return .existential(.special(.quick_settings))
             }
@@ -171,6 +169,10 @@ public struct TabManager {
         self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language ?? self.lastTextLanguage)
     }
 
+    @MainActor func updateInputStyle(variableStates: VariableStates) {
+        variableStates.setInputStyle(existentialTab().inputStyle)
+    }
+
     @MainActor mutating func closeKeyboard(variableStates: VariableStates) {
         var changesTab = false
         if case let .existential(.special(tab)) = self.currentTab, tab.closesWithKeyboard {
@@ -209,8 +211,17 @@ public struct TabManager {
         }
     }
 
+    /// 検索の途中で別の入力欄へ移ったとき、検索の戻り先に、前の欄の一時的なタブを残さない
+    mutating func updateTemporalTabBeforeSearch() {
+        self.tabBeforeSearch?.temporalTab = self.temporalTab
+    }
+
+    private var isSpecialTab: Bool {
+        if case .existential(.special) = self.tab { true } else { false }
+    }
+
     private mutating func rememberTab() {
-        if case .existential(.special) = self.tab {
+        if isSpecialTab {
             return
         }
         // 特殊タブを開いたまま、一時的なタブが重なっていることがある
@@ -255,7 +266,8 @@ public struct TabManager {
     }
 
     @MainActor mutating func moveTab(to destination: KeyboardTab, variableStates: VariableStates) {
-        if variableStates.keyboardLanguage != .none {
+        // 一時的なタブの言語は、入力欄に合わせたものなので覚えない。専用の画面は言語を持たず、その前の言語が残っている
+        if self.temporalTab == nil, !self.isSpecialTab, variableStates.keyboardLanguage != .none {
             self.lastTextLanguage = variableStates.keyboardLanguage
         }
         switch destination {

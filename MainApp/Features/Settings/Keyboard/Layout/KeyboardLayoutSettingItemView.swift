@@ -24,22 +24,16 @@ struct LanguageLayoutSettingView<SettingKey: LanguageLayoutKeyboardSetting>: Vie
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @State private var setting: SettingUpdater<SettingKey>
     private let language: Language
-    private let setTogether: Bool
 
-    init(_ key: SettingKey, language: Language = .japanese, setTogether: Bool = false) {
+    init(_ key: SettingKey, language: Language) {
         self.language = language
-        self.setTogether = setTogether
         self._setting = State(initialValue: .init())
     }
 
     private var title: LocalizedStringResource {
-        if setTogether {
-            "キーボードの種類"
-        } else {
-            switch language {
-            case .japanese: "日本語キーボード"
-            case .english: "英語キーボード"
-            }
+        switch language {
+        case .japanese: "日本語キーボード"
+        case .english: "英語キーボード"
         }
     }
 
@@ -59,10 +53,6 @@ struct LanguageLayoutSettingView<SettingKey: LanguageLayoutKeyboardSetting>: Vie
             case .japanese:
                 keyboardConfiguration.japaneseLayout = layout
             case .english:
-                keyboardConfiguration.englishLayout = layout
-            }
-            if setTogether {
-                EnglishKeyboardLayout.value = layout
                 keyboardConfiguration.englishLayout = layout
             }
         })

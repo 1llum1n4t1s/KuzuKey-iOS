@@ -151,6 +151,11 @@ public final class VariableStates {
         self.settingsRevision += 1
     }
 
+    /// 今のタブの入力方法が変わったときに、入力の仕方を新しい配列に合わせる。
+    @MainActor func keyboardLayoutDidChange() {
+        self.tabManager.updateInputStyle(variableStates: self)
+    }
+
     @MainActor private(set) public var keyboardType: UIKeyboardType = .default
     @MainActor private(set) public var textContentType: UITextContentType?
 
@@ -176,6 +181,9 @@ public final class VariableStates {
     }
 
     public var barState: BarState = .none
+
+    /// 設定のパネルで最後に開いた分類
+    var settingsSection = KeyboardSettingsSection.input
 
     var magnifyingText = ""
 
@@ -331,8 +339,11 @@ public final class VariableStates {
         }
         self.keyboardType = type
         switch type {
-        case .default, .asciiCapable:
+        case .default:
             return
+        case .asciiCapable:
+            // 半角の英数字だけを受け付ける欄なので、英語から始める
+            self.setTab(.user_dependent(.english), temporary: true)
         case .numbersAndPunctuation:
             return
         case .URL:
@@ -352,10 +363,21 @@ public final class VariableStates {
         case .webSearch:
             return
         case .asciiCapableNumberPad:
-            return
+            self.setTab(.existential(.custard(.numberPad)), temporary: true)
         @unknown default:
             return
         }
+    }
+
+    /// キーボードを開いたまま別の入力欄へ移ったときに、欄の種類を反映する
+    @MainActor public func moveToField(keyboardType: UIKeyboardType?) {
+        // 同じ種類の欄では、手で選んだタブを保つ
+        guard let keyboardType, keyboardType != self.keyboardType else {
+            return
+        }
+        self.tabManager.closeKeyboard(variableStates: self)
+        self.setKeyboardType(keyboardType)
+        self.tabManager.updateTemporalTabBeforeSearch()
     }
 
     @MainActor public func setTextContentType(_ type: UITextContentType?) {

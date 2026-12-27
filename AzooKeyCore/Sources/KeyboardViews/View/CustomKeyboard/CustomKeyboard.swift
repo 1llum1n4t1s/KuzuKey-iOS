@@ -118,8 +118,8 @@ public extension CustardInterface {
                     flickTabKeyModel(CustomizableFlickKey.abcTab.defaultSetting.compiled())
                 case .flickStar123Tab:
                     flickTabKeyModel(CustomizableFlickKey.symbolsTab.defaultSetting.compiled(), returnsToLetters: true)
-                case .emojiTab:
-                    EmojiTabKeyModel<Extension>()
+                case .symbolListTab:
+                    SymbolListTabKeyModel<Extension>()
                 }
                 models.append((pos, model))
             case let .custom(val):
@@ -286,8 +286,8 @@ extension CustardInterfaceKey {
                 return SimpleKeyModel(keyLabelType: .text("ABC"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_english))])
             case .flickStar123Tab:
                 return SimpleKeyModel(keyLabelType: .text("123"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.qwerty_numbers))])
-            case .emojiTab:
-                return SimpleKeyModel(keyLabelType: .image("face.smiling"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.emoji_tab))])
+            case .symbolListTab:
+                return SimpleKeyModel(keyLabelType: .text("記号"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.symbol_list_tab))])
             }
         case let .custom(value):
             return SimpleKeyModel(

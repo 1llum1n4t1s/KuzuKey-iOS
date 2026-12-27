@@ -125,18 +125,6 @@ public extension KeyboardSettingKey where Self == UseOSUserDict {
     static var useOSUserDict: Self { .init() }
 }
 
-public struct UseReflectStyleCursorBar: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringResource = "新しいカーソルバーを使う"
-    public static let explanation: LocalizedStringResource = "カーソル移動用のバーを新しい表示にします。オフにすると、以前のスライダー型に戻ります。"
-    public static let defaultValue = true
-    // MARK: This setting is originally introduced as 'beta cursor bar'
-    public static let key: String = "use_move_cursor_bar_beta"
-}
-
-public extension KeyboardSettingKey where Self == UseReflectStyleCursorBar {
-    static var useReflectStyleCursorBar: Self { .init() }
-}
-
 public struct DisplayCursorBarAutomatically: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "カーソルバーを自動表示"
     public static let explanation: LocalizedStringResource = "カーソル移動の際にカーソルバーを自動表示します"
@@ -161,7 +149,7 @@ public extension KeyboardSettingKey where Self == UseNextCandidateKey {
 
 public struct HideResetButtonInOneHandedMode: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "片手モードの解除ボタンを隠す"
-    public static let explanation: LocalizedStringResource = "キーボードの横に出る解除ボタンを消します。調整は、何も入力していないときに上に並ぶボタンから行えます。"
+    public static let explanation: LocalizedStringResource = "キーボードの横に出る解除ボタンを消します。調整は、キーボードの設定パネルの「大きさと音」から行えます。"
     public static let defaultValue = false
     public static let key: String = "hide_reset_button_in_one_handed_mode"
 }
@@ -181,19 +169,16 @@ public extension KeyboardSettingKey where Self == StopLearningWhenSearch {
     static var stopLearningWhenSearch: Self { .init() }
 }
 
-/// ペーストボタンを追加する設定
-/// - note: この機能はフリックのキーボードのみで提供する
-/// - note: この機能はフルアクセスがないと実現できない
-public struct EnablePasteButton: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringResource = "ペーストボタン"
-    public static let explanation: LocalizedStringResource = "フリック入力の「→」キーを上にフリックすると、ペーストできるようにします。"
-    public static let defaultValue = false
-    public static let key: String = "enable_paste_button_on_flick_cursorbar_key"
-    public static let requireFullAccess: Bool = true
+/// 同じキーを続けて押して文字を送る入力（ケータイ入力）を使わない設定
+public struct FlickOnly: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "フリックのみ"
+    public static let explanation: LocalizedStringResource = "オフにすると、フリックに加えて、同じキーを続けて押すと「あ→い→う」と文字が変わるケータイ入力も使えます。「ああ」のように同じ行の文字を続けるときは、間に「→」キーを押します。"
+    public static let defaultValue = true
+    public static let key: String = "flick_only"
 }
 
-public extension KeyboardSettingKey where Self == EnablePasteButton {
-    static var enablePasteButton: Self { .init() }
+public extension KeyboardSettingKey where Self == FlickOnly {
+    static var flickOnly: Self { .init() }
 }
 
 /// 「連絡先」アプリの名前情報を読み込む設定
@@ -276,5 +261,20 @@ private enum DeprecatedSetting {
         public static let explanation: LocalizedStringResource = "ローマ字入力の英語キーボードで、左下をシフトキーにします。数字キーは右隣へ移り、Aaキーはなくなります。"
         public static let defaultValue = false
         public static let key: String = "use_shift_key"
+    }
+
+    public struct UseReflectStyleCursorBar: BoolKeyboardSettingKey {
+        public static let title: LocalizedStringResource = "新しいカーソルバーを使う"
+        public static let explanation: LocalizedStringResource = "カーソル移動用のバーを新しい表示にします。オフにすると、以前のスライダー型に戻ります。"
+        public static let defaultValue = true
+        public static let key: String = "use_move_cursor_bar_beta"
+    }
+
+    public struct EnablePasteButton: BoolKeyboardSettingKey {
+        public static let title: LocalizedStringResource = "ペーストボタン"
+        public static let explanation: LocalizedStringResource = "フリック入力の「→」キーを上にフリックすると、ペーストできるようにします。"
+        public static let defaultValue = false
+        public static let key: String = "enable_paste_button_on_flick_cursorbar_key"
+        public static let requireFullAccess: Bool = true
     }
 }

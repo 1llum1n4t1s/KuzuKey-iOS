@@ -595,6 +595,9 @@ final class KeyboardViewController: UIInputViewController {
         if isHostChange, !isEditingInKeyboardTextField, let documentIdentifier {
             self.lastDocumentIdentifier = documentIdentifier
             self.hostReturnKeyType = self.textDocumentProxy.returnKeyType ?? .default
+            if isNewDocument {
+                KeyboardViewController.variableStates.moveToField(keyboardType: self.textDocumentProxy.keyboardType)
+            }
             KeyboardViewController.variableStates.setTextContentType(self.textDocumentProxy.textContentType)
         }
         self.updateReturnKeyType(isEditingInKeyboardTextField: isEditingInKeyboardTextField)

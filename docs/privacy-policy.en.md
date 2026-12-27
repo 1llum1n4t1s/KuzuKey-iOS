@@ -22,13 +22,13 @@ The following information is used only on your device, to provide the features o
 | Emoji and symbols you use often, and the skin tones you choose | Order and appearance of the lists | Stored |
 | Words that iOS provides to keyboards (such as your text replacements and the first and last names in your contacts) | Conversion candidates. Not used if you turn off the setting for the iOS user dictionary (on by default) | The list is not stored |
 | Names and organization names in your contacts, with their phonetic readings | Conversion candidates. The App reads your contacts directly only when you turn on the setting and allow access to contacts and full access | The list is not stored |
-| Copied text | Paste button and copy history of the keyboard. Used only when you turn on the setting and allow full access. In the App itself, copied text is read when you use a paste button | Only the copy history is stored. It is deleted when you turn the setting off |
+| Copied text | Copy history of the keyboard. Used only when you turn on the setting and allow full access. In the App itself, copied text is read when you use a paste button | Only the copy history is stored. It is deleted when you turn the setting off |
 
 If you confirm a word from iOS or a name from your contacts as a conversion candidate, the keyboard learns it like any other word.
 
 ## Full access
 
-You can type and convert text without full access. Full access is needed for key haptics, the paste button, the copy history, and reading your contacts directly. The App does not send information anywhere even when full access is allowed.
+You can type and convert text without full access. Full access is needed for key haptics, the copy history, and reading your contacts directly. The App does not send information anywhere even when full access is allowed.
 
 ## Deleting stored information
 

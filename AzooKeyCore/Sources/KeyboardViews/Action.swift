@@ -17,6 +17,8 @@ public enum BoolOperation: Equatable, Sendable {
 public indirect enum ActionType: Equatable, Sendable {
     // テキスト関係
     case input(String, simplyInsert: Bool = false)          // テキストの入力
+    /// 続けて押すと、並んだ文字を順に送る入力
+    case multiTapInput([String])
     case delete(Int)            // テキストの削除
     case smoothDelete           // テキストの一括削除
     case smartDelete(ScanItem)
@@ -45,6 +47,8 @@ public indirect enum ActionType: Equatable, Sendable {
     case setUpsideComponent(UpsideComponent?)
     // キーボードを閉じる
     case dismissKeyboard
+    /// 次のキーボードに切り替える
+    case switchToNextKeyboard
     // アプリを開く
     case openApp(String)    // アプリを開く
 

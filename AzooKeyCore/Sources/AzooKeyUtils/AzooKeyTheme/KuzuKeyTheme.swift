@@ -1,9 +1,11 @@
 import KeyboardThemes
 import SwiftUI
 
-/// KuzuKey（Windows版）の配色にそろえた、アプリに付属する着せ替え。
+/// アプリに付属する着せ替え。「ライト」以外は、KuzuKey（Windows版）の配色にそろえる。
 /// 値は保存済みの選択（`ThemeIndices`）で使うので変えない。負の値にして、利用者が作った着せ替えの番号と重ならないようにする。
 enum KuzuKeyTheme: Int, CaseIterable {
+    /// 端末の外観モードに従わない、明るい配色
+    case light = -9
     case dark = -3
     case oneDark = -4
     case pastelPink = -5
@@ -13,6 +15,7 @@ enum KuzuKeyTheme: Int, CaseIterable {
 
     var title: LocalizedStringKey {
         switch self {
+        case .light: "ライト"
         case .dark: "ダーク"
         case .oneDark: "OneDark"
         case .pastelPink: "パステルピンク"
@@ -24,6 +27,7 @@ enum KuzuKeyTheme: Int, CaseIterable {
 
     var theme: AzooKeyTheme {
         switch self {
+        case .light: Self.lightTheme
         case .dark: Self.darkTheme
         case .oneDark: Self.oneDarkTheme
         case .pastelPink: Self.pastelPinkTheme
@@ -33,6 +37,12 @@ enum KuzuKeyTheme: Int, CaseIterable {
         }
     }
 
+    /// iOS標準のキーボードのライトに合わせる
+    private static let lightTheme = make(
+        background: 0xD1D2D8, key: 0xFFFFFF, specialKey: 0xC6C8CF, pushedKey: 0xE4E5EA,
+        text: 0x000000, border: nil, suggest: 0xFFFFFF, accent: 0x0A6CFF, accentText: 0xFFFFFF,
+        keyShadow: .init(color: .color(.black.opacity(0.35)), radius: 0.5, x: 0, y: 0.75)
+    )
     private static let darkTheme = make(
         background: 0x1C1C1E, key: 0x48484A, specialKey: 0x2C2C2E, pushedKey: 0x5E5E61,
         text: 0xF5F5F7, border: 0x3A3A3C, suggest: 0x48484A, accent: 0x0A6CFF, accentText: 0xFFFFFF
@@ -60,7 +70,8 @@ enum KuzuKeyTheme: Int, CaseIterable {
 
     private static func make(
         background: Int, picture: ThemePicture = .none, key: Int, specialKey: Int, pushedKey: Int,
-        text: Int, border: Int, suggest: Int, accent: Int, accentText: Int
+        text: Int, border: Int?, suggest: Int, accent: Int, accentText: Int,
+        keyShadow: ThemeShadowData<AzooKeyTheme.ColorData>? = nil
     ) -> AzooKeyTheme {
         AzooKeyTheme(
             backgroundColor: color(background),
@@ -70,14 +81,14 @@ enum KuzuKeyTheme: Int, CaseIterable {
             resultTextColor: color(text),
             // 背景画像があるときは、候補の後ろにも画像を見せる
             resultBackgroundColor: picture == .none ? color(background) : .color(.white.opacity(0)),
-            borderColor: color(border),
+            borderColor: border.map(color) ?? .color(.clear),
             borderWidth: 1,
             normalKeyFillColor: color(key),
             specialKeyFillColor: color(specialKey),
             pushedKeyFillColor: color(pushedKey),
             suggestKeyFillColor: color(suggest),
             suggestLabelTextColor: color(text),
-            keyShadow: nil,
+            keyShadow: keyShadow,
             accentColor: color(accent),
             accentTextColor: color(accentText)
         )

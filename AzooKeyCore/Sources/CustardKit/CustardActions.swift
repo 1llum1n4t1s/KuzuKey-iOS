@@ -48,9 +48,6 @@ public enum TabData: Hashable, Sendable {
         /// symbol list tab
         case symbol_list_tab
 
-        /// theme list tab
-        case theme_list_tab
-
         /// quick settings tab
         case quick_settings_tab
 

@@ -18,10 +18,6 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     // CursorBarは操作がない場合に非表示にする。これをハンドルするためのタスク
     @State private var dismissTask: Task<(), any Error>?
 
-    private var useReflectStyleCursorBar: Bool {
-        Extension.SettingProvider.useReflectStyleCursorBar
-    }
-
     private var displayCursorBarAutomatically: Bool {
         Extension.SettingProvider.displayCursorBarAutomatically
     }
@@ -52,11 +48,7 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         switch variableStates.barState {
         case .cursor:
             HStack(spacing: 0) {
-                if useReflectStyleCursorBar {
-                    ReflectStyleCursorBar<Extension>()
-                } else {
-                    SliderStyleCursorBar<Extension>()
-                }
+                ReflectStyleCursorBar<Extension>()
                 Button("カーソルバーを閉じる", systemImage: "xmark.circle.fill") {
                     KeyboardFeedback<Extension>.tabOrOtherKey()
                     variableStates.barState = .none

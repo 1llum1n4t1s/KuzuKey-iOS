@@ -9,10 +9,37 @@ import Foundation
 import KeyboardThemes
 import SwiftUI
 
+/// キーボードの中の設定パネルの分類。
+public enum KeyboardSettingsSection: CaseIterable, Sendable {
+    case input
+    case conversion
+    case theme
+    case sizeAndSound
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .input: "入力"
+        case .conversion: "変換"
+        case .theme: "着せ替え"
+        case .sizeAndSound: "大きさと音"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .input: "keyboard"
+        case .conversion: "character.cursor.ibeam"
+        case .theme: "tshirt"
+        case .sizeAndSound: "speaker.wave.2"
+        }
+    }
+}
+
 /// キーボードの中で切り替えられる、オンとオフの設定。
 public struct KeyboardQuickToggle: Identifiable {
-    public init(id: String, title: LocalizedStringResource, systemImage: String, requiresFullAccess: Bool, isOn: Bool, set: @escaping @MainActor (Bool) -> Void) {
+    public init(id: String, section: KeyboardSettingsSection, title: LocalizedStringResource, systemImage: String, requiresFullAccess: Bool, isOn: Bool, set: @escaping @MainActor (Bool) -> Void) {
         self.id = id
+        self.section = section
         self.title = title
         self.systemImage = systemImage
         self.requiresFullAccess = requiresFullAccess
@@ -21,6 +48,7 @@ public struct KeyboardQuickToggle: Identifiable {
     }
 
     public let id: String
+    let section: KeyboardSettingsSection
     let title: LocalizedStringResource
     let systemImage: String
     let requiresFullAccess: Bool
@@ -55,6 +83,8 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
     static var englishKeyboardLayout: LanguageLayout { get }
     static func setJapaneseKeyboardLayout(_ layout: LanguageLayout)
     static func setEnglishKeyboardLayout(_ layout: LanguageLayout)
+    /// 入力方法をまだ一度も選んでいない
+    static var needsLayoutChoice: Bool { get }
 
     static var quickToggles: [KeyboardQuickToggle] { get }
 
@@ -63,12 +93,11 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
 
     static var enableSound: Bool { get }
     static var enableHaptics: Bool { get }
-    static var enablePasteButton: Bool { get }
+    /// 同じキーを続けて押して文字を送る入力を使わない
+    static var flickOnly: Bool { get }
     static var hideResetButtonInOneHandedMode: Bool { get }
     static var useNextCandidateKey: Bool { get }
 
-    /// 反射スタイルのカーソルバーを利用する
-    static var useReflectStyleCursorBar: Bool { get }
     /// カーソルバーを自動表示する（実験的機能）
     ///  - note: この機能は実験的に導入しているが、仕様に議論がある。[#346](https://github.com/azooKey/azooKey/issues/346)も参照。
     static var displayCursorBarAutomatically: Bool { get }

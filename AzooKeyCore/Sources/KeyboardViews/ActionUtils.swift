@@ -78,7 +78,7 @@ extension CodableLongpressActionData {
 public extension ActionType {
     @MainActor func feedback<Extension: ApplicationSpecificKeyboardViewExtension>(variableStates: VariableStates, extension _: Extension.Type) {
         switch self {
-        case .input, .paste, .insertMainDisplay:
+        case .input, .multiTapInput, .paste, .insertMainDisplay:
             KeyboardFeedback<Extension>.click()
         case .delete:
             KeyboardFeedback<Extension>.delete()
@@ -86,7 +86,7 @@ public extension ActionType {
             KeyboardFeedback<Extension>.smoothDelete()
         case .moveTab, .enter, .changeCharacterType, .completeCharacterForm, .setCursorBar, .moveCursor, .enableResizingMode, .replaceLastCharacters, .setTabBar, .setBoolState, .setUpsideComponent, .setSearchQuery, .selectCandidate:
             KeyboardFeedback<Extension>.tabOrOtherKey()
-        case .openApp, .dismissKeyboard, .hideLearningMemory:
+        case .openApp, .dismissKeyboard, .switchToNextKeyboard, .hideLearningMemory:
             return
         case let .boolSwitch(compiledExpression, trueAction, falseAction):
             if let condition = variableStates.boolStates.evaluateExpression(compiledExpression) {
