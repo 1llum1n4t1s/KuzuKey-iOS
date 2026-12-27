@@ -271,8 +271,9 @@ public final class VariableStates {
         }
 
         // 以下の処理は全ケースで共通
-        self.maximumHeight = interfaceSize.height + interfaceBottomOffset
         self.resizingState = state
+        self.updateMaximumHeight()
+        self.fitInterfaceForResizing()
         guard !ignoresStoredSize else {
             return
         }
@@ -373,6 +374,10 @@ public final class VariableStates {
     }
 
     @MainActor public func updateResizingState() {
+        // 保存しない大きさは読み直せないので、タブを切り替えても今の状態を保つ
+        if ignoresStoredSize, resizingState == .onehanded {
+            return
+        }
         let isLastOnehandedMode = keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: keyboardOrientation).isLastOnehandedMode
         if isLastOnehandedMode {
             self.setResizingMode(.onehanded)
@@ -390,6 +395,7 @@ public final class VariableStates {
             return
         }
         let ignoredStoredSize = ignoresStoredSize
+        let widthChanged = containerWidth != width
         containerWidth = width
         let updatedContext = KeyboardLayoutContext(
             containerWidth: width,
@@ -398,15 +404,20 @@ public final class VariableStates {
         )
         let height = Design.keyboardHeight(context: updatedContext)
         // 保存した大きさを使うかどうかが変わったときも、保存した状態に合わせ直す
-        if self.keyboardOrientation != orientation || ignoredStoredSize != ignoresStoredSize {
+        let resetsState = self.keyboardOrientation != orientation || ignoredStoredSize != ignoresStoredSize
+        if resetsState {
             self.keyboardOrientation = orientation
             self.updateResizingState()
         }
         // 片手モードの処理
         if !ignoresStoredSize {
             keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-                value.setIfFirst(orientation: orientation, size: .init(width: width, height: height), position: .zero)
+                value.setIfFirst(orientation: orientation, width: width, position: .zero)
             }
+        }
+        // 保存しない大きさは今の値だけが頼りなので、高さだけが変わった通知で消さない
+        if ignoresStoredSize, !widthChanged, !resetsState, resizingState != .fullwidth {
+            return
         }
         let effectiveHeight = (storedHeight(orientation: orientation) ?? height) * heightScaleFromKeyboardHeightSetting
         switch self.resizingState {
@@ -422,6 +433,42 @@ public final class VariableStates {
                 ? 0
                 : keyboardInternalSettingManager.oneHandedModeSetting.bottomOffset(orientation: orientation)
         }
+        if self.resizingState == .resizing, widthChanged {
+            self.updateMaximumHeight()
+        }
+        self.fitInterfaceForResizing()
+    }
+
+    /// 以前の版で保存した大きさは範囲を外れていることがあるので、大きさを変える間は範囲の中に収める。
+    @MainActor private func fitInterfaceForResizing() {
+        guard self.resizingState == .resizing else {
+            return
+        }
+        let frame = KeyboardResizeBounds(
+            containerWidth: containerWidth,
+            defaultHeight: Design.keyboardHeight(context: layoutContext),
+            maximumHeight: maximumHeight - KeyboardResizeBounds.toolbarHeight
+        ).fitted(.init(size: interfaceSize, x: interfacePosition.x, bottomOffset: interfaceBottomOffset))
+        self.interfaceSize = frame.size
+        self.interfacePosition = CGPoint(x: frame.x, y: 0)
+        self.interfaceBottomOffset = frame.bottomOffset
+    }
+
+    /// 表示に使う高さの上限を、今の大きさに合わせる。大きさを変えている間は、広げられる分とボタンの段も含める。
+    @MainActor private func updateMaximumHeight() {
+        let currentHeight = interfaceSize.height + interfaceBottomOffset
+        guard self.resizingState == .resizing else {
+            self.maximumHeight = currentHeight
+            return
+        }
+        let screenSize = UIScreen.main.bounds.size
+        self.maximumHeight = KeyboardResizeBounds.regionHeight(
+            currentHeight: currentHeight,
+            defaultHeight: Design.keyboardHeight(context: layoutContext),
+            screenHeight: keyboardOrientation == .vertical
+                ? max(screenSize.width, screenSize.height)
+                : min(screenSize.width, screenSize.height)
+        )
     }
 
     @available(*, deprecated, renamed: "setContainerWidth(_:orientation:)")
@@ -435,31 +482,15 @@ public final class VariableStates {
     }
 
     private func storedHeight(orientation: KeyboardOrientation) -> CGFloat? {
-        ignoresStoredSize ? nil : keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: orientation).height
+        let item = keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: orientation)
+        guard !ignoresStoredSize, item.userHasOverwrittenKeyboardHeightSetting, let height = item.height else {
+            return nil
+        }
+        if item.isNeverDefaultHeight == true {
+            return height
+        }
+        // 1.0.0は、利用者が変えていなくても既定の高さを保存した
+        let context = KeyboardLayoutContext(containerWidth: containerWidth, orientation: orientation, idiom: layoutIdiom)
+        return abs(height - Design.legacyKeyboardHeight(context: context)) < 0.5 ? nil : height
     }
-
-    @MainActor
-    func resetOneHandedModeSetting() {
-        if ignoresStoredSize {
-            self.setResizingMode(.fullwidth)
-            return
-        }
-        // 設定管理オブジェクトを通じて、oneHandedModeSettingを更新する
-        keyboardInternalSettingManager.update(\.oneHandedModeSetting) { setting in
-            // ステップ1: まず、カスタム設定をまっさらな状態にリセットする
-            setting.reset(orientation: self.keyboardOrientation)
-
-            // ステップ2: 次に、リセットされた項目に「本来のデフォルト値」を再設定する
-            let defaultHeight = Design.keyboardHeight(context: layoutContext)
-            let defaultSize = CGSize(width: containerWidth, height: defaultHeight)
-            setting.setIfFirst(orientation: self.keyboardOrientation, size: defaultSize, position: .zero, forced: true) // forced: trueで確実に上書きする
-        }
-
-        // `updateResizingState()`を呼んで、UIに即時反映させる
-        // これにより、リセット後の正しいデフォルトサイズが画面に表示される
-        DispatchQueue.main.async {
-            self.updateResizingState()
-        }
-    }
-
 }

@@ -121,6 +121,17 @@ public struct TabManager {
         Self.existentialTab(of: self.tab, config: config)
     }
 
+    /// 絵文字などのパネルから`last_tab`で戻る先を、キーに書く文字で表したもの。
+    @MainActor var returnTabLabel: String {
+        let tab = (self.lastTemporalTab ?? self.lastTab).map { Self.existentialTab(of: $0, config: config) }
+            ?? Self.getDefaultTab(config: config).existentialTab
+        // 数字だけの入力欄に合わせたタブは、言語を持たない
+        if tab.isNumberOrSymbol || tab.language == KeyboardLanguage.none {
+            return "123"
+        }
+        return (tab.language ?? self.lastTextLanguage).symbol
+    }
+
     @MainActor static func actualTab(of tab: KeyboardTab.UserDependentTab, config: any TabManagerConfiguration) -> KeyboardTab.ExistentialTab {
         // ユーザの設定に合わせて遷移先のタブ(非user_dependent)を返す
         switch tab {
@@ -155,7 +166,7 @@ public struct TabManager {
     @MainActor mutating func initialize(variableStates: VariableStates) {
         self.temporalTab = nil
         let actualTab = Self.existentialTab(of: self.currentTab, config: config)
-        self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
+        self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language ?? self.lastTextLanguage)
     }
 
     @MainActor mutating func closeKeyboard(variableStates: VariableStates) {

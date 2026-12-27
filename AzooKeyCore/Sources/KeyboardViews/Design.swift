@@ -253,13 +253,36 @@ public enum Design {
         let width = max(0, context.containerWidth)
         switch layoutMode(context: context) {
         case .phoneVertical:
-            return 51 / 74 * width * scale + 12
+            return phoneVerticalContentHeight(context: context) * scale + 12
         case .padVertical:
             return 15 / 31 * width * scale + 12
         case .phoneHorizontal:
-            return 17 / 56 * width * scale + 12
+            return phoneHorizontalContentHeight * scale + 12
         case .padHorizontal:
             return 5 / 18 * width * scale + 12
+        }
+    }
+
+    /// 予測候補を出したiOS標準のキーボードと、下の地球儀の段までの高さをそろえる。
+    /// 幅402ptのiPhoneで測ると、キーの並びは209pt、このキーボードの表示域にあたる高さは262pt。
+    /// 標準の高さは幅に比例せず、幅414pt以上のiPhoneでだけ10pt高くなる。
+    private static func phoneVerticalContentHeight(context: KeyboardLayoutContext) -> CGFloat {
+        // iPadのフローティング表示は、標準のキーボードも幅に合わせて縮む
+        if context.idiom == .pad {
+            return 51 / 74 * max(0, context.containerWidth)
+        }
+        return context.containerWidth < 414 ? 248 : 258
+    }
+
+    /// 横向きの標準の高さは、予測候補の段を含めて188pt。
+    private static let phoneHorizontalContentHeight: CGFloat = 174
+
+    /// 1.0.0の既定の高さ。保存した高さが、利用者の決めたものかを見分けるために使う。
+    static func legacyKeyboardHeight(context: KeyboardLayoutContext) -> CGFloat {
+        switch layoutMode(context: context) {
+        case .phoneVertical: 51 / 74 * max(0, context.containerWidth) + 12
+        case .phoneHorizontal: 17 / 56 * max(0, context.containerWidth) + 12
+        case .padVertical, .padHorizontal: keyboardHeight(context: context)
         }
     }
 
@@ -288,7 +311,7 @@ public enum Design {
     ) -> CGFloat {
         switch layoutMode(context: context) {
         case .phoneVertical:
-            return (interfaceHeight - 12) * 37 / 204
+            return (interfaceHeight - 12) * (context.idiom == .pad ? 37 / 204 : 39 / 248)
         // return screenWidth / 8
         case .padVertical:
             return (interfaceHeight - 12) * 31 / 180

@@ -361,6 +361,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
         case .enableResizingMode:
             variableStates.setResizingMode(.resizing)
+            // 検索欄などを残すと、横向きで画面からはみ出す
+            self.applyUpsideComponent(nil, variableStates: variableStates)
 
         case .hideLearningMemory:
             self.hideLearningMemory()

@@ -120,4 +120,65 @@ final class TabManagerTests: XCTestCase {
         XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_numbers)
         XCTAssertEqual(states.keyboardLanguage, .en_US)
     }
+
+    /// パネルはタブバーの項目をもう一度押して閉じるので、開いている間はタブバーを隠せない
+    @MainActor func test_everyTabBarDestinationKeepsTheTabBar() {
+        let states = makeStates()
+        let destinations = TabBarItem.items(undoAction: nil, includesEmoji: true, includesClipboardHistory: true).compactMap(\.destination)
+        XCTAssertEqual(destinations.count, 4)
+        for destination in destinations {
+            states.setTab(destination)
+            XCTAssertTrue(states.tabManager.existentialTab().isTabBarPanel)
+            states.setTab(.system(.last_tab))
+            XCTAssertFalse(states.tabManager.existentialTab().isTabBarPanel)
+        }
+    }
+
+    func test_symbolsShareThePanelWithEmojiAndAreInsertedDirectly() {
+        let states = makeStates()
+        states.setTab(.system(.user_english))
+        states.setTab(.system(.emoji_tab))
+        states.setTab(.system(.symbol_list_tab))
+        XCTAssertTrue(states.tabManager.existentialTab().isTabBarPanel)
+        XCTAssertEqual(states.keyboardLanguage, .none)
+        states.setTab(.system(.last_tab))
+        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        XCTAssertEqual(states.keyboardLanguage, .en_US)
+    }
+
+    func test_returnKeyNamesTheTabToReturnTo() {
+        for (tab, label) in [(TabData.SystemTab.user_japanese, "あいう"), (.user_english, "ABC"), (.qwerty_numbers, "123")] {
+            let states = makeStates()
+            states.setTab(.system(tab))
+            states.setTab(.system(.emoji_tab))
+            states.setTab(.system(.symbol_list_tab))
+            XCTAssertEqual(states.tabManager.returnTabLabel, label)
+        }
+        XCTAssertEqual(makeStates().tabManager.returnTabLabel, "あいう")
+
+        let numberPad = makeStates()
+        numberPad.setKeyboardType(.numberPad)
+        numberPad.setTab(.system(.emoji_tab))
+        XCTAssertEqual(numberPad.tabManager.returnTabLabel, "123")
+    }
+
+    /// 数字専用の入力欄の後で数字のタブに戻っても、直前の言語へ移れること
+    func test_initializeRestoresTheTextLanguageOnANumberTab() {
+        let states = makeStates()
+        states.setTab(.system(.user_english))
+        states.setTab(.system(.flick_numbersymbols))
+        states.keyboardLanguage = .none
+        states.initialize()
+        XCTAssertEqual(states.keyboardLanguage, .en_US)
+    }
+
+    func test_symbolColumnsKeepHalfAndFullWidthPairsTogether() {
+        for width: CGFloat in [105, 305, 345, 387, 859] {
+            XCTAssertEqual(SymbolListCategory.width.columnCount(gridWidth: width) % 2, 0)
+            XCTAssertGreaterThan(SymbolListCategory.domains.columnCount(gridWidth: width), 0)
+        }
+        for category in SymbolListCategory.allCases {
+            XCTAssertEqual(Set(category.symbols).count, category.symbols.count)
+        }
+    }
 }

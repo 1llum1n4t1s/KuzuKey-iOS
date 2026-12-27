@@ -1,5 +1,6 @@
 import CustardKit
 import Foundation
+import KanaKanjiConverterModule
 import KeyboardThemes
 import SwiftUI
 
@@ -19,6 +20,8 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
     private let showsBubbleFlag: Bool
     private let colorRole: ColorRole
     private let textSize: Design.Fonts.LabelFontSizeStrategy
+    /// 数字や記号のタブでは、直前の言語の文字のキーへ戻るキーにする。
+    private let returnsToLetters: Bool
 
     init(labelType: KeyLabelType,
          pressActions: [ActionType],
@@ -26,7 +29,9 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
          flick: [FlickDirection: UnifiedVariation],
          showsTapBubble: Bool,
          colorRole: ColorRole = .special,
-         textSize: Design.Fonts.LabelFontSizeStrategy = .large) {
+         textSize: Design.Fonts.LabelFontSizeStrategy = .large,
+         returnsToLetters: Bool = false) {
+        self.returnsToLetters = returnsToLetters
         self.textSize = textSize
         self.labelType = labelType
         self.centerPress = pressActions
@@ -36,7 +41,14 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
         self.colorRole = colorRole
     }
 
-    func pressActions(variableStates _: VariableStates) -> [ActionType] { centerPress }
+    /// 今のタブで、このキーから戻る先の言語。戻るキーでないときは`nil`。
+    @MainActor private func returnLanguage(states: VariableStates) -> KeyboardLanguage? {
+        returnsToLetters && states.tabManager.existentialTab().isNumberOrSymbol ? states.keyboardLanguage : nil
+    }
+
+    func pressActions(variableStates: VariableStates) -> [ActionType] {
+        returnLanguage(states: variableStates).map { [$0.letterTabAction] } ?? centerPress
+    }
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType { centerLongpress }
     func variationSpace(variableStates _: VariableStates) -> UnifiedVariationSpace { .fourWay(flickMap) }
     @MainActor func showsTapBubble(variableStates _: VariableStates) -> Bool { showsBubbleFlag }
@@ -45,7 +57,7 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
     func flickSensitivity(to direction: FlickDirection) -> CGFloat { 25 / Extension.SettingProvider.flickSensitivity }
 
     func label<ThemeExtension>(width: CGFloat, theme: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        KeyLabel(labelType, width: width, textSize: textSize, textColor: isMoveTabTargetSelected(states: states) == true ? theme.keyAccentLabelColor ?? color : color)
+        KeyLabel(returnLanguage(states: states).map { .text($0.symbol) } ?? labelType, width: width, textSize: textSize, textColor: isMoveTabTargetSelected(states: states) == true ? theme.keyAccentLabelColor ?? color : color)
     }
 
     @MainActor
@@ -67,12 +79,8 @@ struct FlickTabKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: Un
         guard let action = centerPress.first else { return nil }
         switch action {
         case let .moveTab(tabData):
-            let target = tabData.tab(config: states.tabManager.config)
-            // 「123」は、そこから移れる記号のタブでも選択中として扱う
-            if target == .existential(.qwerty_numbers) {
-                return states.tabManager.existentialTab().isNumberOrSymbol
-            }
-            return states.tabManager.isCurrentTab(tab: target)
+            guard returnLanguage(states: states) == nil else { return false }
+            return states.tabManager.isCurrentTab(tab: tabData.tab(config: states.tabManager.config))
         default:
             return nil
         }

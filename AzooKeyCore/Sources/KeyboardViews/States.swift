@@ -10,17 +10,9 @@ import enum KanaKanjiConverterModule.KeyboardLanguage
 import enum UIKit.UIReturnKeyType
 
 extension KeyboardLanguage {
-    var shortSymbol: String {
-        switch self {
-        case .en_US:
-            "A"
-        case .el_GR:
-            "Ω"
-        case .ja_JP:
-            "あ"
-        case .none:
-            ""
-        }
+    /// この言語の文字のキーへ移る操作
+    var letterTabAction: ActionType {
+        .moveTab(.system(self == .ja_JP ? .user_japanese : .user_english))
     }
     var symbol: String {
         switch self {

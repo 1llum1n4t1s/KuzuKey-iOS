@@ -2,18 +2,23 @@ import KeyboardViews
 import XCTest
 
 final class KeyboardLayoutTests: XCTestCase {
-    func test_phoneVerticalHeightUsesContainerWidth() {
-        let context = KeyboardLayoutContext(
-            containerWidth: 390,
-            orientation: .vertical,
-            idiom: .phone
-        )
-
-        XCTAssertEqual(
-            Design.keyboardHeight(context: context),
-            51 / 74 * 390 + 12,
-            accuracy: 0.001
-        )
+    /// iOS標準のキーボードと同じく、高さは幅に比例させない
+    func test_phoneHeightMatchesSystemKeyboard() {
+        func height(_ width: CGFloat, _ orientation: KeyboardOrientation) -> CGFloat {
+            Design.keyboardScreenHeight(
+                context: KeyboardLayoutContext(containerWidth: width, orientation: orientation, idiom: .phone),
+                upsideComponent: nil
+            )
+        }
+        for width: CGFloat in [320, 375, 390, 402] {
+            XCTAssertEqual(height(width, .vertical), 262, accuracy: 0.001)
+        }
+        for width: CGFloat in [414, 440] {
+            XCTAssertEqual(height(width, .vertical), 272, accuracy: 0.001)
+        }
+        for width: CGFloat in [568, 750] {
+            XCTAssertEqual(height(width, .horizontal), 188, accuracy: 0.001)
+        }
     }
 
     func test_padVerticalHeightUsesPadRatio() {

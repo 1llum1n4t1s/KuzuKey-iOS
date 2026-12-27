@@ -45,7 +45,7 @@ public extension CustardInterface {
             nil
         }
 
-        func flickTabKeyModel(_ data: KeyFlickSetting.SettingData) -> any UnifiedKeyModelProtocol<Extension> {
+        func flickTabKeyModel(_ data: KeyFlickSetting.SettingData, returnsToLetters: Bool = false) -> any UnifiedKeyModelProtocol<Extension> {
             FlickTabKeyModel<Extension>(
                 labelType: data.labelType,
                 pressActions: data.actions,
@@ -55,7 +55,8 @@ public extension CustardInterface {
                 },
                 showsTapBubble: false,
                 colorRole: .special,
-                textSize: self.keyStyle == .pcStyle ? .small : .large
+                textSize: self.keyStyle == .pcStyle ? .small : .large,
+                returnsToLetters: returnsToLetters
             )
         }
 
@@ -96,7 +97,7 @@ public extension CustardInterface {
                 case .changeKeyboard:
                     UnifiedChangeKeyboardKeyModel<Extension>()
                 case .qwertyLanguageSwitch, .languageSwitch:
-                    LanguageSwitchKeyModel<Extension>(languages: (.ja_JP, .en_US))
+                    LanguageSwitchKeyModel<Extension>(textSize: self.keyStyle == .pcStyle ? .small : .large)
                 case .qwertyShift:
                     QwertyShiftKeyModel<Extension>()
                 case .qwertyDynamicChange:
@@ -116,9 +117,9 @@ public extension CustardInterface {
                 case .flickAbcTab:
                     flickTabKeyModel(CustomizableFlickKey.abcTab.defaultSetting.compiled())
                 case .flickStar123Tab:
-                    flickTabKeyModel(CustomizableFlickKey.symbolsTab.defaultSetting.compiled())
-                case .symbolListTab:
-                    SymbolListTabKeyModel<Extension>()
+                    flickTabKeyModel(CustomizableFlickKey.symbolsTab.defaultSetting.compiled(), returnsToLetters: true)
+                case .emojiTab:
+                    EmojiTabKeyModel<Extension>()
                 }
                 models.append((pos, model))
             case let .custom(val):
@@ -235,7 +236,7 @@ extension CustardInterfaceKey {
                 return SimpleChangeKeyboardKeyModel()
             case .qwertyLanguageSwitch, .languageSwitch:
                 return SimpleKeyModel(
-                    keyLabelType: .text("あA"),
+                    keyLabelType: .text("ABC"),
                     unpressedKeyColorType: .special,
                     pressActions: [.moveTab(.system(.user_english))]
                 )
@@ -285,8 +286,8 @@ extension CustardInterfaceKey {
                 return SimpleKeyModel(keyLabelType: .text("ABC"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_english))])
             case .flickStar123Tab:
                 return SimpleKeyModel(keyLabelType: .text("123"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.qwerty_numbers))])
-            case .symbolListTab:
-                return SimpleKeyModel(keyLabelType: .image("ellipsis.bubble"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.symbol_list_tab))])
+            case .emojiTab:
+                return SimpleKeyModel(keyLabelType: .image("face.smiling"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.emoji_tab))])
             }
         case let .custom(value):
             return SimpleKeyModel(

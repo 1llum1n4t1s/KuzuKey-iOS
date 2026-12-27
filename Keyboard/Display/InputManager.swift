@@ -528,8 +528,8 @@ final class InputManager {
     @MainActor func input(text: String, requireSetResult: Bool = true, simpleInsert: Bool = false, inputStyle: InputStyle) {
         // 直接入力の条件
         if self.shouldDirectInsert(text: text, simpleInsert: simpleInsert) {
-            // 必要に応じて確定する
-            if !self.isSelected {
+            // 必要に応じて確定する。文字の途中にカーソルがあるときは、前半だけの確定にせず、表示のまま全体を終える
+            if !self.isSelected, self.composingText.convertTargetCursorPosition == self.composingText.convertTarget.count {
                 _ = self.enter()
             } else {
                 self.stopComposition()

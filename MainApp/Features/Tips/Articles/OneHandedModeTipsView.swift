@@ -20,19 +20,13 @@ struct OneHandedModeTipsView: View {
                 TipsImage(.oneHandedMode1)
             }
             TipsContentParagraph {
-                Text("サイズの調整モードがオンになります。左右の白い部分をドラッグし、好みのサイズに調整してください。")
-                TipsImage(.oneHandedMode2)
+                Text("キーボードの上に「完了」などのボタンが並び、キーボードが枠で囲まれます。左右の端をドラッグすると幅が、上の端をドラッグすると高さが変わります。")
+                Text("枠の中をドラッグすると、好きな位置に動かせます。\(systemImage: "keyboard.onehanded.left")と\(systemImage: "keyboard.onehanded.right")をタップすると、片側に寄せられます。")
             }
             TipsContentParagraph {
-                Text("\(systemImage: "checkmark")をタップすると完了します。")
-                Text("\(systemImage: "arrow.triangle.2.circlepath")をタップするとリセットされます。")
-                TipsImage(.oneHandedMode3)
-            }
-            TipsContentParagraph {
-                Text("\(systemImage: "checkmark")を押して完了したあとは通常のキーボードと同様に使えます。")
+                Text("「完了」をタップすると、その大きさで使えます。「リセット」をタップすると、最初の大きさに戻ります。")
                 Text("\(systemImage: "aspectratio")を押すと再度編集できます。")
                 Text("\(systemImage: "arrow.up.backward.and.arrow.down.forward")を押すと通常の両手モードに戻ります。")
-                TipsImage(.oneHandedMode4)
             }
         }
     }

@@ -206,6 +206,38 @@ final class InputManagerTests: XCTestCase {
         }
     }
 
+    func testDirectInputInTheMiddleOfACompositionKeepsTheRest() {
+        @KeyboardSetting(.liveConversion) var liveConversion
+        @KeyboardSetting(.markedTextSetting) var markedTextSetting
+        let previousLiveConversion = liveConversion
+        let previousMarkedTextSetting = markedTextSetting
+        liveConversion = false
+        markedTextSetting = .disabled
+        defer {
+            liveConversion = previousLiveConversion
+            markedTextSetting = previousMarkedTextSetting
+        }
+        for (offset, before, after) in [(-1, "か→", "き"), (0, "かき→", "")] {
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            manager.input(text: "かき", requireSetResult: false, inputStyle: .direct)
+            // 変換を通さずに、入力とカーソルの移動を表示へ反映する
+            manager.displayedTextManager.updateComposingText(composingText: manager.composingText, newLiveConversionText: nil)
+            if offset != 0 {
+                manager.moveCursor(count: offset, requireSetResult: false)
+                manager.displayedTextManager.updateComposingText(composingText: manager.composingText, newLiveConversionText: nil)
+            }
+            // 絵文字や記号のパネルでは言語が無い
+            manager.setKeyboardLanguage(.none)
+            manager.input(text: "→", requireSetResult: false, inputStyle: .direct)
+
+            XCTAssertTrue(manager.composingText.isEmpty)
+            XCTAssertEqual(proxy.documentContextBeforeInput, before)
+            XCTAssertEqual(proxy.documentContextAfterInput, after)
+        }
+    }
+
     private final class TextDocumentProxy: NSObject, UITextDocumentProxy {
         private var text = ""
         private var cursor = 0

@@ -1,7 +1,7 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 記号を分類ごとに選んで入力するタブ。
+/// 記号を分類ごとに選んで入力するタブ。絵文字のパネルの中の一つとして、同じ並べ方で表示する。
 @MainActor
 struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
@@ -12,31 +12,18 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     /// 入力するたびに並びが変わると押し間違えるので、分類を開いたときの履歴を表示し続ける。
     @State private var recentSymbols: [String] = []
 
-    private let columnCount = 4
-    private let visibleRowCount: CGFloat = 4
-
-    private var keysHeight: CGFloat {
-        TabDependentDesign(
-            width: 1,
-            height: 1,
-            interfaceSize: variableStates.interfaceSize,
-            layoutContext: variableStates.layoutContext
-        ).keysHeight
+    private var metrics: PaletteMetrics {
+        .init(variableStates)
     }
 
-    private var footerHeight: CGFloat {
-        keysHeight * 0.2
+    private var columnCount: Int {
+        let scale: CGFloat = Design.usesPhoneLayout(context: variableStates.layoutContext) ? 1 : 1.35
+        return selectedCategory.columnCount(gridWidth: metrics.gridWidth / scale)
     }
 
-    private var listHeight: CGFloat {
-        keysHeight - footerHeight
-    }
-
-    private var keySize: CGSize {
-        .init(
-            width: (variableStates.interfaceSize.width - 9) / CGFloat(columnCount),
-            height: listHeight / visibleRowCount
-        )
+    private var cellSize: CGSize {
+        let scale: CGFloat = Design.usesPhoneLayout(context: variableStates.layoutContext) ? 1 : 1.35
+        return .init(width: metrics.gridWidth / CGFloat(columnCount), height: 44 * scale)
     }
 
     private var symbols: [String] {
@@ -46,15 +33,21 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     var body: some View {
         VStack(spacing: 0) {
             symbolList
-                .frame(height: listHeight)
+                .frame(maxHeight: .infinity)
+            categoryBar
+                .frame(height: metrics.categoryBarHeight)
             footer
-                .frame(height: footerHeight)
+                .frame(height: metrics.footerHeight)
         }
-        .frame(width: variableStates.interfaceSize.width)
+        .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onAppear {
+            variableStates.barState = .none
             self.updateRecentSymbols()
+            if !recentSymbols.isEmpty {
+                self.selectedCategory = .recent
+            }
         }
         .onChange(of: selectedCategory) { (_, _) in
             self.updateRecentSymbols()
@@ -64,103 +57,102 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     private var symbolList: some View {
         ScrollView(.vertical) {
             LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(keySize.width), spacing: 0), count: columnCount),
+                columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
                 spacing: 0
             ) {
                 ForEach(symbols, id: \.self) { symbol in
-                    SimpleKeyView<Extension>(
-                        model: SymbolKeyModel<Extension>(symbol: symbol),
-                        width: keySize.width - 6,
-                        height: keySize.height - 7
-                    )
-                    .overlay(alignment: .topTrailing) {
-                        if SymbolListCategory.showsHalfwidthMark(for: symbol) {
-                            Text("半")
-                                .font(.caption2)
-                                .foregroundStyle(theme.textColor.color.opacity(0.7))
-                                .padding(4)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                    }
-                    // 標準のキーボードと同じすき間（横6pt、縦7pt）にする
-                    .padding(.horizontal, 3)
-                    .padding(.vertical, 3.5)
+                    symbolButton(symbol)
+                }
+            }
+            if let next = selectedCategory.next {
+                PaletteNextButton<Extension>(title: next.title) {
+                    self.selectedCategory = next
                 }
             }
         }
         // 分類を変えたときに、一覧の先頭から表示する
         .id(selectedCategory)
-        .overlay {
-            if symbols.isEmpty {
-                Text("使った記号がここに並びます")
-                    .foregroundStyle(theme.resultTextColor.color)
-            }
-        }
     }
 
-    private var footer: some View {
-        HStack(spacing: 6) {
-            Button("戻る", systemImage: "chevron.left") {
-                KeyboardFeedback<Extension>.tabOrOtherKey()
-                self.action.registerAction(.moveTab(.system(.last_tab)), variableStates: variableStates)
+    private func symbolButton(_ symbol: String) -> some View {
+        Button {
+            KeyboardFeedback<Extension>.click()
+            variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
+                value.setUsed(base: symbol, for: .system(.symbol))
             }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(theme.keyAccentColor == nil ? theme.textColor.color : theme.keyAccentTextColor)
-            .frame(width: 48, height: footerHeight - 6)
-            .background(theme.keyAccentColor ?? theme.specialKeyFillColor.color, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
-            .buttonStyle(.plain)
+            self.action.registerAction(.input(symbol), variableStates: variableStates)
+        } label: {
+            Text(symbol)
+                .font(.system(size: symbol.count > 2 ? 15 : 21))
+                // 履歴の狭いボタンでも、長い文字列を途中で切らない
+                .lineLimit(symbol.count > 8 ? 2 : 1)
+                .minimumScaleFactor(0.4)
+                .foregroundStyle(theme.textColor.color)
+                .padding(.horizontal, 2)
+                .frame(width: max(0, cellSize.width - 5), height: cellSize.height - 5)
+        }
+        .buttonStyle(SymbolButtonStyle<Extension>())
+        .overlay(alignment: .topTrailing) {
+            if SymbolListCategory.showsHalfwidthMark(for: symbol) {
+                Text("半")
+                    .font(.system(size: 9))
+                    .foregroundStyle(theme.textColor.color.opacity(0.7))
+                    .padding(3)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(width: cellSize.width, height: cellSize.height)
+    }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 0) {
-                    ForEach(SymbolListCategory.allCases, id: \.self) { category in
-                        categoryButton(category)
-                    }
+    private var categoryBar: some View {
+        HStack(spacing: 0) {
+            ForEach(SymbolListCategory.allCases, id: \.self) { category in
+                if category != .recent || !recentSymbols.isEmpty {
+                    categoryButton(category)
                 }
             }
-
-            SimpleKeyView<Extension>(
-                model: SimpleKeyModel<Extension>(
-                    keyLabelType: .image("delete.left"),
-                    unpressedKeyColorType: .special,
-                    pressActions: [.delete(1)],
-                    longPressActions: .init(repeat: [.delete(1)])
-                ),
-                width: 48,
-                height: footerHeight - 6
-            )
         }
         .padding(.horizontal, 7.5)
     }
 
     private func categoryButton(_ category: SymbolListCategory) -> some View {
         let isSelected = category == selectedCategory
-        return Button {
-            KeyboardFeedback<Extension>.tabOrOtherKey()
+        return PaletteCategoryButton<Extension, _>(title: category.title, isSelected: isSelected) {
             self.selectedCategory = category
         } label: {
             Group {
-                if category == .recent {
-                    Image(systemName: "clock")
+                if let sample = category.sample {
+                    Text(verbatim: sample)
+                        .minimumScaleFactor(0.4)
                 } else {
-                    Text(category.title)
+                    Image(systemName: "clock")
                 }
             }
-            .font(.subheadline.weight(isSelected ? .bold : .regular))
-            .foregroundStyle(theme.resultTextColor.color)
-            .padding(.horizontal, 12)
-            .frame(minWidth: 44)
-            .frame(height: footerHeight - 6)
-            .background(
-                isSelected ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
-                in: RoundedRectangle(cornerRadius: 8)
-            )
-            .contentShape(Rectangle())
+            .font(.system(size: min(17, metrics.gridWidth / CGFloat(SymbolListCategory.allCases.count) * 0.5), weight: isSelected ? .semibold : .regular))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(category.title))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private var footer: some View {
+        HStack(spacing: metrics.footerSpacing) {
+            PaletteReturnKey<Extension>()
+            PaletteSwitch<Extension>(isSymbol: true)
+            Button {
+                KeyboardFeedback<Extension>.click()
+                self.action.registerAction(.input(" "), variableStates: variableStates)
+            } label: {
+                Text("空白")
+                    .font(.subheadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.4)
+                    .foregroundStyle(theme.textColor.color)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: metrics.footerButtonHeight)
+            }
+            .buttonStyle(SymbolButtonStyle<Extension>())
+            PaletteDeleteKey<Extension>()
+        }
+        .padding(.horizontal, 7.5)
     }
 
     private func updateRecentSymbols() {
@@ -185,6 +177,30 @@ enum SymbolListCategory: CaseIterable {
         case .arrows: "矢印"
         case .domains: "ドメイン"
         }
+    }
+
+    /// 分類のボタンに見せる代表の記号
+    var sample: String? {
+        switch self {
+        case .recent: nil
+        case .common: "♪☆"
+        case .width: "Ａa"
+        case .brackets: "「」"
+        case .arrows: "→"
+        case .domains: ".com"
+        }
+    }
+
+    var next: Self? {
+        let all = Self.allCases
+        return all.firstIndex(of: self).flatMap { all.indices.contains($0 + 1) ? all[$0 + 1] : nil }
+    }
+
+    /// 全角と半角の組が横に並ぶように、列は偶数にする。長い文字列の分類は幅を広く取る。
+    func columnCount(gridWidth: CGFloat) -> Int {
+        let width: CGFloat = self == .domains ? 110 : 42
+        let count = Int(gridWidth / width)
+        return self == .domains ? max(1, count) : max(2, count / 2 * 2)
     }
 
     var symbols: [String] {
@@ -267,25 +283,17 @@ enum SymbolListCategory: CaseIterable {
     }
 }
 
-private struct SymbolKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
-    let symbol: String
-    let unpressedKeyColorType: SimpleUnpressedKeyColorType = .normal
+private struct SymbolButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+    @Environment(Extension.Theme.self) private var theme
 
-    func label(width: CGFloat, states _: VariableStates) -> KeyLabel<Extension> {
-        KeyLabel(.text(symbol), width: width)
-    }
-    func pressActions(variableStates _: VariableStates) -> [ActionType] {
-        [.input(symbol)]
-    }
-    func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
-        .none
-    }
-    func additionalOnPress(variableStates: VariableStates) {
-        variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
-            value.setUsed(base: symbol, for: .system(.symbol))
-        }
-    }
-    func feedback(variableStates _: VariableStates) {
-        KeyboardFeedback<Extension>.click()
+    func makeBody(configuration: Configuration) -> some View {
+        let color = configuration.isPressed ? theme.pushedKeyFillColor : theme.normalKeyFillColor
+        configuration.label
+            .background {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(color.color)
+                    .blendMode(color.blendMode)
+            }
+            .contentShape(Rectangle())
     }
 }

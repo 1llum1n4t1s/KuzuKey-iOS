@@ -57,8 +57,15 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         )
     }
 
+    private var currentBodyHeight: CGFloat {
+        // 大きさを変えている間は、広げられる分とボタンの段も含めて表示する
+        variableStates.resizingState == .resizing
+            ? variableStates.maximumHeight
+            : resolvedInterfaceHeight + variableStates.interfaceBottomOffset
+    }
+
     private var totalBackgroundHeight: CGFloat {
-        let currentBodyHeight = resolvedInterfaceHeight + variableStates.interfaceBottomOffset
+        let currentBodyHeight = currentBodyHeight
         let bodyHeight = if variableStates.boolStates.isTextMagnifying {
             max(
                 currentBodyHeight,
@@ -84,9 +91,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             }
             .frame(
                 width: variableStates.containerWidth,
-                height: resolvedInterfaceHeight
-                    + variableStates.interfaceBottomOffset
-                    + Design.keyboardScreenBottomPadding
+                height: currentBodyHeight + Design.keyboardScreenBottomPadding
             )
     }
 

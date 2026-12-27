@@ -3,65 +3,6 @@ import Foundation
 import XCTest
 
 final class OneHandedModeBottomOffsetTests: XCTestCase {
-    func test_bottomHandleTransfersHeightToBottomOffset() throws {
-        let result = try XCTUnwrap(
-            OneHandedVerticalResizeResult.movingBottomHandle(
-                initialHeight: 240,
-                initialBottomOffset: 0,
-                translation: -40,
-                minimumHeight: 120,
-                maximumHeight: 240
-            )
-        )
-
-        XCTAssertEqual(result.height, 200)
-        XCTAssertEqual(result.bottomOffset, 40)
-        XCTAssertEqual(result.height + result.bottomOffset, 240)
-    }
-
-    func test_bottomHandleCanReturnOffsetToKeyHeight() throws {
-        let result = try XCTUnwrap(
-            OneHandedVerticalResizeResult.movingBottomHandle(
-                initialHeight: 200,
-                initialBottomOffset: 40,
-                translation: 25,
-                minimumHeight: 120,
-                maximumHeight: 240
-            )
-        )
-
-        XCTAssertEqual(result.height, 225)
-        XCTAssertEqual(result.bottomOffset, 15)
-        XCTAssertEqual(result.height + result.bottomOffset, 240)
-    }
-
-    func test_bottomHandleRejectsNegativeOffset() {
-        XCTAssertNil(
-            OneHandedVerticalResizeResult.movingBottomHandle(
-                initialHeight: 200,
-                initialBottomOffset: 40,
-                translation: 50,
-                minimumHeight: 120,
-                maximumHeight: 240
-            )
-        )
-    }
-
-    func test_topHandleChangesHeightWithoutChangingBottomOffset() throws {
-        let result = try XCTUnwrap(
-            OneHandedVerticalResizeResult.movingTopHandle(
-                initialHeight: 200,
-                bottomOffset: 40,
-                translation: 30,
-                minimumHeight: 120,
-                maximumHeight: 240
-            )
-        )
-
-        XCTAssertEqual(result.height, 170)
-        XCTAssertEqual(result.bottomOffset, 40)
-    }
-
     func test_legacyHeightSettingDecodesWithoutBottomOffset() throws {
         let data = Data(
             #"{"height":240,"userHasOverwrittenKeyboardHeightSetting":true}"#.utf8
@@ -109,6 +50,32 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         )
     }
 
+    /// 1.0.0が保存した既定の高さと決める前の値は使わず、利用者が決めた大きさだけを使うこと
+    @MainActor func test_onlyTheSizeChosenByTheUserReplacesTheDefault() throws {
+        let states = makeStates(width: 402, idiom: .phone)
+        let defaultHeight = Design.keyboardHeight(context: states.layoutContext)
+        let legacyHeight = Design.legacyKeyboardHeight(context: states.layoutContext)
+        func apply(_ setting: OneHandedModeSetting) -> [CGFloat] {
+            states.keyboardInternalSettingManager.update(\.oneHandedModeSetting) { $0 = setting }
+            states.setResizingMode(.resizing)
+            states.setResizingMode(.onehanded)
+            states.setContainerWidth(402, orientation: .vertical)
+            return [states.interfaceSize.height, states.interfaceBottomOffset]
+        }
+        func legacy(height: CGFloat, chosen: Bool) throws -> OneHandedModeSetting {
+            let json = #"{"vertical":{"isLastOnehandedMode":true,"hasUsed":true,"width":402,"position":[0,0]},"#
+                + #""verticalHeight":{"height":\#(height),"bottomOffset":30,"userHasOverwrittenKeyboardHeightSetting":\#(chosen)}}"#
+            return try JSONDecoder().decode(OneHandedModeSetting.self, from: Data(json.utf8))
+        }
+        XCTAssertEqual(apply(try legacy(height: 200, chosen: false)), [defaultHeight, 0])
+        XCTAssertEqual(apply(try legacy(height: legacyHeight, chosen: true)), [defaultHeight, 30])
+        XCTAssertEqual(apply(try legacy(height: 300, chosen: true)), [300, 30])
+
+        var setting = OneHandedModeSetting()
+        setting.set(orientation: .vertical, size: CGSize(width: 402, height: legacyHeight), position: .zero, bottomOffset: 0)
+        XCTAssertEqual(apply(setting), [legacyHeight, 0])
+    }
+
     @MainActor func test_floatingPadIgnoresTheHeightStoredForFullWidth() {
         let states = makeStates(width: 800, idiom: .pad)
         states.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {
@@ -134,6 +101,37 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         XCTAssertFalse(states.keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: .vertical).isLastOnehandedMode)
     }
 
+    @MainActor func test_floatingPadKeepsTheUnsavedSizeUntilTheWidthChanges() {
+        let states = makeStates(width: 800, idiom: .pad)
+        states.setContainerWidth(320, orientation: .vertical)
+        states.setResizingMode(.resizing)
+        states.interfaceSize.width = 250
+        states.interfacePosition.x = 35
+        states.setResizingMode(.onehanded)
+
+        states.setContainerWidth(320, orientation: .vertical)
+        states.setTab(.system(.emoji_tab))
+        XCTAssertEqual(states.interfaceSize.width, 250)
+        XCTAssertEqual(states.interfacePosition.x, 35)
+
+        states.setContainerWidth(330, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize.width, 330)
+    }
+
+    @MainActor func test_resizingFitsAStoredFrameIntoTheRegion() {
+        let states = makeStates(width: 390, idiom: .phone)
+        states.keyboardInternalSettingManager.update(\.oneHandedModeSetting) {
+            $0.set(orientation: .vertical, size: CGSize(width: 120, height: 5_000), position: CGPoint(x: -195, y: 0), bottomOffset: 40)
+        }
+
+        states.setResizingMode(.resizing)
+        for _ in 0..<2 {
+            XCTAssertEqual(states.interfacePosition.x, -135)
+            XCTAssertEqual(states.interfaceSize.height + states.interfaceBottomOffset + KeyboardResizeBounds.toolbarHeight, states.maximumHeight, accuracy: 0.1)
+            states.setContainerWidth(390, orientation: .vertical)
+        }
+    }
+
     @MainActor func test_dockingRestoresTheStoredState() {
         let states = makeStates(width: 800, idiom: .pad)
         states.setContainerWidth(800, orientation: .vertical)
@@ -146,14 +144,14 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         XCTAssertEqual(states.resizingState, .onehanded)
     }
 
-    @MainActor func test_resetStoresTheDefaultHeight() {
+    @MainActor func test_resizingReservesRoomAndRestoresTheHeight() {
         let states = makeStates(width: 390, idiom: .phone)
+        let height = states.interfaceSize.height
 
-        states.resetOneHandedModeSetting()
+        states.setResizingMode(.resizing)
+        XCTAssertGreaterThan(states.maximumHeight, height + KeyboardResizeBounds.toolbarHeight)
 
-        XCTAssertEqual(
-            states.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: .vertical).height,
-            Design.keyboardHeight(context: states.layoutContext)
-        )
+        states.setResizingMode(.onehanded)
+        XCTAssertEqual(states.maximumHeight, height)
     }
 }

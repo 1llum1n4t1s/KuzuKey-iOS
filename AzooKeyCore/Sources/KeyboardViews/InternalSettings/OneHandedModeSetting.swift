@@ -40,7 +40,9 @@ public struct OneHandedModeSetting: Sendable, Codable, StaticInitialValueAvailab
     }
 
     public func bottomOffset(orientation: KeyboardOrientation) -> CGFloat {
-        max(0, heightItem(orientation: orientation).bottomOffset ?? 0)
+        let item = heightItem(orientation: orientation)
+        // 1.0.0は、決める前の余白も保存した。高さと同じく、決めたものだけを使う
+        return item.userHasOverwrittenKeyboardHeightSetting ? max(0, item.bottomOffset ?? 0) : 0
     }
 
     mutating func update(orientation: KeyboardOrientation, process: (inout OneHandedModeSettingItem) -> Void) {
@@ -51,62 +53,28 @@ public struct OneHandedModeSetting: Sendable, Codable, StaticInitialValueAvailab
         self[keyPath: keyPath(orientation: orientation)].hasUsed = true
         self[keyPath: keyPath(orientation: orientation)].width = size.width
         self[keyPath: keyPath(orientation: orientation)].position = CGPoint(x: position.x, y: 0)
+        let height = OneHandedModeHeightSettingItem(
+            height: size.height,
+            bottomOffset: max(0, bottomOffset),
+            userHasOverwrittenKeyboardHeightSetting: true,
+            isNeverDefaultHeight: true
+        )
         switch orientation {
         case .vertical:
-            self.verticalHeight.height = size.height
-            self.verticalHeight.bottomOffset = max(0, bottomOffset)
+            self.verticalHeight = height
         case .horizontal:
-            self.horizontalHeight.height = size.height
-            self.horizontalHeight.bottomOffset = max(0, bottomOffset)
+            self.horizontalHeight = height
         }
     }
 
-    mutating func setIfFirst(orientation: KeyboardOrientation, size: CGSize, position: CGPoint, forced: Bool = false) {
-        if !self[keyPath: keyPath(orientation: orientation)].hasUsed || forced {
+    /// 高さは、利用者が変えるまで保存しない。保存すると、既定の高さを変えても反映されない。
+    mutating func setIfFirst(orientation: KeyboardOrientation, width: CGFloat, position: CGPoint) {
+        if !self[keyPath: keyPath(orientation: orientation)].hasUsed {
             self[keyPath: keyPath(orientation: orientation)].hasUsed = true
-            self[keyPath: keyPath(orientation: orientation)].width = size.width
+            self[keyPath: keyPath(orientation: orientation)].width = width
             self[keyPath: keyPath(orientation: orientation)].position = position
         }
-        switch orientation {
-        case .vertical:
-            if self.verticalHeight.height == nil {
-                self.verticalHeight.height = size.height
-            }
-            if self.verticalHeight.bottomOffset == nil {
-                self.verticalHeight.bottomOffset = 0
-            }
-        case .horizontal:
-            if self.horizontalHeight.height == nil {
-                self.horizontalHeight.height = size.height
-            }
-            if self.horizontalHeight.bottomOffset == nil {
-                self.horizontalHeight.bottomOffset = 0
-            }
-        }
     }
-
-    mutating func reset(orientation: KeyboardOrientation) {
-        // 対応する設定項目に、新しい空のインスタンスを代入して上書きする
-        // これにより、hasUsedフラグもfalseに戻るため、setIfFirstが機能するようになる
-        // userHasOverwrittenKeyboardHeightSettingについては、明示的なリセット操作が行われている以上、trueにしてしまってよい
-        self[keyPath: keyPath(orientation: orientation)] = OneHandedModeSettingItem()
-        switch orientation {
-        case .vertical:
-            self.verticalHeight = .init(height: nil, userHasOverwrittenKeyboardHeightSetting: true)
-        case .horizontal:
-            self.horizontalHeight = .init(height: nil, userHasOverwrittenKeyboardHeightSetting: true)
-        }
-    }
-
-    mutating func setUserHasOverwrittenKeyboardHeightSetting(orientation: KeyboardOrientation) {
-        switch orientation {
-        case .vertical:
-            self.verticalHeight.userHasOverwrittenKeyboardHeightSetting = true
-        case .horizontal:
-            self.horizontalHeight.userHasOverwrittenKeyboardHeightSetting = true
-        }
-    }
-
 }
 
 // MARK: - Backward compatible decoding (merge per-layout -> per-orientation)
@@ -175,4 +143,6 @@ public struct OneHandedModeHeightSettingItem: Sendable, Codable {
     var bottomOffset: CGFloat?
     /// 片手モードの高さスケール設定（v2.4.2まで存在）に対して片手モード上の高さ設定を優先させるか判定するための値。
     public var userHasOverwrittenKeyboardHeightSetting: Bool = false
+    /// 高さが必ず利用者の決めたものか。nilは、既定の高さも保存した1.0.0の値を表す。
+    var isNeverDefaultHeight: Bool?
 }

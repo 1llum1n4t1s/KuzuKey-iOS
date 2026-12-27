@@ -29,6 +29,11 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var undoAction: ActionType? {
+        // 設定と着せ替えの項目は取り消しと入れ替わる。開いている間に入れ替えると、閉じるボタンが無くなる
+        switch variableStates.tabManager.existentialTab() {
+        case .special(.quick_settings), .special(.theme_list): return nil
+        default: break
+        }
         guard let undoAction = variableStates.undoAction,
               undoAction.textChangedCount == variableStates.textChangedCount else {
             return nil
@@ -47,9 +52,16 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         } else {
             TabBarItem.items(
                 undoAction: undoAction,
-                includesClipboardHistory: variableStates.clipboardHistoryManager.config.enabled && SemiStaticStates.shared.hasFullAccess
+                includesEmoji: SemiStaticStates.shared.needsInputModeSwitchKey,
+                includesClipboardHistory: variableStates.tabManager.existentialTab() == .special(.clipboard_history_tab)
+                    || variableStates.clipboardHistoryManager.config.enabled && SemiStaticStates.shared.hasFullAccess
             )
         }
+    }
+
+    /// 枠を狭くしたときは、項目が重ならないように縮める。
+    private var iconSize: CGFloat {
+        min(barHeight * 0.45, variableStates.interfaceSize.width / CGFloat(items.count + 1) * 0.6)
     }
 
     @ViewBuilder
@@ -57,29 +69,47 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         switch label {
         case let .image(name):
             Image(systemName: name)
-                .font(.system(size: barHeight * 0.45))
+                .font(.system(size: iconSize))
                 // この記号だけ絵が枠の上に寄っているので、ほかの項目と中心をそろえる
                 .offset(y: name == "keyboard.chevron.compact.down" ? barHeight * 0.06 : 0)
         case let .text(text):
             Text(text)
-                .font(.system(size: barHeight * 0.45))
+                .font(.system(size: iconSize))
         }
     }
 
+    /// 項目のパネルを今開いているかどうか
+    private func isOpen(_ item: TabBarItem) -> Bool {
+        guard let destination = item.destination else {
+            return false
+        }
+        // 記号の一覧は、絵文字のパネルの中で切り替える
+        if destination == .system(.emoji_tab), variableStates.tabManager.existentialTab() == .special(.symbol_list) {
+            return true
+        }
+        return variableStates.tabManager.isCurrentTab(tab: destination.tab(config: variableStates.tabManager.config))
+    }
+
     private func button(_ item: TabBarItem) -> some View {
-        Button {
+        let isOpen = isOpen(item)
+        return Button {
             item.actions.first?.feedback(variableStates: variableStates, extension: Extension.self)
             // 貼り付けの取り消しは、直前の文字列を確かめてから消す
             if let pastedText = variableStates.undoAction?.pastedText, let undoAction, item.actions == [undoAction] {
                 self.action.undoPaste(pastedText, variableStates: variableStates)
+            } else if isOpen {
+                // 開いているパネルの項目をもう一度押すと、文字のキーに戻る
+                self.action.registerActions([.setTabBar(.off), .moveTab(.system(.last_tab))], variableStates: variableStates)
             } else {
                 self.action.registerActions(item.actions, variableStates: variableStates)
             }
         } label: {
             self.label(item.label)
         }
-        .buttonStyle(TabBarItemButtonStyle<Extension>(height: barHeight))
+        .buttonStyle(TabBarItemButtonStyle<Extension>(height: barHeight, isSelected: isOpen))
         .accessibilityLabel(Text(item.title))
+        .accessibilityAddTraits(isOpen ? .isSelected : [])
+        .accessibilityHint(isOpen ? Text("もう一度押すと文字のキーに戻ります") : Text(verbatim: ""))
     }
 
     private func closeButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -88,7 +118,7 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             action()
         } label: {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: barHeight * 0.45))
+                .font(.system(size: iconSize))
         }
         .buttonStyle(TabBarItemButtonStyle<Extension>(height: barHeight))
         .accessibilityLabel(Text(title))
@@ -119,19 +149,45 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
 private struct TabBarItemButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
     let height: CGFloat
+    var isSelected = false
     @Environment(Extension.Theme.self) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .lineLimit(1)
             .minimumScaleFactor(0.5)
-            .foregroundStyle(theme.resultTextColor.color)
+            .symbolVariant(isSelected ? .fill : .none)
+            .foregroundStyle(foregroundColor)
             .frame(maxWidth: .infinity)
             .frame(height: height)
-            .background(
-                configuration.isPressed ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
-                in: RoundedRectangle(cornerRadius: 8)
-            )
+            .background {
+                if isSelected {
+                    selectedBackground
+                        .padding(.vertical, 2)
+                        .opacity(configuration.isPressed ? 0.7 : 1)
+                } else if configuration.isPressed {
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(theme.pushedKeyFillColor.color.opacity(0.5))
+                }
+            }
             .contentShape(Rectangle())
+    }
+
+    private var foregroundColor: Color {
+        guard isSelected else {
+            return theme.resultTextColor.color
+        }
+        return theme.keyAccentColor == nil ? theme.textColor.color : theme.keyAccentTextColor
+    }
+
+    /// 開いているパネルの項目の地。アクセント色の無い着せ替えでは、キーの色と枠線で示す。
+    @ViewBuilder
+    private var selectedBackground: some View {
+        if let accent = theme.keyAccentColor {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(accent)
+        } else {
+            PanelButtonBackground<Extension>(isSelected: true)
+        }
     }
 }

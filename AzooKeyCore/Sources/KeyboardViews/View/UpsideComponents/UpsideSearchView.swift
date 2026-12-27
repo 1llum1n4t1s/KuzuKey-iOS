@@ -49,7 +49,7 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                                     KeyboardFeedback<Extension>.click()
                                     self.pressed(candidate: data.candidate)
                                 }
-                                .buttonStyle(EmojiTabResultBarButtonStyle<Extension>(height: buttonHeight))
+                                .buttonStyle(SearchResultButtonStyle<Extension>(height: buttonHeight))
                                 .contextMenu {
                                     ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: false)
                                 }
@@ -67,7 +67,7 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                                     .accessibilityLabel(accessibilityLabel ?? name)
                                     .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
                             }
-                            .buttonStyle(EmojiTabResultBarButtonStyle<Extension>(height: buttonHeight))
+                            .buttonStyle(SearchResultButtonStyle<Extension>(height: buttonHeight))
                         }
                     }
                 }
@@ -104,5 +104,29 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         if case .text(let value) = candidate.label {
             self.action.registerAction(.insertMainDisplay(value), variableStates: variableStates)
         }
+    }
+}
+
+private struct SearchResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+    private let height: CGFloat
+    private let userSizePrefrerence: CGFloat
+    @Environment(Extension.Theme.self) private var theme
+
+    @MainActor init(height: CGFloat) {
+        self.userSizePrefrerence = Extension.SettingProvider.resultViewFontSize
+        self.height = height
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: self.userSizePrefrerence, fontSize: height * 0.9))
+            .frame(height: height)
+            .foregroundStyle(theme.resultTextColor.color) // 文字色は常に不透明度1で描画する
+            .background(
+                configuration.isPressed ?
+                    theme.pushedKeyFillColor.color.opacity(0.5) :
+                    theme.resultBackgroundColor.color
+            )
+            .clipShape(.rect(cornerRadius: 5.0))
     }
 }

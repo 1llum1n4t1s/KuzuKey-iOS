@@ -14,6 +14,7 @@ import SwiftUtils
 struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
+    @Environment(\.userActionManager) private var action
 
     private struct EmojiData: Identifiable {
         init(emoji: String, base: String, genre: Genre) {
@@ -98,7 +99,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             case .items:
                 return "物"
             case .symbols:
-                return "記号"
+                return "記号の絵文字"
             case .flags:
                 return "旗"
             case .recent:
@@ -128,67 +129,29 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 return nil
             }
         }
+    }
 
-        var prev: Genre? {
-            switch self {
-            case .recent:
-                return nil
-            case .smileys:
-                return .recent
-            case .natures:
-                return .smileys
-            case .eats:
-                return .natures
-            case .activities:
-                return .eats
-            case .trips:
-                return .activities
-            case .items:
-                return .trips
-            case .symbols:
-                return .items
-            case .flags:
-                return .symbols
-            }
+    private var metrics: PaletteMetrics {
+        .init(variableStates)
+    }
+
+    private var gridWidth: CGFloat {
+        metrics.gridWidth
+    }
+
+    private var columnCount: Int {
+        let width: CGFloat = switch self.expandLevel {
+        case .small: 36
+        case .medium: 43
+        case .large: 64
         }
+        let scale: CGFloat = Design.usesPhoneLayout(context: variableStates.layoutContext) ? 1 : 1.35
+        return max(1, Int(gridWidth / (width * scale)))
     }
 
-    /// 参考用
-    private var keysHeight: CGFloat {
-        TabDependentDesign(
-            width: 1,
-            height: 1,
-            interfaceSize: variableStates.interfaceSize,
-            layoutContext: variableStates.layoutContext
-        ).keysHeight
-    }
-
-    private var scrollViewHeight: CGFloat {
-        keysHeight * 0.85
-    }
-
-    private var footerHeight: CGFloat {
-        keysHeight * 0.15
-    }
-
-    private var verticalCount: Int {
-        switch self.expandLevel {
-        case .small:
-            switch variableStates.keyboardOrientation {
-            case .vertical: return 6
-            case .horizontal: return 4
-            }
-        case .medium:
-            switch variableStates.keyboardOrientation {
-            case .vertical: return 5
-            case .horizontal: return 3
-            }
-        case .large:
-            switch variableStates.keyboardOrientation {
-            case .vertical: return 3
-            case .horizontal: return 2
-            }
-        }
+    private var cellSize: CGSize {
+        let width = gridWidth / CGFloat(columnCount)
+        return .init(width: width, height: width * 0.95)
     }
 
     private var allGenre: [Genre] {
@@ -199,13 +162,9 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     @State private var selectedGenre: Genre = .smileys
 
-    @State private var expandLevel: EmojiTabExpandModePreference.Level = .large
+    @State private var expandLevel: EmojiTabExpandModePreference.Level = .medium
 
     init() {}
-    // 正方形のキーにする
-    private var keySize: CGFloat {
-        scrollViewHeight / CGFloat(verticalCount)
-    }
 
     private static func getEmojiDataItem(for emoji: String, genre: Genre, replacements: [String: String]) -> EmojiData {
         .init(emoji: replacements[emoji, default: emoji], base: emoji, genre: genre)
@@ -257,94 +216,18 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         }
     }
 
-    private var functionKeyWidth: CGFloat {
-        variableStates.interfaceSize.width / 13
-    }
-
-    private func deleteKey() -> SimpleKeyView<Extension> {
-        SimpleKeyView(model: SimpleKeyModel<Extension>(keyLabelType: .image("delete.left"), unpressedKeyColorType: .special, pressActions: [.delete(1)], longPressActions: .init(repeat: [.delete(1)])), width: functionKeyWidth, height: footerHeight)
-    }
-
-    private func expandKey() -> SimpleKeyView<Extension> {
-        SimpleKeyView(model: ExpandKeyModel<Extension>(currentLevel: expandLevel, action: {
-            let newValue = expandLevel.next()
-            self.expandLevel = newValue
-            variableStates.keyboardInternalSettingManager.update(\.emojiTabExpandModePreference) { value in
-                value.level = newValue
-            }
-        }), width: functionKeyWidth, height: footerHeight)
-    }
-
-    private func backTabKey() -> SimpleKeyView<Extension> {
-        SimpleKeyView(model: SimpleKeyModel<Extension>(keyLabelType: .text("戻る"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.last_tab))], longPressActions: .none), width: functionKeyWidth * 2, height: footerHeight)
-    }
-
-    private func genreKey(_ genre: Genre) -> some View {
-        SimpleKeyView<Extension>(model: GenreKeyModel<Extension>(systemImage: genre.icon, title: genre.title, unpressedKeyColorType: genre == selectedGenre ? .selected : .unimportant, action: { self.selectedGenre = genre }), width: functionKeyWidth, height: footerHeight)
-    }
-
-    private func switchGenreButton(genre: Genre, systemImage: String) -> some View {
-        Button {
-            self.selectedGenre = genre
-        } label: {
-            Label(genre.title, systemImage: systemImage)
-                .labelStyle(.iconOnly)
-                .font(.largeTitle)
-                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-                .foregroundStyle(theme.resultTextColor.color)
-                .frame(width: footerHeight, height: scrollViewHeight)
-                .contentShape(Rectangle())
-        }
-    }
-
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                ScrollViewReader { reader in
-                    let gridItem = GridItem(.fixed(keySize), spacing: 0)
-                    HStack {
-                        if let prev = selectedGenre.prev {
-                            switchGenreButton(genre: prev, systemImage: "chevron.left")
-                        }
-                        LazyHGrid(rows: Array(repeating: gridItem, count: verticalCount), spacing: 0) {
-                            let models = self.emojis[selectedGenre, default: []]
-                            if !models.isEmpty {
-                                SimpleKeyView<Extension>(model: SimpleKeyModel<Extension>(keyLabelType: .image(selectedGenre.icon), unpressedKeyColorType: .selected, pressActions: []), width: keySize, height: keySize)
-                                    .accessibilityElement(children: .ignore)
-                                    .accessibilityLabel(selectedGenre.title)
-                                    .id(0)
-                                ForEach(models) { model in
-                                    SimpleKeyView<Extension>(model: EmojiKeyModel<Extension>(model.emoji, base: model.base), width: keySize, height: keySize)
-                                }
-                            }
-                        }
-                        .onChange(of: selectedGenre) { (_, _) in
-                            reader.scrollTo(0)
-                        }
-                        .padding(.vertical, 0)
-                        .padding(.horizontal, 5)
-                        if let next = selectedGenre.next {
-                            switchGenreButton(genre: next, systemImage: "chevron.right")
-                        }
-                    }
-                }
-            }
-            .frame(height: scrollViewHeight)
-
-            HStack(spacing: 0) {
-                backTabKey()
-                ForEach(allGenre, id: \.self) { genre in
-                    if !self.emojis[genre, default: []].isEmpty {
-                        genreKey(genre)
-                    }
-                }
-                deleteKey()
-                expandKey()
-            }
-            .labelStyle(.iconOnly)
-            .frame(height: footerHeight)
+            emojiGrid
+                .frame(maxHeight: .infinity)
+            genreBar
+                .frame(height: metrics.categoryBarHeight)
+            footer
+                .frame(height: metrics.footerHeight)
         }
-        .frame(width: variableStates.interfaceSize.width)
+        .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
+        // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .onChange(of: self.selectedGenre) { (_, _) in
             self.updateEmojiData()
         }
@@ -360,6 +243,180 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .onDisappear {
             self.clearReplacementCandidates()
         }
+    }
+
+    private var emojiGrid: some View {
+        ScrollView(.vertical) {
+            LazyVGrid(
+                columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
+                spacing: 0
+            ) {
+                ForEach(self.emojis[selectedGenre, default: []]) { data in
+                    emojiButton(data)
+                }
+            }
+            if let next = selectedGenre.next {
+                PaletteNextButton<Extension>(title: next.title, systemImage: next.icon) {
+                    self.selectedGenre = next
+                }
+            }
+        }
+        // 分類を変えたときに、一覧の先頭から表示する
+        .id(selectedGenre)
+    }
+
+    private func emojiButton(_ data: EmojiData) -> some View {
+        Button {
+            KeyboardFeedback<Extension>.click()
+            variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
+                value.setUsed(base: data.base, for: .system(.emoji))
+            }
+            self.action.registerAction(.input(data.emoji), variableStates: variableStates)
+        } label: {
+            Text(data.emoji)
+                .font(.system(size: cellSize.height * 0.74))
+                // 文字の幅の見積もりより絵が広い絵文字があり、枠に合わせると欠ける
+                .fixedSize()
+                .frame(width: cellSize.width, height: cellSize.height)
+        }
+        .buttonStyle(EmojiButtonStyle<Extension>())
+    }
+
+    private var genreBar: some View {
+        HStack(spacing: 0) {
+            ForEach(allGenre) { genre in
+                if !self.emojis[genre, default: []].isEmpty {
+                    genreButton(genre)
+                }
+            }
+        }
+        .padding(.horizontal, 7.5)
+    }
+
+    private func genreButton(_ genre: Genre) -> some View {
+        let isSelected = genre == selectedGenre
+        return PaletteCategoryButton<Extension, _>(title: genre.title, isSelected: isSelected) {
+            self.selectedGenre = genre
+        } label: {
+            Image(systemName: genre.icon)
+                .font(.system(size: min(18, gridWidth / CGFloat(Genre.allCases.count) * 0.7), weight: isSelected ? .semibold : .regular))
+        }
+    }
+
+    /// 直前に入力した絵文字の、肌の色などを変えた候補
+    private var variants: [ResultData] {
+        variableStates.isComposing ? [] : variableStates.resultModel.results
+    }
+
+    private var footer: some View {
+        let isNarrow = variableStates.interfaceSize.width < 200
+        return HStack(spacing: metrics.footerSpacing) {
+            PaletteReturnKey<Extension>()
+            PaletteSwitch<Extension>(isSymbol: false)
+            if !isNarrow || variants.isEmpty {
+                searchButton
+            }
+            if !variants.isEmpty {
+                variantList
+            }
+            // 狭いときと候補があるときは、検索と候補の幅を優先する
+            if !isNarrow, variants.isEmpty {
+                expandButton
+            }
+            PaletteDeleteKey<Extension>()
+        }
+        .padding(.horizontal, 7.5)
+    }
+
+    private var searchButton: some View {
+        Button {
+            KeyboardFeedback<Extension>.tabOrOtherKey()
+            self.action.finishComposition()
+            self.action.registerActions([
+                .moveTab(.system(.user_japanese)),
+                .setUpsideComponent(.search([.emoji])),
+            ], variableStates: variableStates)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                if variants.isEmpty {
+                    // 文字が入らない幅では、虫眼鏡だけにする
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 0) {
+                            Text("検索")
+                            Spacer(minLength: 0)
+                        }
+                        Color.clear.frame(width: 0, height: 0)
+                    }
+                }
+            }
+            .font(.subheadline)
+            .lineLimit(1)
+            .foregroundStyle(theme.textColor.color)
+            .padding(.horizontal, variants.isEmpty ? min(10, gridWidth * 0.03) : 0)
+            // 候補を並べている間は、虫眼鏡だけに縮める
+            .frame(minWidth: 0, maxWidth: variants.isEmpty ? .infinity : metrics.footerButtonWidth(44))
+            .frame(height: metrics.footerButtonHeight)
+            .background(PanelButtonBackground<Extension>(isSelected: false))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("絵文字を検索"))
+    }
+
+    private var variantList: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(spacing: 0) {
+                ForEach(variants, id: \.id) { data in
+                    Button {
+                        KeyboardFeedback<Extension>.click()
+                        self.action.notifyComplete(data.candidate, variableStates: variableStates)
+                    } label: {
+                        Group {
+                            switch data.candidate.label {
+                            case let .text(text):
+                                Text(text)
+                                    .fixedSize()
+                            case let .systemImage(name, accessibilityLabel):
+                                Image(systemName: name)
+                                    .accessibilityLabel(accessibilityLabel ?? name)
+                            }
+                        }
+                        .font(.system(size: metrics.footerButtonHeight * 0.7))
+                        .foregroundStyle(theme.resultTextColor.color)
+                        .frame(minWidth: 44)
+                        .frame(height: metrics.footerButtonHeight)
+                    }
+                    .buttonStyle(EmojiButtonStyle<Extension>())
+                    .disabled(!data.candidate.inputable)
+                    .contextMenu {
+                        ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: false)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: metrics.footerButtonHeight)
+    }
+
+    private var expandButton: some View {
+        Button {
+            KeyboardFeedback<Extension>.tabOrOtherKey()
+            let newValue = expandLevel.next()
+            self.expandLevel = newValue
+            variableStates.keyboardInternalSettingManager.update(\.emojiTabExpandModePreference) { value in
+                value.level = newValue
+            }
+        } label: {
+            Image(systemName: expandLevel.icon)
+                .font(.system(size: 18))
+                .foregroundStyle(theme.textColor.color)
+                .frame(width: metrics.footerButtonWidth(44), height: metrics.footerButtonHeight)
+                .background(PanelButtonBackground<Extension>(isSelected: false))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("絵文字の大きさを変える"))
     }
 
     /// 絵文字の置き換え候補を消す。入力中は変換候補を表示しているので消さない。
@@ -406,94 +463,16 @@ private enum EmojiFileCache {
     }
 }
 
-private struct ExpandKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
-    private var currentLevel: EmojiTabExpandModePreference.Level
-    private var action: () -> Void
-    func label(width: CGFloat, states: VariableStates) -> KeyLabel<Extension> {
-        KeyLabel(.image(self.currentLevel.icon), width: width, textSize: .max)
-    }
+private struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+    @Environment(Extension.Theme.self) private var theme
 
-    init(currentLevel: EmojiTabExpandModePreference.Level, action: @escaping () -> Void) {
-        self.currentLevel = currentLevel
-        self.action = action
-    }
-    let unpressedKeyColorType: SimpleUnpressedKeyColorType = .special
-
-    func pressActions(variableStates: VariableStates) -> [ActionType] {
-        []
-    }
-    func longPressActions(variableStates: VariableStates) -> LongpressActionType {
-        .none
-    }
-    func feedback(variableStates: VariableStates) {
-        KeyboardFeedback<Extension>.tabOrOtherKey()
-    }
-    func additionalOnPress(variableStates: VariableStates) {
-        self.action()
-    }
-}
-
-private struct GenreKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
-    private var action: () -> Void
-    private var systemImage: String
-    private var title: LocalizedStringKey
-    func label(width: CGFloat, states: VariableStates) -> KeyLabel<Extension> {
-        KeyLabel(.image(systemImage), width: width, textSize: .max).accessibilityName(title)
-    }
-
-    init(systemImage: String, title: LocalizedStringKey, unpressedKeyColorType: SimpleUnpressedKeyColorType, action: @escaping () -> Void) {
-        self.action = action
-        self.title = title
-        self.systemImage = systemImage
-        self.unpressedKeyColorType = unpressedKeyColorType
-    }
-    let unpressedKeyColorType: SimpleUnpressedKeyColorType
-
-    func pressActions(variableStates: VariableStates) -> [ActionType] {
-        []
-    }
-    func longPressActions(variableStates: VariableStates) -> LongpressActionType {
-        .none
-    }
-    func feedback(variableStates: VariableStates) {
-        KeyboardFeedback<Extension>.tabOrOtherKey()
-    }
-    func additionalOnPress(variableStates: VariableStates) {
-        self.action()
-    }
-}
-
-private struct EmojiKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: SimpleKeyModelProtocol {
-    init(_ emoji: String, base: String) {
-        self.emoji = emoji
-        self.base = base
-    }
-
-    private let emoji: String
-    private let base: String
-    var unpressedKeyColorType: SimpleUnpressedKeyColorType {
-        .unimportant
-    }
-    var longPressActions: LongpressActionType {
-        .none
-    }
-    func label(width: CGFloat, states _: VariableStates) -> KeyLabel<Extension> {
-        KeyLabel(.text(emoji), width: width, textSize: .max)
-    }
-
-    func additionalOnPress(variableStates: VariableStates) {
-        variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
-            value.setUsed(base: self.base, for: .system(.emoji))
-        }
-    }
-    func pressActions(variableStates: VariableStates) -> [ActionType] {
-        [.input(emoji)]
-    }
-    func longPressActions(variableStates: VariableStates) -> LongpressActionType {
-        .none
-    }
-    func feedback(variableStates: VariableStates) {
-        KeyboardFeedback<Extension>.click()
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .background(
+                configuration.isPressed ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
+                in: RoundedRectangle(cornerRadius: 8)
+            )
+            .contentShape(Rectangle())
     }
 }
 

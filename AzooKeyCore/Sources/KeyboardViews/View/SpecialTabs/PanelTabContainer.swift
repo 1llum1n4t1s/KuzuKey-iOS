@@ -1,7 +1,7 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 設定や着せ替えのように、文字を打たないタブの枠。下の段に、戻るボタンと本体アプリを開くボタンを置く。
+/// 設定や着せ替えのように、文字を打たないタブの枠。下の段に、題名と本体アプリを開くボタンを置く。
 @MainActor
 struct PanelTabContainer<Extension: ApplicationSpecificKeyboardViewExtension, Content: View>: View {
     let title: LocalizedStringKey
@@ -45,16 +45,6 @@ struct PanelTabContainer<Extension: ApplicationSpecificKeyboardViewExtension, Co
 
     private var footer: some View {
         HStack(spacing: 6) {
-            Button("戻る", systemImage: "chevron.left") {
-                KeyboardFeedback<Extension>.tabOrOtherKey()
-                self.action.registerAction(.moveTab(.system(.last_tab)), variableStates: variableStates)
-            }
-            .labelStyle(.iconOnly)
-            .foregroundStyle(theme.keyAccentColor == nil ? theme.textColor.color : theme.keyAccentTextColor)
-            .frame(width: 48, height: footerHeight - 6)
-            .background(theme.keyAccentColor ?? theme.specialKeyFillColor.color, in: RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
-
             Text(title)
                 .font(.subheadline.bold())
                 .lineLimit(1)

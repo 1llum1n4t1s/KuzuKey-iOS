@@ -87,25 +87,27 @@ final class TabDependentDesignTests: XCTestCase {
 
     /// iPhone 17 Pro（幅402pt）で測ったiOS標準のキーボードの寸法と一致すること
     @MainActor func test_phoneSpacingMatchesSystemKeyboard() {
-        let size = CGSize(width: 402, height: 289)
+        let size = CGSize(width: 402, height: 260)
         let flick = design(horizontalKeyCount: 5, orientation: .vertical, size: size)
         XCTAssertEqual(flick.horizontalSpacing, 6, accuracy: 0.001)
         XCTAssertEqual(flick.verticalSpacing, 7, accuracy: 0.001)
         XCTAssertEqual(flick.keyViewWidth, 72.6, accuracy: 0.1)
+        XCTAssertEqual(flick.keyViewHeight, 47, accuracy: 0.1)
+        XCTAssertEqual(flick.keysHeight, 209, accuracy: 0.1)
 
         let qwerty = design(horizontalKeyCount: 10, orientation: .vertical, size: size)
         XCTAssertEqual(qwerty.horizontalSpacing, 6, accuracy: 0.001)
         XCTAssertEqual(qwerty.verticalSpacing, 11, accuracy: 0.001)
         XCTAssertEqual(qwerty.keyViewWidth, 33.5, accuracy: 0.1)
 
-        let landscape = design(horizontalKeyCount: 10, orientation: .horizontal, size: CGSize(width: 874, height: 277))
+        let landscape = design(horizontalKeyCount: 10, orientation: .horizontal, size: CGSize(width: 874, height: 186))
         XCTAssertEqual(landscape.horizontalSpacing, 6, accuracy: 0.001)
         XCTAssertEqual(landscape.verticalSpacing, 7, accuracy: 0.001)
     }
 
     @MainActor func test_hitFramesCoverMarginsAndGaps() throws {
         for columns in [CGFloat(5), 10] {
-            let tabDesign = design(horizontalKeyCount: columns, orientation: .vertical, size: CGSize(width: 402, height: 289))
+            let tabDesign = design(horizontalKeyCount: columns, orientation: .vertical, size: CGSize(width: 402, height: 260))
             var edge = -(402 - tabDesign.keysWidth) / 2
             for index in 0 ..< Int(columns) {
                 let x = CGFloat(index)
@@ -126,7 +128,7 @@ final class TabDependentDesignTests: XCTestCase {
     }
 
     func test_variationSelectionFollowsFinger() {
-        let tabDesign = design(orientation: .vertical, size: CGSize(width: 402, height: 289))
+        let tabDesign = design(orientation: .vertical, size: CGSize(width: 402, height: 260))
         let pitch = tabDesign.keyViewWidth + tabDesign.horizontalSpacing
         let variations = (0 ..< 5).map { QwertyVariationsModel.VariationElement(label: .text("\($0)"), actions: []) }
         for (direction, keyIndex) in [(VariationsViewDirection.left, 4), (.center, 2), (.right, 0)] {

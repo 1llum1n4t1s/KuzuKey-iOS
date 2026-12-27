@@ -81,11 +81,9 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         case .tab:
             TabBarView<Extension>()
         case .none:
-            switch variableStates.tabManager.tab {
-            case let .existential(.special(tab)) where tab == .emoji && !variableStates.isComposing:
-                EmojiTabResultBar<Extension>()
-                    .frame(height: barHeight)
-            default:
+            if variableStates.tabManager.existentialTab().isTabBarPanel {
+                TabBarView<Extension>()
+            } else {
                 ResultBar<Extension>(isResultViewExpanded: $isResultViewExpanded)
             }
         }

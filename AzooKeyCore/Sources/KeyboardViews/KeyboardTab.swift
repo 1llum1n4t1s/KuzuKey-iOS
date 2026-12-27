@@ -82,7 +82,7 @@ public enum KeyboardTab: Equatable {
                 case .none:
                     return KeyboardLanguage.none
                 }
-            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols, .special(.symbol_list), .special(.theme_list), .special(.quick_settings):
+            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols, .special(.theme_list), .special(.quick_settings):
                 return nil
             case .special:
                 return KeyboardLanguage.none

@@ -735,39 +735,6 @@
         }
       }
     },
-    "%@をタップするとリセットされます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To reset, tap %@."
-          }
-        }
-      }
-    },
-    "%@をタップすると完了します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "To finish resizing, tap %@."
-          }
-        }
-      }
-    },
-    "%@を押して完了したあとは通常のキーボードと同様に使えます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "After tapping %@ to finish, you can use the keyboard as normal."
-          }
-        }
-      }
-    },
     "%@を押すと再度編集できます。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1648,16 +1615,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "This may not be an KuzuKey issue, but a delay in updating the data on the OS side."
-          }
-        }
-      }
-    },
-    "サイズの調整モードがオンになります。左右の白い部分をドラッグし、好みのサイズに調整してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Resizing mode becomes enabled. Drag the white part at the sides and adjust the keyboard to your suitable size."
           }
         }
       }
@@ -3743,12 +3700,12 @@
         }
       }
     },
-    "絵文字の一覧は、キーボードのタブバーにある「絵文字」から表示できます。" : {
+    "絵文字の一覧は、キーボードの左下にある顔のキーから表示できます。左下が地球儀のキーのときは、上のタブバーにある顔のボタンから表示できます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "To browse all emoji, open “Emoji” from the keyboard’s tab bar."
+            "value" : "To browse all emoji, tap the smiley key at the bottom left of the keyboard. If that key is a globe, tap the smiley button in the tab bar above the keys."
           }
         }
       }
@@ -3849,16 +3806,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Numbers and symbols"
-          }
-        }
-      }
-    },
-    "記号一覧" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Symbol list"
           }
         }
       }
@@ -4083,42 +4030,115 @@
         }
       }
     },
-    "元に戻す" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Revert"
-          }
-        }
-      }
-    },
-    "決定" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Done"
-          }
-        }
-      }
-    },
-    "高さを増やす" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Increase height"
-          }
-        }
-      }
-    },
     "サイズ調整" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adjust size"
+          }
+        }
+      }
+    },
+    "リセット" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset"
+          }
+        }
+      }
+    },
+    "左に寄せる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Align Left"
+          }
+        }
+      }
+    },
+    "右に寄せる" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Align Right"
+          }
+        }
+      }
+    },
+    "幅いっぱいにする" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Full Width"
+          }
+        }
+      }
+    },
+    "枠の端をドラッグして大きさを、中をドラッグして位置を変えます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the edges to resize, or drag inside to move"
+          }
+        }
+      }
+    },
+    "キーボードの左端" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left Edge of Keyboard"
+          }
+        }
+      }
+    },
+    "キーボードの右端" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Right Edge of Keyboard"
+          }
+        }
+      }
+    },
+    "キーボードの上に「完了」などのボタンが並び、キーボードが枠で囲まれます。左右の端をドラッグすると幅が、上の端をドラッグすると高さが変わります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons such as Done appear above the keyboard, and a frame appears around it. Drag the left or right edge to change the width, or the top edge to change the height."
+          }
+        }
+      }
+    },
+    "枠の中をドラッグすると、好きな位置に動かせます。%@と%@をタップすると、片側に寄せられます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag inside the frame to move the keyboard. Tap %1$@ or %2$@ to align it to one side."
+          }
+        }
+      }
+    },
+    "「完了」をタップすると、その大きさで使えます。「リセット」をタップすると、最初の大きさに戻ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap Done to use the new size. Tap Reset to return to the original size."
           }
         }
       }
@@ -4722,6 +4742,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seconds"
+          }
+        }
+      }
+    },
+    "空白" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Space"
           }
         }
       }
@@ -5636,6 +5667,50 @@
         }
       }
     },
+    "もう一度押すと文字のキーに戻ります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap again to return to the letter keys"
+          }
+        }
+      }
+    },
+    "絵文字と記号" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji & Symbols"
+          }
+        }
+      }
+    },
+    "記号の絵文字" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol Emoji"
+          }
+        }
+      }
+    },
+    "文字のキーに戻ります" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Returns to the letter keys"
+          }
+        }
+      }
+    },
     "予測候補に戻る" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5643,17 +5718,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Back to Suggestions"
-          }
-        }
-      }
-    },
-    "使った記号がここに並びます" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Symbols you use appear here"
           }
         }
       }

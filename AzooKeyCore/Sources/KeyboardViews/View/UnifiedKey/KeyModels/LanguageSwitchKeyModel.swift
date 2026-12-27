@@ -3,34 +3,18 @@ import KanaKanjiConverterModule
 import KeyboardThemes
 import SwiftUI
 
+/// 日本語と英語を切り替えるキー。押した先の言語だけを「あいう」「ABC」で示す。
 struct LanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: UnifiedKeyModelProtocol {
-    let languages: (KeyboardLanguage, KeyboardLanguage)
+    var textSize: Design.Fonts.LabelFontSizeStrategy = .large
 
-    @MainActor func currentTabLanguage(variableStates: VariableStates) -> KeyboardLanguage? {
-        variableStates.tabManager.existentialTab().language
+    /// 数字や記号のタブでは、直前の言語へは「123」の位置のキーで戻るので、もう一方の言語を指す。
+    @MainActor private func target(variableStates: VariableStates) -> KeyboardLanguage {
+        let current = variableStates.tabManager.existentialTab().language ?? variableStates.keyboardLanguage
+        return current == .en_US ? .ja_JP : .en_US
     }
 
     func pressActions(variableStates: VariableStates) -> [ActionType] {
-        let target: KeyboardLanguage
-        let current = currentTabLanguage(variableStates: variableStates)
-        if languages.0 == current {
-            target = languages.1
-        } else if languages.1 == current {
-            target = languages.0
-        } else if variableStates.keyboardLanguage == languages.1 {
-            // 数字や記号のタブからは、直前に使っていた言語へ戻る
-            target = languages.1
-        } else {
-            target = languages.0
-        }
-        switch target {
-        case .ja_JP:
-            return [.moveTab(.system(.user_japanese))]
-        case .en_US:
-            return [.moveTab(.system(.user_english))]
-        case .none, .el_GR:
-            return []
-        }
+        [target(variableStates: variableStates).letterTabAction]
     }
 
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
@@ -41,15 +25,7 @@ struct LanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
     }
 
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        let current = currentTabLanguage(variableStates: states)
-        let selected: Int? = if languages.0 == current {
-            0
-        } else if languages.1 == current {
-            1
-        } else {
-            nil
-        }
-        return KeyLabel(.languageSwitch(languages.0.shortSymbol, languages.1.shortSymbol, selected: selected), width: width, textColor: color)
+        KeyLabel(.text(target(variableStates: states).symbol), width: width, textSize: textSize, textColor: color)
     }
 
     func backgroundStyleWhenUnpressed<ThemeExtension>(states _: VariableStates, theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {

@@ -17,8 +17,6 @@ public enum KeyLabelType: Sendable, Equatable {
     case image(String)
     case customImage(String)
     case changeKeyboard
-    /// 二つの言語を決まった順で並べ、今の言語だけを目立たせる。
-    case languageSwitch(String, String, selected: Int?)
 }
 
 public struct DirectionalKeyLabel: View {
@@ -178,27 +176,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         case .changeKeyboard:
             (self.action.makeChangeKeyboardButtonView() as ChangeKeyboardButtonView<Extension>)
                 .foregroundStyle(mainKeyColor)
-
-        case let .languageSwitch(first, second, selected):
-            HStack(alignment: .lastTextBaseline, spacing: 0) {
-                languageLabel(first, isSelected: selected.map { $0 == 0 })
-                languageLabel(second, isSelected: selected.map { $0 == 1 })
-            }
-            .allowsHitTesting(false)
         }
-    }
-
-    /// `isSelected`が`nil`のときは、どちらの言語も選ばれていない。
-    private func languageLabel(_ text: String, isSelected: Bool?) -> some View {
-        let size: CGFloat = switch isSelected {
-        case true: 22
-        case false: 15
-        case nil: 17
-        }
-        let font = Design.fonts.keyLabelFont(text: text + text, width: width, maxFontSize: size, theme: theme)
-        return Text(text)
-            .font(isSelected == true ? font.bold() : font)
-            .foregroundStyle(isSelected == true ? theme.keyAccentLabelColor ?? mainKeyColor : mainKeyColor)
     }
 
     /// 押したときに出る拡大表示では、添えた文字を除いて主の文字だけを見せる。
@@ -228,14 +206,12 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         case "shift", "shift.fill": "シフト"
         case "capslock", "capslock.fill": "大文字固定"
         case "textformat.123": "数字と記号"
-        case "ellipsis.bubble": "記号一覧"
         case "arrow.left": "カーソルを左に移動"
         case "arrow.right": "カーソルを右に移動"
         case "arrowtriangle.left.and.line.vertical.and.arrowtriangle.right": "カーソル移動"
         case "arrow.uturn.backward": "戻る"
-        case "face.smiling": "絵文字"
+        case "face.smiling": "絵文字と記号"
         case "doc.on.clipboard": "ペースト"
-        case "arrow.up.left.and.arrow.down.right", "arrow.down.right.and.arrow.up.left": "絵文字の大きさを変える"
         default: nil
         }
     }
