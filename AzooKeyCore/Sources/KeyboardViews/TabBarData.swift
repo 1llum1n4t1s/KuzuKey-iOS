@@ -30,8 +30,6 @@ struct TabBarItem {
     /// 読み上げに使う名前
     let title: LocalizedStringKey
     let actions: [ActionType]
-    /// 項目の数に関わらず、バーの中央に置くかどうか
-    var isCentered = false
 
     /// 押すと開くタブ
     var destination: TabData? {
@@ -56,8 +54,8 @@ struct TabBarItem {
             ]
         }
         items.append(.init(label: .text("記号"), title: "記号", actions: [.setTabBar(.off), .moveTab(.system(.symbol_list_tab))]))
-        items.append(.init(label: .image("arrow.left.and.right"), title: "カーソル移動", actions: [.setCursorBar(.on)], isCentered: true))
         items.append(.init(label: .image("face.smiling"), title: "絵文字", actions: [.setTabBar(.off), .moveTab(.system(.emoji_tab))]))
+        items.append(.init(label: .image("arrow.left.and.right"), title: "カーソル移動", actions: [.setCursorBar(.on)]))
         if includesClipboardHistory {
             items.append(.init(label: .image("doc.badge.clock"), title: "クリップボード履歴", actions: [.setTabBar(.off), .moveTab(.system(.clipboard_history_tab))]))
         }

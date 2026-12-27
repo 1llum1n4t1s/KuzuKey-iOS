@@ -13,18 +13,22 @@ struct SelectInputStyleTipsView: View {
             Section {
                 LanguageLayoutSettingView(.englishKeyboardLayout, language: .english)
             }
-            if keyboardConfiguration.japaneseLayout == .flick || keyboardConfiguration.englishLayout == .flick {
+            if keyboardConfiguration.mayUse(.flick) {
                 Section {
                     BoolSettingView(.flickOnly)
                 }
             }
-            if keyboardConfiguration.japaneseLayout == .qwerty || keyboardConfiguration.englishLayout == .qwerty {
+            if keyboardConfiguration.mayUse(.qwerty) {
                 Section {
                     BoolSettingView(.qwertyNumberRow)
                 }
             }
-            Section("あわせて使える機能") {
+            Section {
                 BoolSettingView(.liveConversion)
+            } header: {
+                Text("あわせて使える機能")
+            } footer: {
+                HiddenKeyboardChangesNote()
             }
         }
     }

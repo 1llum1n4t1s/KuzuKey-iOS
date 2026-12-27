@@ -6,7 +6,7 @@ import SwiftUtils
 /// 設定画面に並ぶ項目。分類の画面と検索結果は、どちらもこの一覧から作る。
 enum SettingsItem: String, Hashable, Identifiable {
     // 入力方法
-    case japaneseLayout, englishLayout, flickOnly, flickSensitivity, qwertyNumberRow, deleteKeyFlick, nextCandidateKey
+    case japaneseLayout, englishLayout, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, nextCandidateKey
     // 変換と学習
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset, markedText
     // 辞書
@@ -23,6 +23,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .japaneseLayout: "日本語キーボード"
         case .englishLayout: "英語キーボード"
         case .flickOnly: FlickOnly.title
+        case .flickGuide: ShowsFlickGuide.title
         case .flickSensitivity: FlickSensitivitySettingKey.title
         case .qwertyNumberRow: QwertyNumberRow.title
         case .deleteKeyFlick: DeleteKeyFlick.title
@@ -63,6 +64,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         switch self {
         case .japaneseLayout, .englishLayout: ["キーボードの種類", "レイアウト", "配列", "入力方式", "フリック", "ローマ字", "にほんご", "えいご", "layout", "flick", "qwerty"]
         case .flickOnly: ["ケータイ入力", "ガラケー", "トグル入力", "連打", "同じキー", "あいうえお", "multi-tap"]
+        case .flickGuide: ["ふりっくがいど", "上下左右", "文字の表示", "向き", "ヒント", "guide", "hint"]
         case .flickSensitivity: ["かんど", "反応", "誤入力", "sensitivity"]
         case .qwertyNumberRow: ["すうじ", "123", "数字の段", "ローマ字", "高さ", "number row", "qwerty"]
         case .deleteKeyFlick: ["バックスペース", "全部消す", "全消し", "文節", "さくじょ", "delete", "backspace"]
@@ -93,13 +95,24 @@ enum SettingsItem: String, Hashable, Identifiable {
         }
     }
 
+    /// フルアクセスがなくても、キーボードの中の設定のパネルで変えられる項目。
+    var isChangeableInKeyboard: Bool {
+        switch self {
+        case .japaneseLayout, .englishLayout, .flickOnly, .flickGuide, .qwertyNumberRow, .deleteKeyFlick, .nextCandidateKey,
+             .liveConversion, .zenzai, .keySound:
+            true
+        default:
+            false
+        }
+    }
+
     /// 端末や現在の入力方法に関係のない項目は出さない。
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
-        case .flickOnly, .flickSensitivity:
-            configuration.japaneseLayout == .flick || configuration.englishLayout == .flick
+        case .flickOnly, .flickGuide, .flickSensitivity:
+            configuration.mayUse(.flick)
         case .qwertyNumberRow:
-            configuration.japaneseLayout == .qwerty || configuration.englishLayout == .qwerty
+            configuration.mayUse(.qwerty)
         case .keyHaptics:
             SemiStaticStates.shared.hapticsAvailable
         case .pastePermission:

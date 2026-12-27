@@ -47,6 +47,36 @@ final class TabSwitchKeyTests: XCTestCase {
         }
     }
 
+    /// フリックガイドは最初はオフで、オンにすると文字を選ぶキーにだけ出ること
+    func test_flickGuideAppearsOnlyOnCharacterKeysWhenEnabled() throws {
+        XCTAssertFalse(ShowsFlickGuide.defaultValue)
+        @KeyboardSetting(.showsFlickGuide) var showsFlickGuide
+        let previous = showsFlickGuide
+        defer {
+            showsFlickGuide = previous
+        }
+        func label(_ custard: Custard, x: CGFloat, y: CGFloat) throws -> KeyLabelType {
+            let models = custard.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self)
+            let model = try XCTUnwrap(models.first { $0.position.x == x && $0.position.y == y }).model
+            return model.label(width: 60, theme: AzooKeyKeyboardViewExtension.ThemeExtension.default, states: makeStates(), color: nil).labelType
+        }
+        showsFlickGuide = false
+        XCTAssertEqual(try label(.flickJapanese, x: 1, y: 0), .text("あ"))
+        XCTAssertEqual(try label(.flickEnglish, x: 2, y: 0), .text("ABC"))
+        let delete = try label(.flickJapanese, x: 4, y: 0)
+        let space = try label(.flickJapanese, x: 4, y: 1)
+        let qwerty = try label(.qwertyJapanese, x: 0, y: 0)
+
+        showsFlickGuide = true
+        XCTAssertEqual(try label(.flickJapanese, x: 1, y: 0), .mainAndDirections("あ", .init(left: "い", top: "う", right: "え", bottom: "お")))
+        XCTAssertEqual(try label(.flickJapanese, x: 3, y: 3), .mainAndDirections("、", .init(left: "。", top: "？", right: "！")))
+        XCTAssertEqual(try label(.flickEnglish, x: 2, y: 0), .mainAndDirections("A", .init(left: "B", top: "C")))
+        XCTAssertEqual(try label(.flickNumberSymbols, x: 1, y: 0), .mainAndDirections("1", .init(left: "☆", top: "♪", right: "→")))
+        XCTAssertEqual(try label(.flickJapanese, x: 4, y: 0), delete)
+        XCTAssertEqual(try label(.flickJapanese, x: 4, y: 1), space)
+        XCTAssertEqual(try label(.qwertyJapanese, x: 0, y: 0), qwerty)
+    }
+
     /// フリックの言語のキーは、未確定の文字がある間だけ「カナ」になること
     func test_flickLanguageKeyBecomesKatakanaKeyOnlyWhileComposing() throws {
         let position = CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 2))
@@ -88,6 +118,22 @@ final class TabSwitchKeyTests: XCTestCase {
                     XCTAssertEqual(row.first?.height, needsGlobe ? 1 : 2)
                 }
             }
+        }
+    }
+
+    /// 小数の欄でも、必要な端末では地球儀キーを出し、要らない端末では「.」を1マスに広げること
+    func test_decimalPadShowsTheGlobeOnlyWhenItIsNeeded() {
+        let original = SemiStaticStates.shared.needsInputModeSwitchKey
+        defer {
+            SemiStaticStates.shared.setNeedsInputModeSwitchKey(original)
+        }
+        for needsGlobe in [true, false] {
+            SemiStaticStates.shared.setNeedsInputModeSwitchKey(needsGlobe)
+            let positions = Custard.decimalPad.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self).map(\.position)
+            let row = positions.filter { $0.y == 3 }.sorted { $0.x < $1.x }
+            XCTAssertEqual(row.map(\.x), needsGlobe ? [0, 0.5, 1, 2] : [0, 1, 2])
+            XCTAssertEqual(row.map(\.width), needsGlobe ? [0.5, 0.5, 1, 1] : [1, 1, 1])
+            XCTAssertTrue(positions.allSatisfy { $0.height == 1 })
         }
     }
 

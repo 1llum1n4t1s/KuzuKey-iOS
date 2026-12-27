@@ -634,16 +634,8 @@ final class InputManager {
     ///  - returns: 削除した文字列
     @MainActor func smoothDelete(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
         // 選択状態ではオール削除になる
-        // 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
-        let selectedText = self.displayedTextManager.selectedText ?? ""
-        if self.isSelected || !selectedText.isEmpty {
-            // 読みではなく、画面で選択していた文字列を返す
-            let targetText = selectedText.isEmpty ? self.composingText.convertTarget : selectedText
-            // 選択部分を完全に削除する
-            self.displayedTextManager.deleteBackward(count: 1)
-            // Compositionをリセットする
-            self.stopComposition()
-            return targetText
+        if let selectedText = self.deleteSelectedText() {
+            return selectedText
         }
         // 入力中の場合
         if !self.composingText.isEmpty {
@@ -711,6 +703,7 @@ final class InputManager {
     }
 
     /// 選択しているときだけ削除して、画面で選択していた文字列を返す
+    /// 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
     @MainActor func deleteSelectedText() -> String? {
         let selectedText = self.displayedTextManager.selectedText ?? ""
         guard self.isSelected || !selectedText.isEmpty else {
@@ -726,14 +719,8 @@ final class InputManager {
     /// 入力中はカーソルから右側を全部消す
     @MainActor func smoothDeleteForward(to nexts: [Character] = ["、", "。", "！", "？", ".", ",", "．", "，", "\n"], requireSetResult: Bool = true) -> String {
         // 選択状態ではオール削除になる
-        let selectedText = self.displayedTextManager.selectedText ?? ""
-        if self.isSelected || !selectedText.isEmpty {
-            let targetText = selectedText.isEmpty ? self.composingText.convertTarget : selectedText
-            // 完全に削除する
-            self.displayedTextManager.deleteBackward(count: 1)
-            // Compositionをリセットする
-            self.stopComposition()
-            return targetText
+        if let selectedText = self.deleteSelectedText() {
+            return selectedText
         }
         // 入力中の場合
         if !self.composingText.isEmpty {

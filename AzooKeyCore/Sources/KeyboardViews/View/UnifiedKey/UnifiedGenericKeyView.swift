@@ -384,7 +384,6 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                             self.isSuggesting = true
                             // Enter one-direction suggested state
                             self.lifecycle.state = .flickOneSuggested(d, Date())
-                            self.lifecycle.state = .flickOneSuggested(d, Date())
                             // End long-press reservation now that we moved into a direction
                             self.endReservedLongPress()
                             self.lifecycle.flickAllSuggestTask?.cancel()
@@ -562,6 +561,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 let endDate = Date()
                 self.lifecycle.doublePress.update(touchUpDate: endDate)
                 self.endReservedLongPress()
+                // 押している間にフリックの無いキーへ変わると、フリック側の終了処理が呼ばれない
+                self.flickSuggestType = nil
                 self.qwertySuggestType = nil
                 self.isSuggesting = false
                 self.lifecycle.longPressTask?.cancel()

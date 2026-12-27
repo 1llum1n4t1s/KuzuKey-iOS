@@ -6,6 +6,11 @@ struct SettingsCategoryView: View {
 
     let category: SettingsCategory
 
+    /// キーボードの中で変えられる項目がある、最後の見出し。注記は画面に1つだけ出す
+    private var lastChangeableGroupID: SettingsCategory.Group.ID? {
+        category.groups.last { $0.items.contains(where: \.isChangeableInKeyboard) }?.id
+    }
+
     var body: some View {
         Form {
             ForEach(category.groups) { group in
@@ -19,6 +24,10 @@ struct SettingsCategoryView: View {
                     } header: {
                         if let title = group.title {
                             Text(title)
+                        }
+                    } footer: {
+                        if group.id == lastChangeableGroupID {
+                            HiddenKeyboardChangesNote()
                         }
                     }
                 }

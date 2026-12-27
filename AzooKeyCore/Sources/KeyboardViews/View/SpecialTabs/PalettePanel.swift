@@ -21,11 +21,16 @@ struct PaletteMetrics {
     }
 
     var categoryBarHeight: CGFloat {
-        min(48, keysHeight * 0.18)
+        max(minimumBarHeight, min(48, keysHeight * 0.18))
     }
 
     var footerHeight: CGFloat {
-        min(56, keysHeight * 0.2)
+        max(minimumBarHeight, min(56, keysHeight * 0.2))
+    }
+
+    /// 押しやすい44ptを保つ。低い横向きでは、一覧が見えなくならないように縮める。
+    private var minimumBarHeight: CGFloat {
+        min(44, keysHeight * 0.22)
     }
 
     var footerButtonHeight: CGFloat {

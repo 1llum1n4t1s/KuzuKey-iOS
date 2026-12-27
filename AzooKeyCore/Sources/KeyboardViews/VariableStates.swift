@@ -87,12 +87,6 @@ public final class VariableStates {
             }
         }
 
-        mutating func initializeState(_ key: String, with value: Bool) {
-            if !self.custardStates.keys.contains(key) {
-                self.custardStates[key] = value
-            }
-        }
-
         public subscript(_ key: String) -> Bool? {
             get {
                 if key == "isTextMagnifying" {
@@ -560,11 +554,6 @@ public final class VariableStates {
                 ? max(screenSize.width, screenSize.height)
                 : min(screenSize.width, screenSize.height)
         )
-    }
-
-    @available(*, deprecated, renamed: "setContainerWidth(_:orientation:)")
-    @MainActor public func setInterfaceSize(orientation: KeyboardOrientation, screenWidth: CGFloat) {
-        setContainerWidth(screenWidth, orientation: orientation)
     }
 
     /// 幅400未満のiPadはフローティング表示とみなし、全幅とは別の大きさを保存して使う

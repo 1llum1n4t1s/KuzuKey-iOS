@@ -158,17 +158,6 @@ public extension KeyboardSettingKey where Self == HideResetButtonInOneHandedMode
     static var hideResetButtonInOneHandedMode: Self { .init() }
 }
 
-public struct StopLearningWhenSearch: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringResource = "検索時は学習を停止"
-    public static let explanation: LocalizedStringResource = "web検索などで入力した単語を学習しません。"
-    public static let defaultValue = false
-    public static let key: String = "stop_learning_when_search"
-}
-
-public extension KeyboardSettingKey where Self == StopLearningWhenSearch {
-    static var stopLearningWhenSearch: Self { .init() }
-}
-
 /// 同じキーを続けて押して文字を送る入力（ケータイ入力）を使わない設定
 public struct FlickOnly: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "フリックのみ"
@@ -179,6 +168,18 @@ public struct FlickOnly: BoolKeyboardSettingKey {
 
 public extension KeyboardSettingKey where Self == FlickOnly {
     static var flickOnly: Self { .init() }
+}
+
+/// フリックのキーに、上下左右のフリックで入る文字を添える設定
+public struct ShowsFlickGuide: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "フリックガイドを表示する"
+    public static let explanation: LocalizedStringResource = "フリック入力のキーに、上下左右のフリックで入る文字を小さく表示します。"
+    public static let defaultValue = false
+    public static let key: String = "shows_flick_guide"
+}
+
+public extension KeyboardSettingKey where Self == ShowsFlickGuide {
+    static var showsFlickGuide: Self { .init() }
 }
 
 /// 削除キーのフリックで、文節ごとや全部をまとめて消す設定

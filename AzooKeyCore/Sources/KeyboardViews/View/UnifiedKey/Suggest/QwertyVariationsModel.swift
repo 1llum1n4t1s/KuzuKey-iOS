@@ -16,16 +16,6 @@ public struct QwertyVariationsModel {
         self.direction = direction
     }
 
-    @MainActor func performSelected(selection: Int?, actionManager: some UserActionManager, variableStates: VariableStates) {
-        if self.variations.isEmpty {
-            return
-        }
-        guard let selection else {
-            return
-        }
-        actionManager.registerActions(self.variations[selection].actions, variableStates: variableStates)
-    }
-
     func getSelection(dx: CGFloat, tabDesign: TabDependentDesign) -> Int {
         let count = CGFloat(self.variations.count)
         // 候補の間隔。dxはキーの中央を押したものとして扱う。

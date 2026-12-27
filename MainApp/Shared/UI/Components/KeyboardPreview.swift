@@ -112,6 +112,7 @@ struct KeyboardPreview: View {
     @State private var availableWidth: CGFloat
     @State private var measuredDisplayWidth: CGFloat = 0
     @State private var variableStates: VariableStates
+    @State private var showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
 
     init(
         theme: AzooKeyTheme? = nil,
@@ -205,10 +206,12 @@ struct KeyboardPreview: View {
                 updateCurrentLayout()
             }
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
-                // 同じ画面で数字の段の設定を変えたときに、すぐに見本へ反映する
-                guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow else {
+                // 同じ画面で変えられる数字の段とフリックガイドを、すぐに見本へ反映する
+                let showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
+                guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow || self.showsFlickGuide != showsFlickGuide else {
                     return
                 }
+                self.showsFlickGuide = showsFlickGuide
                 variableStates.settingsDidChange()
                 updateCurrentLayout()
             }

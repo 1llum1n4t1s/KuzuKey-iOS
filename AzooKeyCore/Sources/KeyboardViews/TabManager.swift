@@ -75,37 +75,17 @@ public struct TabManager {
     /// 一時的なタブから移動したときの、そのタブ。戻るときに`lastTab`の上へ重ねる。
     private var lastTemporalTab: ManagerTab?
     /// 絵文字の検索を始める前の戻り先
-    private var tabBeforeSearch: (tab: ManagerTab, temporalTab: ManagerTab?, language: KeyboardLanguage)?
+    private var tabBeforeSearch: (tab: ManagerTab, temporalTab: ManagerTab?, language: KeyboardLanguage, tabBeforeNumbers: TabBeforeNumbers?)?
     /// 絵文字や記号一覧を開く前の言語。言語を持たない数字のタブへ戻るときに使う。
     private var lastTextLanguage: KeyboardLanguage = .ja_JP
+    /// 一時的な文字のタブから数字のタブへ移る前の状態。戻るキーで一時的なタブへ戻し、次の入力欄へ残さないために使う。
+    private var tabBeforeNumbers: TabBeforeNumbers?
+    /// パネルに一時的なタブが重なっていることがあるので、パネルからの戻り先(`lastTab`)も持つ
+    private typealias TabBeforeNumbers = (tab: ManagerTab, temporalTab: ManagerTab, language: KeyboardLanguage, lastTab: ManagerTab?)
 
     public enum ManagerTab {
         case existential(KeyboardTab.ExistentialTab)
         case user_dependent(KeyboardTab.UserDependentTab)
-    }
-
-    @MainActor func inputStyle(of tab: KeyboardTab) -> InputStyle {
-        switch tab {
-        case let .existential(tab):
-            return tab.inputStyle
-        case let .user_dependent(tab):
-            let actualTab = Self.actualTab(of: tab, config: config)
-            return actualTab.inputStyle
-        case .last_tab:
-            fatalError()
-        }
-    }
-
-    @MainActor func language(of tab: KeyboardTab) -> KeyboardLanguage? {
-        switch tab {
-        case let .existential(tab):
-            return tab.language
-        case let .user_dependent(tab):
-            let actualTab = Self.actualTab(of: tab, config: config)
-            return actualTab.language
-        case .last_tab:
-            fatalError()
-        }
     }
 
     @MainActor static func existentialTab(of tab: ManagerTab, config: any TabManagerConfiguration) -> KeyboardTab.ExistentialTab {
@@ -186,6 +166,16 @@ public struct TabManager {
             changesTab = true
         }
         self.lastTemporalTab = nil
+        // 数字のタブのまま閉じたときに、入力欄に合わせた言語を残さない
+        if let tabBeforeNumbers {
+            self.lastTextLanguage = tabBeforeNumbers.language
+            self.tabBeforeNumbers = nil
+            changesTab = true
+        }
+        if let tabBeforeNumbers = self.tabBeforeSearch?.tabBeforeNumbers {
+            self.tabBeforeSearch?.language = tabBeforeNumbers.language
+            self.tabBeforeSearch?.tabBeforeNumbers = nil
+        }
         // 同じ画面が作り直されずに再び表示されることがあるので、入力方式と言語もここで戻す
         if changesTab {
             let actualTab = Self.existentialTab(of: self.tab, config: config)
@@ -195,7 +185,7 @@ public struct TabManager {
 
     /// 検索は日本語のタブへ移るので、始める前の戻り先を覚えておく
     mutating func beginSearch() {
-        self.tabBeforeSearch = self.lastTab.map { ($0, self.lastTemporalTab, self.lastTextLanguage) }
+        self.tabBeforeSearch = self.lastTab.map { ($0, self.lastTemporalTab, self.lastTextLanguage, self.tabBeforeNumbers) }
     }
 
     mutating func endSearch() {
@@ -207,6 +197,8 @@ public struct TabManager {
         if let tabBeforeSearch {
             self.currentTab = tabBeforeSearch.tab
             self.temporalTab = tabBeforeSearch.temporalTab
+            self.tabBeforeNumbers = tabBeforeSearch.tabBeforeNumbers
+            self.lastTextLanguage = tabBeforeSearch.language
             variableStates.keyboardLanguage = tabBeforeSearch.language
         }
     }
@@ -231,6 +223,40 @@ public struct TabManager {
         self.lastTemporalTab = self.temporalTab
     }
 
+    /// 一時的なタブの言語は、入力欄に合わせたものなので覚えない。専用の画面は言語を持たず、その前の言語が残っている
+    @MainActor private mutating func rememberTextLanguage(variableStates: VariableStates) {
+        if self.temporalTab == nil, !self.isSpecialTab, variableStates.keyboardLanguage != .none {
+            self.lastTextLanguage = variableStates.keyboardLanguage
+        }
+    }
+
+    /// 数字のタブへ移る前に呼ぶ。数字のタブ同士の移動と、パネルからの移動では変えない。
+    @MainActor private mutating func rememberTabBeforeNumbers() {
+        let current = self.existentialTab()
+        if self.isSpecialTab || current.isNumberOrSymbol {
+            return
+        }
+        self.tabBeforeNumbers = self.temporalTab.map { (self.currentTab, $0, self.lastTextLanguage, self.lastTab) }
+    }
+
+    /// 数字のタブから、移る前の一時的なタブと同じタブへ戻るときは、一時的なまま戻す。
+    @MainActor private mutating func returnToTabBeforeNumbers(_ destination: KeyboardTab.ExistentialTab) -> Bool {
+        guard let tabBeforeNumbers, self.existentialTab().isNumberOrSymbol,
+              Self.existentialTab(of: tabBeforeNumbers.temporalTab, config: config) == destination else {
+            // 選び直したタブは、次の入力欄でも使う。絵文字の検索で移ったときは、数字のタブへ戻るので残す
+            if !self.isSpecialTab {
+                self.tabBeforeNumbers = nil
+            }
+            return false
+        }
+        self.currentTab = tabBeforeNumbers.tab
+        self.temporalTab = tabBeforeNumbers.temporalTab
+        self.lastTab = tabBeforeNumbers.lastTab
+        self.lastTextLanguage = tabBeforeNumbers.language
+        self.tabBeforeNumbers = nil
+        return true
+    }
+
     @MainActor private func updateVariableStates(_ variableStates: VariableStates, inputStyle: InputStyle, language: KeyboardLanguage?) {
         // VariableStateの状態を遷移先のタブに合わせて適切に変更する
         variableStates.setInputStyle(inputStyle)
@@ -245,6 +271,7 @@ public struct TabManager {
     }
 
     @MainActor mutating func setTemporalTab(_ destination: KeyboardTab, variableStates: VariableStates) {
+        self.rememberTextLanguage(variableStates: variableStates)
         let actualTab: KeyboardTab.ExistentialTab
         switch destination {
         case let .existential(tab):
@@ -266,27 +293,22 @@ public struct TabManager {
     }
 
     @MainActor mutating func moveTab(to destination: KeyboardTab, variableStates: VariableStates) {
-        // 一時的なタブの言語は、入力欄に合わせたものなので覚えない。専用の画面は言語を持たず、その前の言語が残っている
-        if self.temporalTab == nil, !self.isSpecialTab, variableStates.keyboardLanguage != .none {
-            self.lastTextLanguage = variableStates.keyboardLanguage
-        }
+        self.rememberTextLanguage(variableStates: variableStates)
         switch destination {
         case let .existential(tab):
             self.updateVariableStates(variableStates, inputStyle: tab.inputStyle, language: tab.language)
             self.rememberTab()
+            if tab.isNumberOrSymbol {
+                self.rememberTabBeforeNumbers()
+            }
             self.currentTab = .existential(tab)
-        // Custard内の変数の初期化を実行
-        //            if case let .custard(custard) = tab {
-        //                for value in custard.logics.initial_values {
-        //                    if case let .bool(bool) = value.value {
-        //                        variableStates.boolStates.initializeState(value.name, with: bool)
-        //                    }
-        //                }
-        //            }
         case let .user_dependent(tab):
             let actualTab = Self.actualTab(of: tab, config: config)
             self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language)
             self.rememberTab()
+            if self.returnToTabBeforeNumbers(actualTab) {
+                return
+            }
             self.currentTab = .user_dependent(tab)
 
         case .last_tab:

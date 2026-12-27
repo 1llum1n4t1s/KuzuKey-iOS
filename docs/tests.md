@@ -8,7 +8,7 @@ azooKeyのテストを実行するには、以下の手順に従ってくださ�
 
 1. Command+Uでテストを実行する
 
-`AzooKeyCore` のテストは、スキーム「KeyboardLayoutTests」（KeyboardViews・AzooKeyUtils・KeyboardExtensionUtils）と「CustardKitTests」で実行します。CIで動くのはこの2つとUIテスト（スキーム「AppUITests」）です。
+`AzooKeyCore` のテストは、スキーム「KeyboardLayoutTests」（KeyboardViews・AzooKeyUtils・KeyboardExtensionUtils）と「CustardKitTests」で実行します。CIでは、「azooKeyTests」とこの2つ、UIテスト（スキーム「AppUITests」）が動きます。
 
 ## テストを追加する
 

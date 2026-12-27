@@ -15,26 +15,6 @@ public protocol Intertranslator<First, Second>: Sendable {
     func convert(_ second: Second) -> First
 }
 
-public struct IntStringConversion: Intertranslator {
-    public typealias First = Int
-    public typealias Second = String
-
-    public var defaultValue: Int = 1
-
-    public func convert(_ first: Int) -> String {
-        String(first)
-    }
-    public func convert(_ second: String) -> Int {
-        Int(second) ?? self.defaultValue
-    }
-}
-
-public extension Intertranslator where Self == IntStringConversion {
-    static func intStringConversion(defaultValue: Int = 1) -> Self {
-        IntStringConversion(defaultValue: defaultValue)
-    }
-}
-
 private struct ReversedIntertranslator<I: Intertranslator>: Intertranslator {
     typealias First = I.Second
     typealias Second = I.First

@@ -128,13 +128,6 @@ public struct ResultModel {
             nil
         }
     }
-
-    public func supplementaryCandidate(id: Int) -> (any ResultViewItemData)? {
-        guard let index = self.supplementaryCandidates.firstIndex(where: { $0.id == id }) else {
-            return nil
-        }
-        return self.supplementaryCandidates[index].candidate
-    }
 }
 
 struct ResultData: Identifiable {

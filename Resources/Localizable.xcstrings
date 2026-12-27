@@ -27,16 +27,6 @@
         }
       }
     },
-    "%@をタップします。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap %@."
-          }
-        }
-      }
-    },
     "%lld語" : {
       "localizations" : {
         "en" : {
@@ -841,17 +831,6 @@
         }
       }
     },
-    "アプリを開く" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open app"
-          }
-        }
-      }
-    },
     "エフォート" : {
       "localizations" : {
         "en" : {
@@ -1378,6 +1357,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "About full access"
+          }
+        }
+      }
+    },
+    "フルアクセスがオフの間は、キーボードの中で変えた設定はここに表示されません。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While Full Access is off, settings you changed inside the keyboard are not shown here."
           }
         }
       }
@@ -4444,6 +4434,17 @@
         }
       }
     },
+    "アプリでフルアクセスを許可する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow Full Access in App"
+          }
+        }
+      }
+    },
     "アプリで作る" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4803,6 +4804,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flick up on a/A"
+          }
+        }
+      }
+    },
+    "「a/A」を上へフリックするか、シフトキーを長押し" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up on a/A, or touch and hold the shift key"
           }
         }
       }
@@ -5672,6 +5684,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Adds a row of 1–0 keys above the letters in the QWERTY layout. The keyboard becomes taller, and the flick layout uses the same height."
+          }
+        }
+      }
+    },
+    "フリックガイドを表示する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Flick Guide"
+          }
+        }
+      }
+    },
+    "フリック入力のキーに、上下左右のフリックで入る文字を小さく表示します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows small characters around each flick key for what you get by flicking up, down, left, or right."
           }
         }
       }

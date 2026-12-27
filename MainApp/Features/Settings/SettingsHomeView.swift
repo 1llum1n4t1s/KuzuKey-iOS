@@ -58,6 +58,8 @@ struct SettingsHomeView: View {
     }
 
     private func reloadCurrentValues() {
+        // アプリの検索欄などで開いたキーボードの中で、入力方法を変えていることがある
+        keyboardConfiguration.reloadLayouts()
         zenzaiEnabled = EnableZenzai.value
         userDictionaryCount = UserDictionary.get()?.items.count
     }
@@ -74,7 +76,10 @@ struct SettingsHomeView: View {
         case .inputMethod:
             CurrentInputMethodLabel()
         case .conversion:
-            Text(zenzaiEnabled ? "Zenzai オン" : "Zenzai オフ")
+            // フルアクセスがオフの間は、キーボードの中で変えた値を読めない
+            if keyboardConfiguration.hasFullAccess {
+                Text(zenzaiEnabled ? "Zenzai オン" : "Zenzai オフ")
+            }
         case .dictionary:
             if let userDictionaryCount {
                 Text("\(userDictionaryCount)語")
@@ -105,6 +110,10 @@ struct SettingsHomeView: View {
                 }
             } header: {
                 Text(result.category.title)
+            } footer: {
+                if result.items.contains(where: \.isChangeableInKeyboard) {
+                    HiddenKeyboardChangesNote()
+                }
             }
         }
     }

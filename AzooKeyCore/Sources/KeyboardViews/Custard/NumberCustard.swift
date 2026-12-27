@@ -179,7 +179,9 @@ extension Custard {
                 .gridFit(.init(x: 0, y: 2)): .custom(seven_key),
                 .gridFit(.init(x: 1, y: 2)): .custom(eight_key),
                 .gridFit(.init(x: 2, y: 2)): .custom(nine_key),
-                .gridFit(.init(x: 0, y: 3)): .custom(point_key),
+                // 地球儀キーが要らない端末では、小数点が1マスに広がる
+                .gridFit(.init(x: 0, y: 3, width: 0.5)): .system(.inputModeSwitch),
+                .gridFit(.init(x: 0.5, y: 3, width: 0.5)): .custom(point_key),
                 .gridFit(.init(x: 1, y: 3)): .custom(zero_key),
                 .gridFit(.init(x: 2, y: 3)): .custom(delete_key),
             ]

@@ -23,6 +23,8 @@ open class UserActionManager: @unchecked Sendable {
     @MainActor open func finishComposition() {}
     /// キーボード内の入力欄の文字列が編集された。カットや貼り付けは`UITextInputDelegate`へ通知されないので、別に伝える
     @MainActor open func notifyKeyboardTextFieldDidEdit(variableStates: VariableStates) {}
+    /// 削除の取り消し。消した文字を、大文字の固定などで変えずに戻す。
+    @MainActor open func undoDeletion(_ action: ActionType, variableStates: VariableStates) {}
     /// 貼り付けの取り消し。直前に`text`があると確かめられるときだけ消す。
     @MainActor open func undoPaste(_ text: String, variableStates: VariableStates) {}
     @MainActor open func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {}

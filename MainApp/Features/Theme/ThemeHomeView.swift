@@ -284,8 +284,14 @@ struct ThemeHomeView: View {
                     }
                     .foregroundStyle(.primary)
                 }
-                Section(header: Text("選ぶ")) {
+                Section {
                     listSection
+                } header: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("選ぶ")
+                        HiddenKeyboardChangesNote()
+                            .textCase(nil)
+                    }
                 }
             }
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
@@ -295,6 +301,7 @@ struct ThemeHomeView: View {
             .navigationBarTitleDisplayMode(.large)
             .onReloadSettings {
                 manager = ThemeIndexManager.load()
+                keyboardConfiguration.reloadLayouts()
             }
             .alert("着せ替えの変更を保存できませんでした", isPresented: $isSaveErrorPresented) {
                 Button("OK", role: .cancel) {}

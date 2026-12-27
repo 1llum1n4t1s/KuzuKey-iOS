@@ -69,10 +69,10 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 }
             }
             toggleGrid
-            appLink("アプリですべて見る", url: "kuzukey://settings")
+            settingsAppLink
         case .conversion:
             toggleGrid
-            appLink("アプリですべて見る", url: "kuzukey://settings")
+            settingsAppLink
         case .theme:
             ThemeChoiceGrid<Extension>()
             appLink("アプリで作る", url: "kuzukey://theme")
@@ -83,7 +83,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 self.action.registerActions([.setTabBar(.off), .moveTab(.system(.last_tab)), .enableResizingMode], variableStates: variableStates)
             }
             toggleGrid
-            appLink("アプリですべて見る", url: "kuzukey://settings")
+            settingsAppLink
         }
     }
 
@@ -115,6 +115,15 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         }
         .padding(.horizontal, 7.5)
         .frame(height: footerHeight)
+    }
+
+    /// 使えない項目がある分類では、許可の手順がある画面へ直接移す
+    private var settingsAppLink: some View {
+        let needsFullAccess = !SemiStaticStates.shared.hasFullAccess
+            && toggles.contains { $0.section == section && $0.requiresFullAccess }
+        return needsFullAccess
+            ? appLink("アプリでフルアクセスを許可する", url: "kuzukey://settings/full-access")
+            : appLink("アプリですべて見る", url: "kuzukey://settings")
     }
 
     private func appLink(_ title: LocalizedStringKey, url: String) -> some View {

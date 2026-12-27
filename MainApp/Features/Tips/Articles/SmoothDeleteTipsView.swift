@@ -17,6 +17,8 @@ struct SmoothDeleteTipsView: View {
             }
             Section {
                 BoolSettingView(.deleteKeyFlick)
+            } footer: {
+                HiddenKeyboardChangesNote()
             }
         }
     }

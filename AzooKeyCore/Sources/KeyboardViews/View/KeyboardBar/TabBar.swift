@@ -89,6 +89,8 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             // 貼り付けの取り消しは、直前の文字列を確かめてから消す
             if let pastedText = variableStates.undoAction?.pastedText, let undoAction, item.actions == [undoAction] {
                 self.action.undoPaste(pastedText, variableStates: variableStates)
+            } else if let undoAction, item.actions == [undoAction] {
+                self.action.undoDeletion(undoAction, variableStates: variableStates)
             } else if isOpen {
                 // 開いているパネルの項目をもう一度押すと、文字のキーに戻る
                 self.action.registerActions([.setTabBar(.off), .moveTab(.system(.last_tab))], variableStates: variableStates)
@@ -116,12 +118,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .accessibilityLabel(Text(title))
     }
 
-    private func buttons(_ items: ArraySlice<TabBarItem>) -> some View {
-        ForEach(items.indices, id: \.self) { index in
-            self.button(items[index])
-        }
-    }
-
     private var showsReturnButton: Bool {
         variableStates.barState == .tab && variableStates.resultModel.displayState != .nothing
     }
@@ -141,25 +137,12 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            // どの項目も同じ幅にして、等間隔に並べる
             let items = items
-            if let center = items.firstIndex(where: \.isCentered) {
-                // 左右の項目の数が違っても中央がずれないように、左右を同じ幅にする
-                let sideCount = max(center, items.count - center - 1 + (showsReturnButton ? 1 : 0))
-                HStack(spacing: 0) {
-                    self.buttons(items[..<center])
-                }
-                .frame(maxWidth: .infinity)
-                self.button(items[center])
-                    .frame(width: max(0, variableStates.interfaceSize.width - 8) / CGFloat(sideCount * 2 + 1))
-                HStack(spacing: 0) {
-                    self.buttons(items[(center + 1)...])
-                    self.trailingButton
-                }
-                .frame(maxWidth: .infinity)
-            } else {
-                self.buttons(items[...])
-                self.trailingButton
+            ForEach(items.indices, id: \.self) { index in
+                self.button(items[index])
             }
+            self.trailingButton
         }
         .padding(.horizontal, 4)
         .frame(height: barHeight)

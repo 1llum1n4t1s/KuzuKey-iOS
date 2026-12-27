@@ -37,6 +37,8 @@ public struct DirectionalKeyLabel: View {
         if let label {
             Text(label)
                 .font(font)
+                .opacity(0.6)
+                .accessibilityHidden(true)
         }
     }
 
@@ -47,7 +49,7 @@ public struct DirectionalKeyLabel: View {
                 Spacer(minLength: 0)
                 self.optionalLabel(directions.right, font: subFont)
             }
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 5)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             VStack {
@@ -55,6 +57,7 @@ public struct DirectionalKeyLabel: View {
                 Spacer(minLength: 0)
                 self.optionalLabel(directions.bottom, font: subFont)
             }
+            .padding(.vertical, 1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Text(main)
@@ -66,7 +69,7 @@ public struct DirectionalKeyLabel: View {
 
 @MainActor
 public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    private var labelType: KeyLabelType
+    private(set) var labelType: KeyLabelType
     private let width: CGFloat
     private var textColor: Color?
     private var textSize: Design.Fonts.LabelFontSizeStrategy
@@ -118,6 +121,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                     .font(font)
                 Text(subText)
                     .font(subFont)
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(mainKeyColor)
             .allowsHitTesting(false)
@@ -141,6 +145,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                         Text(top)
                             .font(subFont)
                             .opacity(0.6)
+                            .accessibilityHidden(true)
                         Text(mainText)
                             .font(font)
                     }
@@ -150,9 +155,11 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 .foregroundStyle(mainKeyColor)
                 .allowsHitTesting(false)
             } else {
-                DirectionalKeyLabel(main: mainText, directions: directions, font: font, subFont: subFont)
-                    .foregroundStyle(mainKeyColor)
-                    .allowsHitTesting(false)
+                GeometryReader { geometry in
+                    self.flickGuideLabel(main: mainText, directions: directions, longestSub: subFontText, keyHeight: geometry.size.height)
+                }
+                .foregroundStyle(mainKeyColor)
+                .allowsHitTesting(false)
             }
         case let .image(imageName):
             let image = Image(systemName: imageName)
@@ -179,10 +186,23 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         }
     }
 
+    /// 横向きの iPhone のような低いキーでも、縦に並ぶ3文字が重ならない大きさにする。
+    private func flickGuideLabel(main: String, directions: CustardKeyDirectionalLabel, longestSub: String, keyHeight: CGFloat) -> some View {
+        let mainMaximum: CGFloat = Design.fonts.standardKeyFontSize(for: main, strategy: .medium, orientation: orientation)
+        let subMaximum: CGFloat = Design.fonts.standardKeyFontSize(for: longestSub, strategy: .xsmall, orientation: orientation)
+        let mainSize: CGFloat = min(mainMaximum, keyHeight * 0.42)
+        let subSize: CGFloat = min(subMaximum, keyHeight * 0.22)
+        return DirectionalKeyLabel(
+            main: main,
+            directions: directions,
+            font: Design.fonts.keyLabelFont(text: main, width: width, maxFontSize: mainSize, theme: theme),
+            subFont: Design.fonts.keyLabelFont(text: longestSub, width: width, maxFontSize: subSize, theme: theme)
+        )
+    }
+
     /// 押したときに出る拡大表示では、添えた文字を除いて主の文字だけを見せる。
     consuming func mainLabelOnly() -> Self {
-        if case let .mainAndDirections(main, directions) = self.labelType,
-           directions.left == nil, directions.right == nil, directions.bottom == nil {
+        if case let .mainAndDirections(main, _) = self.labelType {
             self.labelType = .text(main)
         }
         return self

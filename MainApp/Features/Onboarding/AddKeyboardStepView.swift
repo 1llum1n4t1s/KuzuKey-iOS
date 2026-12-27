@@ -57,6 +57,7 @@ struct AddKeyboardStepView: View {
 
 /// 「設定」アプリへ移る前に、フルアクセスをオンにするか決められるようにする。
 private struct FullAccessIntroductionView: View {
+    @Environment(OnboardingState.self) private var onboarding
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
 
@@ -110,6 +111,10 @@ private struct FullAccessIntroductionView: View {
                 }
                 .buttonStyle(LargeButtonStyle(backgroundColor: .blue))
                 .foregroundStyle(.white)
+                Button("あとで設定する") {
+                    onboarding.dismiss()
+                }
+                .frame(minHeight: 44)
             }
         }
         .presentationDragIndicator(.visible)

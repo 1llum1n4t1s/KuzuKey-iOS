@@ -20,6 +20,10 @@ final class AppRouter {
         if url.host?.lowercased() == "settings", url.lastPathComponent.lowercased() == "zenzai" {
             selectedTab = .settings
             settingsPath = [.category(.conversion), .zenzai]
+        } else if url.host?.lowercased() == "settings", url.lastPathComponent.lowercased() == "full-access" {
+            // フルアクセスが要る項目と「設定」アプリを開くボタンがある分類
+            selectedTab = .settings
+            settingsPath = [.category(.appearance)]
         } else if url.host?.lowercased() == "settings" {
             selectedTab = .settings
             settingsPath = []

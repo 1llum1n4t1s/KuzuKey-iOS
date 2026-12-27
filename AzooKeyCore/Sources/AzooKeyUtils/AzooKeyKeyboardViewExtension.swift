@@ -80,6 +80,7 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         var toggles: [KeyboardQuickToggle] = []
         if japaneseKeyboardLayout == .flick || englishKeyboardLayout == .flick {
             toggles.append(quickToggle(FlickOnly.self, in: .input, systemImage: "hand.draw"))
+            toggles.append(quickToggle(ShowsFlickGuide.self, in: .input, systemImage: "dpad"))
         }
         if usesQwerty {
             toggles.append(quickToggle(QwertyNumberRow.self, in: .input, systemImage: "textformat.123"))
@@ -135,6 +136,10 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
 
     public static var flickOnly: Bool {
         FlickOnly.value
+    }
+
+    public static var showsFlickGuide: Bool {
+        ShowsFlickGuide.value
     }
 
     public static var deleteKeyFlick: Bool {

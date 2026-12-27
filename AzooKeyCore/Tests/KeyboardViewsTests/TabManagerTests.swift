@@ -73,6 +73,133 @@ final class TabManagerTests: XCTestCase {
         XCTAssertEqual(states.keyboardLanguage, .ja_JP)
     }
 
+    /// 欄に合わせた英語から「123」を開き、戻るキーで戻っても、次の普通の欄へ英語が残らないこと
+    func test_returningFromNumbersKeepsTheTabOfTheFieldTemporary() {
+        for numbers in [[TabData.SystemTab.flick_numbersymbols], [.qwerty_numbers, .qwerty_symbols], [.qwerty_numbers, .emoji_tab, .last_tab]] {
+            let states = makeStates()
+            states.moveToField(keyboardType: .asciiCapable)
+            numbers.forEach { states.setTab(.system($0)) }
+            XCTAssertEqual(states.keyboardLanguage, .en_US)
+            states.setTab(.system(.user_english))
+            XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+            XCTAssertEqual(states.keyboardLanguage, .en_US)
+            states.moveToField(keyboardType: .default)
+            XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+            XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+
+            // 数字のタブのまま移ったときは、数字のタブを保ち、戻る先だけを元の言語にする
+            states.moveToField(keyboardType: .asciiCapable)
+            numbers.forEach { states.setTab(.system($0)) }
+            states.moveToField(keyboardType: .default)
+            XCTAssertTrue(states.tabManager.existentialTab().isNumberOrSymbol)
+            XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+        }
+        // パネルに重なった一時的なタブから数字のタブを往復しても、パネルからの戻り先は変わらない
+        let overPanel = makeStates()
+        overPanel.setTab(.system(.emoji_tab))
+        overPanel.moveToField(keyboardType: .asciiCapable)
+        overPanel.setTab(.system(.flick_numbersymbols))
+        overPanel.setTab(.system(.user_english))
+        overPanel.moveToField(keyboardType: .default)
+        XCTAssertEqual(overPanel.tabManager.returnTabLabel, "あいう")
+        overPanel.setTab(.system(.last_tab))
+        XCTAssertEqual(overPanel.tabManager.existentialTab(), .flick_hira)
+        // 絵文字の検索の途中でタブを変えても、検索を始める前の状態へ戻る
+        for tabInSearch in [TabData.SystemTab.flick_numbersymbols, .user_english] {
+            for movesDuringSearch in [false, true] {
+                let searching = makeStates()
+                searching.moveToField(keyboardType: .asciiCapable)
+                searching.setTab(.system(.flick_numbersymbols))
+                searching.setTab(.system(.emoji_tab))
+                searching.setTab(.system(.user_japanese))
+                searching.upsideComponent = .search([.emoji])
+                searching.setTab(.system(tabInSearch))
+                if movesDuringSearch {
+                    searching.moveToField(keyboardType: .default)
+                }
+                searching.returnToTabBeforeSearch()
+                searching.setTab(.system(.emoji_tab))
+                searching.upsideComponent = nil
+                searching.setTab(.system(.last_tab))
+                XCTAssertEqual(searching.tabManager.existentialTab(), .flick_numbersymbols)
+                XCTAssertEqual(searching.keyboardLanguage, movesDuringSearch ? .ja_JP : .en_US)
+                if !movesDuringSearch {
+                    searching.setTab(.system(.user_english))
+                    searching.moveToField(keyboardType: .default)
+                    XCTAssertEqual(searching.tabManager.existentialTab(), .flick_hira)
+                    XCTAssertEqual(searching.keyboardLanguage, .ja_JP)
+                }
+            }
+        }
+        // 数字のタブから言語のキーで選び直したタブは、次の欄でも使う
+        let chosen = makeStates()
+        chosen.setTab(.system(.user_english))
+        chosen.moveToField(keyboardType: .URL)
+        chosen.setTab(.system(.qwerty_numbers))
+        chosen.setTab(.system(.user_japanese))
+        chosen.moveToField(keyboardType: .default)
+        XCTAssertEqual(chosen.tabManager.existentialTab(), .flick_hira)
+        // 普通の欄で選んだ英語は、数字のタブを挟んでも残る
+        let english = makeStates()
+        english.setTab(.system(.user_english))
+        english.setTab(.system(.qwerty_numbers))
+        english.setTab(.system(.user_english))
+        english.closeKeyboard()
+        XCTAssertEqual(english.tabManager.existentialTab(), .qwerty_abc)
+    }
+
+    /// 数字のタブのまま次の欄へ移っても、自分で最後に選んだ言語へ戻れること
+    func test_numbersKeepTheLanguageChosenBeforeTheField() {
+        func search(_ states: VariableStates, choosing tab: TabData.SystemTab) {
+            states.setTab(.system(.emoji_tab))
+            states.setTab(.system(.user_japanese))
+            states.upsideComponent = .search([.emoji])
+            states.setTab(.system(tab))
+            if tab == .user_english {
+                states.setTab(.system(.flick_numbersymbols))
+            }
+            states.returnToTabBeforeSearch()
+            states.setTab(.system(.emoji_tab))
+            states.upsideComponent = nil
+            states.setTab(.system(.last_tab))
+        }
+
+        let english = makeStates()
+        english.setTab(.system(.user_english))
+        english.moveToField(keyboardType: .asciiCapable)
+        english.setTab(.system(.flick_numbersymbols))
+        english.moveToField(keyboardType: .default)
+        XCTAssertEqual(english.keyboardLanguage, .en_US)
+
+        let japanese = makeStates()
+        japanese.moveToField(keyboardType: .asciiCapable)
+        japanese.setTab(.system(.flick_numbersymbols))
+        japanese.setTab(.system(.user_japanese))
+        japanese.moveToField(keyboardType: .URL)
+        japanese.setTab(.system(.flick_numbersymbols))
+        japanese.moveToField(keyboardType: .default)
+        XCTAssertEqual(japanese.keyboardLanguage, .ja_JP)
+
+        // 絵文字の検索の途中で選んだ言語は、検索を終えたら残さない
+        let searchedInJapanese = makeStates()
+        searchedInJapanese.moveToField(keyboardType: .asciiCapable)
+        search(searchedInJapanese, choosing: .user_english)
+        XCTAssertEqual(searchedInJapanese.tabManager.existentialTab(), .qwerty_abc)
+        searchedInJapanese.setTab(.system(.flick_numbersymbols))
+        searchedInJapanese.moveToField(keyboardType: .default)
+        XCTAssertEqual(searchedInJapanese.keyboardLanguage, .ja_JP)
+
+        let searchedInEnglish = makeStates()
+        searchedInEnglish.setTab(.system(.user_english))
+        searchedInEnglish.setTab(.system(.flick_numbersymbols))
+        searchedInEnglish.setTab(.system(.user_english))
+        searchedInEnglish.moveToField(keyboardType: .asciiCapable)
+        search(searchedInEnglish, choosing: .flick_numbersymbols)
+        searchedInEnglish.setTab(.system(.flick_numbersymbols))
+        searchedInEnglish.moveToField(keyboardType: .default)
+        XCTAssertEqual(searchedInEnglish.keyboardLanguage, .en_US)
+    }
+
     func test_movingToAnotherFieldFromAPanelReturnsToItsTab() {
         for (from, to, expected) in [
             (UIKeyboardType.asciiCapable, UIKeyboardType.default, KeyboardTab.ExistentialTab.flick_hira),
@@ -270,6 +397,14 @@ final class TabManagerTests: XCTestCase {
             states.setTab(.system(.last_tab))
             XCTAssertFalse(states.tabManager.existentialTab().isTabBarPanel)
         }
+    }
+
+    func test_tabBarItemsKeepTheirOrder() {
+        let actions = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).map(\.actions.last)
+        XCTAssertEqual(actions, [
+            .moveTab(.system(.quick_settings_tab)), .moveTab(.system(.symbol_list_tab)), .moveTab(.system(.emoji_tab)),
+            .setCursorBar(.on), .moveTab(.system(.clipboard_history_tab)), .dismissKeyboard,
+        ])
     }
 
     func test_onlyTheSettingsItemIsReplacedByUndo() {

@@ -81,6 +81,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                             })
                                             .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
                                             .accessibilityIdentifier("keyboard-candidate-\(data.id)")
+                                            .accessibilityAddTraits(variableStates.resultModel.selection == data.id ? .isSelected : [])
                                             .contextMenu {
                                                 ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: Extension.SettingProvider.canResetLearningForCandidate, index: data.id)
                                             }
@@ -100,6 +101,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                         }
                                         .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
                                         .accessibilityIdentifier("keyboard-candidate-\(data.id)")
+                                        .accessibilityAddTraits(variableStates.resultModel.selection == data.id ? .isSelected : [])
                                         .id(data.id)
                                     }
                                 }

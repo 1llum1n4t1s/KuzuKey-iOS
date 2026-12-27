@@ -84,6 +84,7 @@ struct LanguageLayoutSettingView<SettingKey: LanguageLayoutKeyboardSetting>: Vie
         .padding(.vertical, 4)
         .onReloadSettings {
             setting.reload()
+            keyboardConfiguration.reloadLayouts()
         }
     }
 }

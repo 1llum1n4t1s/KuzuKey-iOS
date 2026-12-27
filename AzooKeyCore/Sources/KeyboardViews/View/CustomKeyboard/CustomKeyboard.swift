@@ -45,7 +45,7 @@ extension CustardInterface {
 
 private extension CustardInterface {
     /// 画面に出すキーと、その位置。
-    /// 地球儀キーが要らない端末では、そのキーを出さず、フリックは上のキーを下へ、QWERTY は右隣のキーを左へ広げる。
+    /// 地球儀キーが要らない端末では、そのキーを出さず、フリックは上のキーを下へ、QWERTY と1マスを分け合う配列は右隣のキーを左へ広げる。
     var visibleGridKeys: [GridFitPositionSpecifier: CustardInterfaceKey] {
         var gridKeys: [GridFitPositionSpecifier: CustardInterfaceKey] = [:]
         var globe: GridFitPositionSpecifier?
@@ -62,7 +62,7 @@ private extension CustardInterface {
         guard let globe else {
             return gridKeys
         }
-        if self.keyStyle == .tenkeyStyle {
+        if self.keyStyle == .tenkeyStyle, globe.width >= 1 {
             let upperKeys = gridKeys.keys.filter { $0.x == globe.x && $0.y < globe.y }
             if let position = upperKeys.max(by: { $0.y < $1.y }), let key = gridKeys.removeValue(forKey: position) {
                 let bottom: Double = globe.y + globe.height
@@ -214,8 +214,11 @@ public extension CustardInterface {
                 } else {
                     .center
                 }
+                // 削除や空白のキーは文字を選ぶキーではないので、ガイドを添えない
+                let showsFlickGuide = self.keyStyle == .tenkeyStyle && val.design.color == .normal && Extension.SettingProvider.showsFlickGuide
+                let labelType = val.design.label.keyLabelType
                 let model = UnifiedGeneralKeyModel<Extension>(
-                    labelType: val.design.label.keyLabelType,
+                    labelType: showsFlickGuide ? labelType.withFlickGuide(flickMap) : labelType,
                     pressActions: val.press_actions.map { $0.actionType },
                     longPressActions: val.longpress_actions.longpressActionType,
                     flick: flickMap,

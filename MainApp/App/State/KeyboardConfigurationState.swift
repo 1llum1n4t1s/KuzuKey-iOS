@@ -20,6 +20,12 @@ final class KeyboardConfigurationState {
         SemiStaticStates.shared.setScreenWidth(UIScreen.main.bounds.width)
     }
 
+    /// 日本語か英語で使うことがある入力方法かどうか。
+    /// フルアクセスがオフだと、キーボードの中で選んだ入力方法をアプリから読めないので、どちらも使うものとして扱う。
+    func mayUse(_ layout: LanguageLayout) -> Bool {
+        !hasFullAccess || japaneseLayout == layout || englishLayout == layout
+    }
+
     /// 入力方法はキーボードの中でも変わるので、アプリが前面に来るたびに読み直す。
     func reloadLayouts() {
         japaneseLayout = JapaneseKeyboardLayout.value

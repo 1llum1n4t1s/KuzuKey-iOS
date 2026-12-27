@@ -60,6 +60,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .fullAccess: "振動、コピーの履歴、連絡先"
         case .cursor: "「空白」を長押し"
         case .deleteSentence: "削除キーを左か上へフリック"
+        case .capsLock where !configuration.hasFullAccess: "「a/A」を上へフリックするか、シフトキーを長押し"
         case .capsLock: configuration.englishLayout == .flick ? "「a/A」を上へフリック" : "シフトキーを長押し"
         case .emoji: "顔のマークか「記号」のボタンを押す"
         case .passwordAutoFill: "入力欄を長押しして「自動入力」を選ぶ"

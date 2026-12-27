@@ -126,6 +126,18 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO | tee TestResults/keyboard.log
 
+      - name: Run keyboard extension tests
+        if: matrix.id == 'layout-tests' && !cancelled()
+        run: |
+          mkdir -p TestResults
+          xcodebuild test -project azooKey.xcodeproj -scheme azooKeyTests \
+            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
+            -resultBundlePath TestResults/azooKeyTests.xcresult \
+            -collect-test-diagnostics never \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            | tee TestResults/azooKeyTests.log
+
       - name: Upload build and test results
         if: always()
         uses: actions/upload-artifact@v7

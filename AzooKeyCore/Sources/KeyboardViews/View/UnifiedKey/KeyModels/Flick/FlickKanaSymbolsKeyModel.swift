@@ -24,8 +24,13 @@ struct FlickKanaSymbolsKeyModel<Extension: ApplicationSpecificKeyboardViewExtens
         return data.flick.keys.contains(direction)
     }
 
-    func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states _: VariableStates, color _: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        KeyLabel(CustomizableFlickKey.kanaSymbols.defaultSetting.compiled().labelType, width: width)
+    func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color _: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
+        let labelType = CustomizableFlickKey.kanaSymbols.defaultSetting.compiled().labelType
+        return if Extension.SettingProvider.showsFlickGuide, case let .fourWay(flickMap) = variationSpace(variableStates: states) {
+            KeyLabel(labelType.withFlickGuide(flickMap), width: width)
+        } else {
+            KeyLabel(labelType, width: width)
+        }
     }
     func backgroundStyleWhenUnpressed<ThemeExtension>(states _: VariableStates, theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
         (theme.normalKeyFillColor.color, theme.normalKeyFillColor.blendMode)

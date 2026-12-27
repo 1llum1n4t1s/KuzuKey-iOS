@@ -97,10 +97,6 @@ public struct ReportSuggestionState: Equatable {
         appendReportedPairKey(key)
     }
 
-    public mutating func discardPendingPair() {
-        pendingPairKey = nil
-    }
-
     private mutating func appendReportedPairKey(_ key: String) {
         if let existingIndex = reportedPairKeys.firstIndex(of: key) {
             reportedPairKeys.remove(at: existingIndex)

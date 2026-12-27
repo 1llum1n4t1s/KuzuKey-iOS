@@ -17,6 +17,8 @@ struct SettingsItemView: View {
             LanguageLayoutSettingView(.englishKeyboardLayout, language: .english)
         case .flickOnly:
             BoolSettingView(.flickOnly)
+        case .flickGuide:
+            BoolSettingView(.showsFlickGuide)
         case .flickSensitivity:
             FlickSensitivitySettingView()
         case .qwertyNumberRow:

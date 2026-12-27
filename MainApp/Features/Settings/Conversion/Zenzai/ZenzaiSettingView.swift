@@ -37,6 +37,8 @@ struct ZenzaiSettingView: View {
         Form {
             Section {
                 ZenzaiSettingItemView()
+            } footer: {
+                HiddenKeyboardChangesNote()
             }
             Section("Zenzaiについて") {
                 Text("「Zenzai」はazooKeyの新しいかな漢字変換システムです。")

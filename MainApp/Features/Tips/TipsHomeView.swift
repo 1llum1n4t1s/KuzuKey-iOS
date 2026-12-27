@@ -24,6 +24,7 @@ struct TipsHomeView: View {
             .navigationTitle("使い方")
             .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: TipsArticle.self, destination: destination)
+            .onReloadSettings(perform: keyboardConfiguration.reloadLayouts)
         }
     }
 

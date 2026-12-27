@@ -31,6 +31,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     private var hostNotificationFilter = HostNotificationFilter()
     private var pendingReportDismissTask: Task<Void, Never>?
     private var multiTapInput = MultiTapInput()
+    private var isUndoingDeletion = false
     private var deleteAllProcess: (deletion: FullTextDeletion, task: Task<Void, Never>)?
 
     // キーボードを閉じる際に呼び出す
@@ -83,6 +84,14 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
     override func finishComposition() {
         self.inputManager.stopComposition()
+    }
+
+    override func undoDeletion(_ action: ActionType, variableStates: VariableStates) {
+        self.isUndoingDeletion = true
+        defer {
+            self.isUndoingDeletion = false
+        }
+        self.registerActions([action], variableStates: variableStates)
     }
 
     override func undoPaste(_ text: String, variableStates: VariableStates) {
@@ -139,6 +148,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///   - variableStates: 状態。
     override func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
         self.cancelDeleteAll()
+        // 確定した後の本文に、確定する前の削除の取り消しを使わない
+        variableStates.undoAction = nil
         self.multiTapInput.reset()
         if let candidate = candidate as? Candidate {
             self.inputManager.complete(candidate: candidate)
@@ -176,6 +187,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
         // エンターキーの状態の更新
         variableStates.setEnterKeyState(self.inputManager.getEnterKeyState())
+        variableStates.textChangedCount = self.inputManager.getTextChangedCount()
     }
 
     override func notifyForgetCandidate(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
@@ -230,7 +242,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             self.textEditingActionDidBegin(variableStates: variableStates)
             let input: String
             // 「.com」のような決まった文字列や、取り消しで戻す文字列はそのまま入力する
-            if text.count == 1, !simpleInsert, (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
+            if text.count == 1, !simpleInsert, !self.isUndoingDeletion, (variableStates.boolStates.isCapsLocked || variableStates.boolStates.isShifted) && [.en_US, .el_GR].contains(variableStates.keyboardLanguage) {
                 input = text.uppercased()
             } else {
                 input = text

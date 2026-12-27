@@ -197,6 +197,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
                         .zIndex(2)
                         .overlay {
                             self.model.label(width: size.width, theme: theme, states: variableStates, color: nil)
+                                .mainLabelOnly()
                                 .textColor(theme.keyAccentTextColor)
                                 .textSize(.xlarge)
                         }

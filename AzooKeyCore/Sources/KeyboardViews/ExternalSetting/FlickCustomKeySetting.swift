@@ -67,14 +67,6 @@ public enum CustomizableFlickKey: String, Sendable {
     }
 }
 
-public enum FlickKeyPosition: String, Codable, Sendable {
-    case left = "left"
-    case top = "top"
-    case right = "right"
-    case bottom = "bottom"
-    case center = "center"
-}
-
 public struct FlickCustomKey: Equatable, Sendable, Hashable {
     public var label: String
     public var actions: [CodableActionData]
