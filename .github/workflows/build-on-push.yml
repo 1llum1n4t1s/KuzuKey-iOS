@@ -126,11 +126,13 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO | tee TestResults/keyboard.log
 
+      # 上のテストの生成物を使い回すとパッケージのリンクに失敗するので、置き場所を分ける（キャッシュの範囲には入れる）
       - name: Run keyboard extension tests
         if: matrix.id == 'layout-tests' && !cancelled()
         run: |
           mkdir -p TestResults
           xcodebuild test -project azooKey.xcodeproj -scheme azooKeyTests \
+            -derivedDataPath ~/Library/Developer/Xcode/DerivedData/azooKeyTests \
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
             -resultBundlePath TestResults/azooKeyTests.xcresult \
             -collect-test-diagnostics never \
