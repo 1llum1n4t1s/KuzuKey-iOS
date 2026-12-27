@@ -239,7 +239,7 @@ private enum DefaultQwertyCustards {
     ) {
         keys[position(0, 3, width: 1.15)] = .system(.languageSwitch)
         keys[position(1.15, 3, width: 1.15)] = .system(.flickStar123Tab)
-        keys[position(2.3, 3, width: 1.2)] = .system(.symbolListTab)
+        keys[position(2.3, 3, width: 1.2)] = .system(.inputModeSwitch)
         keys[position(3.5, 3, width: 4)] = .system(.qwertySpace)
         keys[position(7.5, 3, width: 2.5)] = .system(.enter)
     }

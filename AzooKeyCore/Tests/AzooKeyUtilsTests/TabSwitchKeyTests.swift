@@ -47,6 +47,31 @@ final class TabSwitchKeyTests: XCTestCase {
         }
     }
 
+    /// 地球儀キーが要らない端末では、右隣のキーが広がり、段にすき間も重なりも残らないこと
+    func test_keyNextToTheGlobeFillsItsPlaceWhenItIsNotNeeded() throws {
+        let original = SemiStaticStates.shared.needsInputModeSwitchKey
+        defer {
+            SemiStaticStates.shared.setNeedsInputModeSwitchKey(original)
+        }
+        for custard in [Custard.flickJapanese, .flickEnglish, .flickNumberSymbols, .qwertyJapanese, .qwertyEnglish, .qwertyJapaneseWithNumberRow, .qwertyEnglishWithNumberRow, .qwertyNumbers, .qwertySymbols] {
+            let isFlick = custard.interface.keyStyle == .tenkeyStyle
+            for needsGlobe in [true, false] {
+                SemiStaticStates.shared.setNeedsInputModeSwitchKey(needsGlobe)
+                let positions = custard.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self).map(\.position)
+                XCTAssertEqual(positions.count, custard.interface.keys.count - (needsGlobe ? 0 : 1))
+                let bottom = try XCTUnwrap(positions.map(\.y).max())
+                let row = positions.filter { $0.y == bottom }.sorted { $0.x < $1.x }
+                var end: CGFloat = 0
+                for key in row {
+                    XCTAssertEqual(key.x, end, accuracy: 0.001)
+                    end = key.x + key.width
+                }
+                // フリックの右端は、上の段から続く確定キー
+                XCTAssertEqual(end, isFlick ? 4 : 10, accuracy: 0.001)
+            }
+        }
+    }
+
     func test_consecutiveDeletionsAreUndoneTogether() {
         let states = makeStates()
         states.undoAction = .init(action: .input("晴れ", simplyInsert: true), textChangedCount: states.textChangedCount)

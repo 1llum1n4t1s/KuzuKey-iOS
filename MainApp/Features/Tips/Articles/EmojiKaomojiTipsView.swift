@@ -6,15 +6,12 @@ struct EmojiKaomojiTipsView: View {
     var body: some View {
         TipsArticleView(.emoji) {
             Section {
-                TipsStep(1, "キーの上に並ぶ顔のボタンを押します。") {
+                TipsStep(1, "キーの上に並ぶ顔のボタンを押すと絵文字、「記号」を押すと記号の一覧が開きます。") {
                     TipsKeyFigure(.image("face.smiling"), .press)
                 }
-                TipsStep(2, "一番下の「絵文字」「記号」で、一覧を切り替えます。")
-                TipsStep(3, "左下の「あいう」などのキーで、元のキーボードに戻ります。")
+                TipsStep(2, "左下の「あいう」などのキーで、元のキーボードに戻ります。")
             } header: {
                 Text("一覧から選ぶ")
-            } footer: {
-                Text("左下の「記号」のキーを押すと、記号の一覧が開きます。")
             }
             Section("変換候補に出す") {
                 Text("読みを入力したときに、絵文字や顔文字を候補に出せます。")

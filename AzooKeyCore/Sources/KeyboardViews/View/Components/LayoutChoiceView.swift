@@ -184,7 +184,7 @@ private struct LayoutSample: View {
             let labels = isJapanese
                 ? [["あ", "か", "さ"], ["た", "な", "は"], ["ま", "や", "ら"], ["小", "わ", "、。"]]
                 : [["@#/", "ABC", "DEF"], ["GHI", "JKL", "MNO"], ["PQRS", "TUV", "WXYZ"], ["a/A", "'\"()", ".,?!"]]
-            let left = ["→", "123", isJapanese ? "ABC" : "あいう", "記号"]
+            let left = ["→", "123", isJapanese ? "ABC" : "あいう", "カナ"]
             let right = ["⌫", "空白", "改行", ""]
             return labels.indices.map { index in
                 [special(left[index])] + keys(labels[index]) + [special(right[index])]

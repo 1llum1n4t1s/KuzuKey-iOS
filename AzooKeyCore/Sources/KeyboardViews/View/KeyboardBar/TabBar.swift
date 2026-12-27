@@ -79,10 +79,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         guard let destination = item.destination else {
             return false
         }
-        // 記号の一覧は、絵文字のパネルの中で切り替える
-        if destination == .system(.emoji_tab), variableStates.tabManager.existentialTab() == .special(.symbol_list) {
-            return true
-        }
         return variableStates.tabManager.isCurrentTab(tab: destination.tab(config: variableStates.tabManager.config))
     }
 

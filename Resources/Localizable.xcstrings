@@ -4543,17 +4543,6 @@
         }
       }
     },
-    "絵文字と記号" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Emoji & Symbols"
-          }
-        }
-      }
-    },
     "記号の絵文字" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4829,13 +4818,13 @@
         }
       }
     },
-    "顔のマークのボタンを押す" : {
+    "顔のマークか「記号」のボタンを押す" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the smiley button"
+            "value" : "Tap the smiley or 記号 (symbols) button"
           }
         }
       }
@@ -5071,24 +5060,13 @@
         }
       }
     },
-    "キーの上に並ぶ顔のボタンを押します。" : {
+    "キーの上に並ぶ顔のボタンを押すと絵文字、「記号」を押すと記号の一覧が開きます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the smiley button above the keys."
-          }
-        }
-      }
-    },
-    "一番下の「絵文字」「記号」で、一覧を切り替えます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch lists with 絵文字 (emoji) and 記号 (symbols) at the bottom."
+            "value" : "Above the keys, tap the smiley button for emoji or 記号 for symbols."
           }
         }
       }
@@ -5111,17 +5089,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose from the List"
-          }
-        }
-      }
-    },
-    "左下の「記号」のキーを押すと、記号の一覧が開きます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The 記号 (symbols) key at the bottom left opens the symbol list."
           }
         }
       }

@@ -312,7 +312,6 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         let isNarrow = variableStates.interfaceSize.width < 200
         return HStack(spacing: metrics.footerSpacing) {
             PaletteReturnKey<Extension>()
-            PaletteSwitch<Extension>(isSymbol: false)
             if !isNarrow || variants.isEmpty {
                 searchButton
             }

@@ -17,7 +17,7 @@ public extension Custard {
                 .gridFit(.init(x: 0, y: 0)): .custom(.flickMoveCursor()),
                 .gridFit(.init(x: 0, y: 1)): .system(.flickStar123Tab),
                 .gridFit(.init(x: 0, y: 2)): .system(.languageSwitch),
-                .gridFit(.init(x: 0, y: 3, width: 0.5)): .system(.symbolListTab),
+                .gridFit(.init(x: 0, y: 3, width: 0.5)): .system(.inputModeSwitch),
                 .gridFit(.init(x: 0.5, y: 3, width: 0.5)): .custom(.flickKatakana()),
 
                 // 2列目

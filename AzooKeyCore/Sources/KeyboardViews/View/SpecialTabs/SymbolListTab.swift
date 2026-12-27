@@ -1,7 +1,7 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 記号を分類ごとに選んで入力するタブ。絵文字のパネルの中の一つとして、同じ並べ方で表示する。
+/// 記号を分類ごとに選んで入力するタブ。絵文字のパネルと同じ並べ方で表示する。
 @MainActor
 struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
@@ -137,7 +137,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     private var footer: some View {
         HStack(spacing: metrics.footerSpacing) {
             PaletteReturnKey<Extension>()
-            PaletteSwitch<Extension>(isSymbol: true)
             Button {
                 KeyboardFeedback<Extension>.click()
                 self.action.registerAction(.input(" "), variableStates: variableStates)

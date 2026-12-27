@@ -499,8 +499,8 @@ public enum CustardInterfaceSystemKey: Codable, Equatable, Hashable, Sendable {
     /// - the key that switches between Japanese and English
     case languageSwitch
 
-    /// - the key that opens the emoji and symbol panel, or the globe key when the device requires it
-    case symbolListTab
+    /// - the globe key shown only when the device requires it. Otherwise the key on its right takes its place
+    case inputModeSwitch
 }
 
 public enum CustardInterfaceValidationError: Error, Equatable, Sendable {
@@ -548,7 +548,7 @@ public extension CustardInterfaceKey {
              .flickAbcTab,
              .flickStar123Tab,
              .languageSwitch,
-             .symbolListTab:
+             .inputModeSwitch:
             return false
         }
     }
@@ -574,7 +574,7 @@ public extension CustardInterfaceSystemKey {
         case flick_abc_tab
         case flick_star123_tab
         case language_switch
-        case symbol_list_tab
+        case input_mode_switch
     }
 
     private var valueType: ValueType {
@@ -593,7 +593,7 @@ public extension CustardInterfaceSystemKey {
         case .flickAbcTab: return .flick_abc_tab
         case .flickStar123Tab: return .flick_star123_tab
         case .languageSwitch: return .language_switch
-        case .symbolListTab: return .symbol_list_tab
+        case .inputModeSwitch: return .input_mode_switch
         }
     }
 
@@ -634,8 +634,8 @@ public extension CustardInterfaceSystemKey {
             self = .flickStar123Tab
         case .language_switch:
             self = .languageSwitch
-        case .symbol_list_tab:
-            self = .symbolListTab
+        case .input_mode_switch:
+            self = .inputModeSwitch
         }
     }
 }

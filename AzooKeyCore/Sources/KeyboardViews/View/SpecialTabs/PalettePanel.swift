@@ -63,49 +63,6 @@ struct PaletteReturnKey<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     }
 }
 
-/// 絵文字と記号の切り替え。
-struct PaletteSwitch<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    let isSymbol: Bool
-
-    @Environment(VariableStates.self) private var variableStates
-    @Environment(Extension.Theme.self) private var theme
-    @Environment(\.userActionManager) private var action
-
-    var body: some View {
-        HStack(spacing: PaletteMetrics(variableStates).footerSpacing / 2) {
-            segment("絵文字", systemImage: "face.smiling", isSelected: !isSymbol, tab: .emoji_tab)
-            segment("記号", systemImage: "number", isSelected: isSymbol, tab: .symbol_list_tab)
-        }
-    }
-
-    private func segment(_ title: LocalizedStringKey, systemImage: String, isSelected: Bool, tab: TabData.SystemTab) -> some View {
-        let metrics = PaletteMetrics(variableStates)
-        return Button {
-            guard !isSelected else {
-                return
-            }
-            KeyboardFeedback<Extension>.tabOrOtherKey()
-            self.action.registerAction(.moveTab(.system(tab)), variableStates: variableStates)
-        } label: {
-            // 枠を狭くして文字が入らないときは、絵柄で見せる
-            ViewThatFits(in: .horizontal) {
-                Text(title)
-                    .lineLimit(1)
-                Image(systemName: systemImage)
-            }
-            .font(.footnote.weight(isSelected ? .bold : .regular))
-            .foregroundStyle(theme.textColor.color)
-            .frame(width: metrics.footerButtonWidth(48), height: metrics.footerButtonHeight)
-            .background(PanelButtonBackground<Extension>(isSelected: isSelected))
-            .frame(height: metrics.footerHeight)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(title))
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-}
-
 /// 下の段の右端に置く削除キー。
 struct PaletteDeleteKey<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates

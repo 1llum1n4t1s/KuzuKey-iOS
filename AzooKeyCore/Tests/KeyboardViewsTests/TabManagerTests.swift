@@ -263,7 +263,7 @@ final class TabManagerTests: XCTestCase {
     @MainActor func test_everyTabBarDestinationKeepsTheTabBar() {
         let states = makeStates()
         let destinations = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).compactMap(\.destination)
-        XCTAssertEqual(destinations.count, 3)
+        XCTAssertEqual(destinations.count, 4)
         for destination in destinations {
             states.setTab(destination)
             XCTAssertTrue(states.tabManager.existentialTab().isTabBarPanel)
@@ -279,7 +279,7 @@ final class TabManagerTests: XCTestCase {
         XCTAssertEqual(undoItems.dropFirst().map(\.actions), items.dropFirst().map(\.actions))
     }
 
-    func test_symbolsShareThePanelWithEmojiAndAreInsertedDirectly() {
+    func test_symbolsAreInsertedDirectlyAndReturnToTheTextTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.emoji_tab))

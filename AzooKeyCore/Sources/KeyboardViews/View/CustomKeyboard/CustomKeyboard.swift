@@ -74,9 +74,21 @@ public extension CustardInterface {
             )
         }
 
+        // 地球儀キーが要らない端末では、そのキーを出さず、右隣のキーを左へ広げる
+        let hiddenPositions: [GridFitPositionSpecifier] = SemiStaticStates.shared.needsInputModeSwitchKey ? [] : self.keys.compactMap { position, key in
+            guard case let .gridFit(position) = position, key == .system(.inputModeSwitch) else {
+                return nil
+            }
+            return position
+        }
+
         return self.keys.reduce(into: []) { models, value in
-            guard case let .gridFit(data) = value.key else {
+            guard case var .gridFit(data) = value.key, !hiddenPositions.contains(data) else {
                 return
+            }
+            if let hidden = hiddenPositions.first(where: { $0.y == data.y && abs($0.x + $0.width - data.x) < 0.01 }) {
+                data.width += data.x - hidden.x
+                data.x = hidden.x
             }
             let pos = UnifiedPositionSpecifier(
                 x: CGFloat(data.x),
@@ -108,7 +120,7 @@ public extension CustardInterface {
                     case .pcStyle:
                         QwertyNextCandidateKeyModel<Extension>()
                     }
-                case .changeKeyboard:
+                case .changeKeyboard, .inputModeSwitch:
                     UnifiedChangeKeyboardKeyModel<Extension>()
                 case .qwertyLanguageSwitch, .languageSwitch:
                     LanguageSwitchKeyModel<Extension>(textSize: self.keyStyle == .pcStyle ? .small : .large)
@@ -132,8 +144,6 @@ public extension CustardInterface {
                     flickTabKeyModel(CustomizableFlickKey.abcTab.defaultSetting.compiled())
                 case .flickStar123Tab:
                     flickTabKeyModel(numberTabSetting.compiled(), returnsToLetters: true)
-                case .symbolListTab:
-                    SymbolListTabKeyModel<Extension>()
                 }
                 models.append((pos, model))
             case let .custom(val):
@@ -250,7 +260,7 @@ extension CustardInterfaceKey {
         switch self {
         case let .system(value):
             switch value {
-            case .changeKeyboard:
+            case .changeKeyboard, .inputModeSwitch:
                 return SimpleChangeKeyboardKeyModel()
             case .qwertyLanguageSwitch, .languageSwitch:
                 return SimpleKeyModel(
@@ -304,8 +314,6 @@ extension CustardInterfaceKey {
                 return SimpleKeyModel(keyLabelType: .text("ABC"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_english))])
             case .flickStar123Tab:
                 return SimpleKeyModel(keyLabelType: .text("123"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.flick_numbersymbols))])
-            case .symbolListTab:
-                return SimpleKeyModel(keyLabelType: .text("記号"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.symbol_list_tab))])
             }
         case let .custom(value):
             return SimpleKeyModel(
