@@ -33,18 +33,30 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         var englishLayout: LanguageLayout { .qwerty }
     }
 
+    private final class NumberRowConfig: TabManagerConfiguration {
+        @MainActor var showsNumberRow = false
+        var japaneseLayout: LanguageLayout { .flick }
+        var englishLayout: LanguageLayout { .qwerty }
+    }
+
     private struct ClipboardConfig: ClipboardHistoryManagerConfiguration {
         var enabled: Bool { false }
         var saveDirectory: URL? { nil }
         var maxCount: Int { 0 }
     }
 
-    @MainActor private func makeStates(width: CGFloat, idiom: KeyboardLayoutIdiom, userDefaults: UserDefaults? = nil) -> VariableStates {
+    @MainActor private func makeStates(
+        width: CGFloat,
+        orientation: KeyboardOrientation = .vertical,
+        idiom: KeyboardLayoutIdiom,
+        userDefaults: UserDefaults? = nil,
+        tabConfig: any TabManagerConfiguration = TabConfig()
+    ) -> VariableStates {
         VariableStates(
             interfaceWidth: width,
-            orientation: .vertical,
+            orientation: orientation,
             clipboardHistoryManagerConfig: ClipboardConfig(),
-            tabManagerConfig: TabConfig(),
+            tabManagerConfig: tabConfig,
             userDefaults: userDefaults ?? UserDefaults(suiteName: "OneHandedModeTests.\(UUID().uuidString)")!,
             layoutIdiom: idiom
         )
@@ -74,6 +86,82 @@ final class OneHandedModeBottomOffsetTests: XCTestCase {
         var setting = OneHandedModeSetting()
         setting.set(orientation: .vertical, size: CGSize(width: 402, height: legacyHeight), position: .zero, bottomOffset: 0)
         XCTAssertEqual(apply(setting), [legacyHeight, 0])
+    }
+
+    /// 数字の段を出すと、どの配列でも同じ1段分だけ高くなり、バーの高さは変わらないこと
+    @MainActor func test_numberRowAddsOneRowToEveryLayout() {
+        let cases: [(CGFloat, KeyboardOrientation, KeyboardLayoutIdiom)] = [
+            (402, .vertical, .phone), (440, .vertical, .phone), (874, .horizontal, .phone),
+            (820, .vertical, .pad), (1180, .horizontal, .pad), (320, .vertical, .pad),
+        ]
+        for (width, orientation, idiom) in cases {
+            let config = NumberRowConfig()
+            let states = makeStates(width: width, orientation: orientation, idiom: idiom, tabConfig: config)
+            let height = states.interfaceSize.height
+            func keysHeight(rows: CGFloat) -> CGFloat {
+                TabDependentDesign(width: 10, height: rows, interfaceSize: states.interfaceSize, layoutContext: states.layoutContext).keysHeight
+            }
+            func barHeight() -> CGFloat {
+                Design.keyboardBarHeight(interfaceHeight: states.interfaceSize.height, context: states.layoutContext)
+            }
+            func searchHeight() -> CGFloat {
+                Design.upsideComponentHeight(.search([]), context: states.layoutContext)
+            }
+            let (keys, bar, search) = (keysHeight(rows: 4), barHeight(), searchHeight())
+
+            config.showsNumberRow = true
+            states.settingsDidChange()
+            for tab in [KeyboardTab.ExistentialTab.flick_hira, .qwerty_abc, .qwerty_numbers, .flick_numbersymbols] {
+                states.setTabForPreview(tab)
+                XCTAssertEqual(states.interfaceSize.height, height + keys / 4, accuracy: 0.01)
+            }
+            XCTAssertEqual(keysHeight(rows: 4), keys * 5 / 4, accuracy: 0.01)
+            XCTAssertEqual(keysHeight(rows: 5), keys * 5 / 4, accuracy: 0.01)
+            XCTAssertEqual(barHeight(), bar, accuracy: 0.01)
+            XCTAssertEqual(searchHeight(), search, accuracy: 0.01)
+
+            config.showsNumberRow = false
+            states.settingsDidChange()
+            XCTAssertEqual(states.interfaceSize.height, height, accuracy: 0.01)
+        }
+    }
+
+    /// 決めた高さが、数字の段のオンとオフを繰り返しても、段の分だけ変わって元に戻ること
+    @MainActor func test_chosenHeightSurvivesTogglingTheNumberRow() throws {
+        let config = NumberRowConfig()
+        let states = makeStates(width: 402, idiom: .phone, tabConfig: config)
+        states.setResizingMode(.resizing)
+        finishResizing(states, width: 402, height: 300)
+
+        config.showsNumberRow = true
+        states.settingsDidChange()
+        let raised = states.interfaceSize.height
+        XCTAssertEqual(raised, Design.heightAddingNumberRow(300, context: states.layoutContext), accuracy: 0.01)
+        XCTAssertGreaterThan(raised, 340)
+
+        states.setResizingMode(.resizing)
+        XCTAssertEqual(states.interfaceSize.height, raised, accuracy: 0.01)
+        finishResizing(states, width: 402, height: raised)
+        states.setContainerWidth(390, orientation: .vertical)
+        XCTAssertEqual(states.interfaceSize.height, raised, accuracy: 0.01)
+        let stored = try XCTUnwrap(states.keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: .vertical).height)
+        XCTAssertEqual(stored, 300, accuracy: 0.01)
+
+        config.showsNumberRow = false
+        states.settingsDidChange()
+        XCTAssertEqual(states.interfaceSize.height, 300, accuracy: 0.01)
+    }
+
+    /// 大きさの変更中に設定が変わったら、決めていない大きさを残さないこと
+    @MainActor func test_togglingTheNumberRowEndsResizing() {
+        let config = NumberRowConfig()
+        let states = makeStates(width: 402, idiom: .phone, tabConfig: config)
+        states.setResizingMode(.resizing)
+        states.interfaceSize = CGSize(width: 300, height: 200)
+        config.showsNumberRow = true
+        states.settingsDidChange()
+        XCTAssertNotEqual(states.resizingState, .resizing)
+        XCTAssertEqual(states.interfaceSize, CGSize(width: 402, height: Design.keyboardHeight(context: states.layoutContext)))
     }
 
     /// サイズ変更の画面が大きさを決めたときの保存

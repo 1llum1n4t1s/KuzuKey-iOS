@@ -181,6 +181,30 @@ public extension KeyboardSettingKey where Self == FlickOnly {
     static var flickOnly: Self { .init() }
 }
 
+/// 削除キーのフリックで、文節ごとや全部をまとめて消す設定
+public struct DeleteKeyFlick: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "削除キーのフリック"
+    public static let explanation: LocalizedStringResource = "削除キーを左へフリックすると文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。"
+    public static let defaultValue = true
+    public static let key: String = "delete_key_flick"
+}
+
+public extension KeyboardSettingKey where Self == DeleteKeyFlick {
+    static var deleteKeyFlick: Self { .init() }
+}
+
+/// ローマ字入力の文字キーの上に、数字の段を出す設定
+public struct QwertyNumberRow: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "数字キーを上の段に表示"
+    public static let explanation: LocalizedStringResource = "ローマ字入力の文字キーの上に、1〜0のキーを並べます。その分だけキーボードが高くなり、フリック入力も同じ高さになります。"
+    public static let defaultValue = false
+    public static let key: String = "qwerty_number_row"
+}
+
+public extension KeyboardSettingKey where Self == QwertyNumberRow {
+    static var qwertyNumberRow: Self { .init() }
+}
+
 /// 「連絡先」アプリの名前情報を読み込む設定
 /// - note: この機能はフルアクセスがないと実現できない
 public struct EnableContactImport: BoolKeyboardSettingKey {

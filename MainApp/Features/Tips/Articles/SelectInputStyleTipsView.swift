@@ -18,6 +18,11 @@ struct SelectInputStyleTipsView: View {
                     BoolSettingView(.flickOnly)
                 }
             }
+            if keyboardConfiguration.japaneseLayout == .qwerty || keyboardConfiguration.englishLayout == .qwerty {
+                Section {
+                    BoolSettingView(.qwertyNumberRow)
+                }
+            }
             Section("あわせて使える機能") {
                 BoolSettingView(.liveConversion)
             }

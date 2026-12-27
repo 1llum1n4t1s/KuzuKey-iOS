@@ -36,6 +36,7 @@ public final class VariableStates {
         } else {
             nil
         }
+        self.hasNumberRow = tabManagerConfig.showsNumberRow
         if let interfaceWidth {
             self.setContainerWidth(interfaceWidth, orientation: orientation ?? .vertical)
         } else if let orientation {
@@ -137,18 +138,40 @@ public final class VariableStates {
     public let layoutIdiom: KeyboardLayoutIdiom
 
     public var layoutContext: KeyboardLayoutContext {
+        makeLayoutContext(orientation: keyboardOrientation)
+    }
+
+    private func makeLayoutContext(orientation: KeyboardOrientation) -> KeyboardLayoutContext {
         KeyboardLayoutContext(
             containerWidth: containerWidth,
-            orientation: keyboardOrientation,
-            idiom: layoutIdiom
+            orientation: orientation,
+            idiom: layoutIdiom,
+            hasNumberRow: hasNumberRow
         )
     }
+
+    /// QWERTYの文字の上に数字の段を出すかどうか。高さは配列によらず同じにするので、フリックの表示中も値を持つ。
+    private(set) public var hasNumberRow = false
 
     /// 設定が変わったときに増える値。設定は監視できないので、設定を使う部分をこの値で作り直す。
     private(set) var settingsRevision = 0
 
-    public func settingsDidChange() {
+    @MainActor public func settingsDidChange() {
         self.settingsRevision += 1
+        self.updateNumberRow()
+    }
+
+    @MainActor private func updateNumberRow() {
+        let hasNumberRow = self.tabManager.config.showsNumberRow
+        guard self.hasNumberRow != hasNumberRow else {
+            return
+        }
+        // 変更中の大きさは今の高さを基準にしているので、変更をやめてから高さを変える
+        if self.resizingState == .resizing {
+            self.updateResizingState()
+        }
+        self.hasNumberRow = hasNumberRow
+        self.setContainerWidth(self.containerWidth, orientation: self.keyboardOrientation)
     }
 
     /// 今のタブの入力方法が変わったときに、入力の仕方を新しい配列に合わせる。
@@ -228,6 +251,25 @@ public final class VariableStates {
         var action: ActionType
         var pastedText: String?
         var textChangedCount: Int
+    }
+
+    /// 直前の削除を、まだ取り消せるときの操作。貼り付けの取り消しは含まない。
+    public var availableDeletionUndo: ActionType? {
+        guard let undoAction, undoAction.pastedText == nil, undoAction.textChangedCount == self.textChangedCount else {
+            return nil
+        }
+        return undoAction.action
+    }
+
+    /// 削除を取り消す操作。直前の削除から何も変わっていなければ、まとめて1回で戻せるようにつなげる。
+    /// - Parameters:
+    ///   - deletedText: 新しく消した文字列
+    ///   - simplyInsert: 確定した文字として戻すかどうか。入力中の文字は、入力中のまま戻す。
+    public func undoAction(deletedText: String, simplyInsert: Bool) -> ActionType {
+        guard case let .input(previous, previousSimplyInsert) = self.availableDeletionUndo else {
+            return .input(deletedText, simplyInsert: simplyInsert)
+        }
+        return .input(deletedText + previous, simplyInsert: simplyInsert || previousSimplyInsert)
     }
 
     public var undoAction: UndoAction?
@@ -429,8 +471,7 @@ public final class VariableStates {
     }
 
     @MainActor private func applyStoredFrame(orientation: KeyboardOrientation) {
-        let context = KeyboardLayoutContext(containerWidth: containerWidth, orientation: orientation, idiom: layoutIdiom)
-        let height = storedHeight(orientation: orientation) ?? Design.keyboardHeight(context: context)
+        let height = storedHeight(orientation: orientation) ?? Design.keyboardHeight(context: makeLayoutContext(orientation: orientation))
         let frame = storedFrame(orientation: orientation)
         self.interfaceSize = CGSize(width: frame.width, height: height * heightScale(orientation: orientation))
         self.interfacePosition = CGPoint(x: frame.x, y: 0)
@@ -440,10 +481,12 @@ public final class VariableStates {
     /// 利用者が決めた大きさを保存する。
     @MainActor func storeFrame(_ frame: KeyboardResizeFrame, isDefaultHeight: Bool, isFullWidth: Bool) {
         let orientation = sizeOrientation(keyboardOrientation)
+        // 数字の段の設定を切り替えても、キーの大きさが変わらないようにする
+        let size = CGSize(width: frame.size.width, height: Design.heightRemovingNumberRow(frame.size.height, context: layoutContext))
         keyboardInternalSettingManager.update(sizeSettingKeyPath) {
             $0.set(
                 orientation: orientation,
-                size: frame.size,
+                size: size,
                 position: CGPoint(x: frame.x, y: 0),
                 bottomOffset: frame.bottomOffset,
                 isDefaultHeight: isDefaultHeight,
@@ -463,11 +506,6 @@ public final class VariableStates {
         let wasFloating = isFloating
         let widthChanged = containerWidth != width
         containerWidth = width
-        let updatedContext = KeyboardLayoutContext(
-            containerWidth: width,
-            orientation: orientation,
-            idiom: layoutIdiom
-        )
         // フローティングに切り替わったときも、その表示用に保存した状態に合わせ直す
         let resetsState = self.keyboardOrientation != orientation || wasFloating != isFloating
         if resetsState {
@@ -480,7 +518,7 @@ public final class VariableStates {
         }
         switch self.resizingState {
         case .fullwidth:
-            let height = storedHeight(orientation: orientation) ?? Design.keyboardHeight(context: updatedContext)
+            let height = storedHeight(orientation: orientation) ?? Design.keyboardHeight(context: makeLayoutContext(orientation: orientation))
             self.interfaceSize = CGSize(width: width, height: height * heightScale(orientation: orientation))
             self.interfaceBottomOffset = 0
         case .onehanded, .resizing:
@@ -563,11 +601,13 @@ public final class VariableStates {
         guard item.userHasOverwrittenKeyboardHeightSetting, let height = item.height else {
             return nil
         }
+        let context = makeLayoutContext(orientation: orientation)
         if item.isNeverDefaultHeight == true {
-            return height
+            return Design.heightAddingNumberRow(height, context: context)
         }
         // 1.0.0は、利用者が変えていなくても既定の高さを保存した
-        let context = KeyboardLayoutContext(containerWidth: containerWidth, orientation: orientation, idiom: layoutIdiom)
-        return abs(height - Design.legacyKeyboardHeight(context: context)) < 0.5 ? nil : height
+        return abs(height - Design.legacyKeyboardHeight(context: context)) < 0.5
+            ? nil
+            : Design.heightAddingNumberRow(height, context: context)
     }
 }

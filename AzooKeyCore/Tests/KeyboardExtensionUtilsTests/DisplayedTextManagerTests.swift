@@ -8,6 +8,19 @@ final class DisplayedTextManagerTests: XCTestCase {
     }
 
     @MainActor
+    func testRecordsOnlyTheTextThatWasActuallyDeleted() {
+        let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
+        let mockProxy = MockTextDocumentProxy()
+        mockProxy.insertText("今日は\n晴れ")
+        manager.setTextDocumentProxy(.mainProxy(mockProxy))
+
+        XCTAssertEqual(manager.deleteBackwardRecordingText(count: 3), "\n晴れ")
+        XCTAssertEqual(mockProxy.documentContextBeforeInput, "今日は")
+        XCTAssertEqual(manager.deleteBackwardRecordingText(count: 10), "今日は")
+        XCTAssertEqual(manager.deleteBackwardRecordingText(count: 1), "")
+    }
+
+    @MainActor
     func testOperation() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         var composingText = ComposingText()

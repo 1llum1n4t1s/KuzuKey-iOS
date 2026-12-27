@@ -231,9 +231,9 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         case .flick_numbersymbols:
             CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickNumberSymbols))
         case .qwerty_hira:
-            CustomKeyboardView<Extension>(custard: .qwertyJapanese)
+            CustomKeyboardView<Extension>(custard: variableStates.hasNumberRow ? .qwertyJapaneseWithNumberRow : .qwertyJapanese)
         case .qwerty_abc:
-            CustomKeyboardView<Extension>(custard: .qwertyEnglish)
+            CustomKeyboardView<Extension>(custard: variableStates.hasNumberRow ? .qwertyEnglishWithNumberRow : .qwertyEnglish)
         case .qwerty_numbers:
             CustomKeyboardView<Extension>(custard: .qwertyNumbers)
         case .qwerty_symbols:

@@ -238,6 +238,24 @@ final class InputManagerTests: XCTestCase {
         }
     }
 
+    func testDeleteBunsetsuFollowsTheDisplayedClauseAndTheDocument() {
+        withLiveConversion {
+            let (manager, _) = makeComposition(prefix: "")
+            let deleted = manager.deleteBunsetsu(requireSetResult: false)
+            XCTAssertTrue(deleted.wasComposing)
+            XCTAssertEqual(deleted.text, "さくらのはな")
+            XCTAssertTrue(manager.composingText.isEmpty)
+        }
+        let manager = InputManager()
+        let proxy = TextDocumentProxy()
+        proxy.insertText("今日は天気が")
+        manager.setTextDocumentProxy(.mainProxy(proxy))
+        XCTAssertEqual(manager.deleteBunsetsu().text, "天気が")
+        XCTAssertEqual(proxy.documentContextBeforeInput, "今日は")
+        proxy.refusesDeletion = true
+        XCTAssertEqual(manager.deleteBunsetsu().text, "")
+    }
+
     private final class TextDocumentProxy: NSObject, UITextDocumentProxy {
         private var text = ""
         private var cursor = 0

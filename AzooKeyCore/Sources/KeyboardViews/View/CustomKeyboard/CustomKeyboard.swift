@@ -36,6 +36,13 @@ fileprivate extension CustardInterfaceLayoutScrollValue {
     }
 }
 
+extension CustardInterface {
+    static let deleteKeyFlickMap: [FlickDirection: UnifiedVariation] = [
+        .left: UnifiedVariation(label: .text("文節"), pressActions: [.deleteBunsetsu]),
+        .top: UnifiedVariation(label: .text("全部"), pressActions: [.deleteAll]),
+    ]
+}
+
 public extension CustardInterface {
     @MainActor func unifiedKeyModels<Extension: ApplicationSpecificKeyboardViewExtension>(extension _: Extension.Type) -> [(position: UnifiedPositionSpecifier, model: any UnifiedKeyModelProtocol<Extension>)] {
         let horizontalKeyCount: CGFloat? = switch self.keyLayout {
@@ -43,6 +50,13 @@ public extension CustardInterface {
             CGFloat(layout.rowCount)
         case .gridScroll:
             nil
+        }
+
+        // 「123」は、今の配列と同じ並びの数字のタブへ移す
+        var numberTabSetting = CustomizableFlickKey.symbolsTab.defaultSetting
+        if self.keyStyle == .pcStyle {
+            numberTabSetting.top = FlickCustomKey(label: "☆123", actions: numberTabSetting.center.actions)
+            numberTabSetting.center.actions = [.moveTab(.system(.qwerty_numbers))]
         }
 
         func flickTabKeyModel(_ data: KeyFlickSetting.SettingData, returnsToLetters: Bool = false) -> any UnifiedKeyModelProtocol<Extension> {
@@ -117,7 +131,7 @@ public extension CustardInterface {
                 case .flickAbcTab:
                     flickTabKeyModel(CustomizableFlickKey.abcTab.defaultSetting.compiled())
                 case .flickStar123Tab:
-                    flickTabKeyModel(CustomizableFlickKey.symbolsTab.defaultSetting.compiled(), returnsToLetters: true)
+                    flickTabKeyModel(numberTabSetting.compiled(), returnsToLetters: true)
                 case .symbolListTab:
                     SymbolListTabKeyModel<Extension>()
                 }
@@ -133,6 +147,10 @@ public extension CustardInterface {
                     case .longpressVariation:
                         linear.append(.init(label: variation.key.design.label.keyLabelType, actions: variation.key.press_actions.map { $0.actionType }))
                     }
+                }
+                // 削除キーのフリックは、どの配列でも同じ設定に合わせる
+                if val.press_actions == [.delete(1)] {
+                    flickMap = Extension.SettingProvider.deleteKeyFlick ? Self.deleteKeyFlickMap : [:]
                 }
                 let colorRole: UnifiedGeneralKeyModel<Extension>.ColorRole = switch val.design.color {
                 case .normal: .normal
@@ -285,7 +303,7 @@ extension CustardInterfaceKey {
             case .flickAbcTab:
                 return SimpleKeyModel(keyLabelType: .text("ABC"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_english))])
             case .flickStar123Tab:
-                return SimpleKeyModel(keyLabelType: .text("123"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.qwerty_numbers))])
+                return SimpleKeyModel(keyLabelType: .text("123"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.flick_numbersymbols))])
             case .symbolListTab:
                 return SimpleKeyModel(keyLabelType: .text("記号"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.symbol_list_tab))])
             }

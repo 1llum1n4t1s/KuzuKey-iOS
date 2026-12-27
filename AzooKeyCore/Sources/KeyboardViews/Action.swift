@@ -22,6 +22,10 @@ public indirect enum ActionType: Equatable, Sendable {
     case delete(Int)            // テキストの削除
     case smoothDelete           // テキストの一括削除
     case smartDelete(ScanItem)
+    /// カーソルの前の1文節を削除する
+    case deleteBunsetsu
+    /// 入力欄の文字をすべて削除する
+    case deleteAll
 
     case insertMainDisplay(String)   // displayのproxyにテキストをそのまま入力する
 
@@ -47,8 +51,6 @@ public indirect enum ActionType: Equatable, Sendable {
     case setUpsideComponent(UpsideComponent?)
     // キーボードを閉じる
     case dismissKeyboard
-    /// 次のキーボードに切り替える
-    case switchToNextKeyboard
     // アプリを開く
     case openApp(String)    // アプリを開く
 
@@ -87,4 +89,17 @@ public struct LongpressActionType: Equatable, Sendable {
     public let duration: Duration
     public let start: [ActionType]
     public let `repeat`: [ActionType]
+}
+
+public extension ActionType {
+    /// 直前の削除を取り消せなくする操作かどうか。
+    /// 未確定の変更では`textChangedCount`が増えないことがあるので、文字やカーソルを変える操作で取り消しを捨てる。
+    var invalidatesDeletionUndo: Bool {
+        switch self {
+        case .input, .multiTapInput, .insertMainDisplay, .paste, .delete, .changeCharacterType, .completeCharacterForm, .replaceLastCharacters, .moveCursor, .smartMoveCursor, .enter:
+            true
+        default:
+            false
+        }
+    }
 }

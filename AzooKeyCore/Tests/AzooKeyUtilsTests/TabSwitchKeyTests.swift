@@ -26,13 +26,54 @@ final class TabSwitchKeyTests: XCTestCase {
         return item.model.pressActions(variableStates: states)
     }
 
+    func test_deleteKeyFlicksFollowTheSettingInEveryLayout() throws {
+        @KeyboardSetting(.deleteKeyFlick) var deleteKeyFlick
+        let previous = deleteKeyFlick
+        defer {
+            deleteKeyFlick = previous
+        }
+        for isEnabled in [true, false] {
+            deleteKeyFlick = isEnabled
+            for custard in [Custard.flickJapanese, .flickEnglish, .flickNumberSymbols, .qwertyJapanese, .qwertyEnglish, .qwertyJapaneseWithNumberRow, .qwertyEnglishWithNumberRow, .qwertyNumbers, .qwertySymbols] {
+                let states = makeStates()
+                let models = custard.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self)
+                let key = try XCTUnwrap(models.first { $0.model.pressActions(variableStates: states) == [.delete(1)] })
+                var flicks: [FlickDirection: [ActionType]] = [:]
+                if case let .fourWay(variations) = key.model.variationSpace(variableStates: states) {
+                    flicks = variations.mapValues(\.pressActions)
+                }
+                XCTAssertEqual(flicks, isEnabled ? [.left: [.deleteBunsetsu], .top: [.deleteAll]] : [:])
+            }
+        }
+    }
+
+    func test_consecutiveDeletionsAreUndoneTogether() {
+        let states = makeStates()
+        states.undoAction = .init(action: .input("晴れ", simplyInsert: true), textChangedCount: states.textChangedCount)
+        XCTAssertEqual(states.undoAction(deletedText: "今日は", simplyInsert: true), .input("今日は晴れ", simplyInsert: true))
+        states.textChangedCount += 1
+        XCTAssertEqual(states.undoAction(deletedText: "今日は", simplyInsert: true), .input("今日は", simplyInsert: true))
+    }
+
+    func test_onlyEditingActionsInvalidateTheDeletionUndo() {
+        for action in [ActionType.input("あ"), .multiTapInput(["あ"]), .delete(1), .changeCharacterType(.default), .moveCursor(-1), .enter, .paste] {
+            XCTAssertTrue(action.invalidatesDeletionUndo)
+        }
+        for action in [ActionType.deleteBunsetsu, .deleteAll, .smoothDelete, .moveTab(.system(.user_japanese)), .setTabBar(.off)] {
+            XCTAssertFalse(action.invalidatesDeletionUndo)
+        }
+    }
+
     func test_keysSwapBetweenLettersAndNumbers() throws {
         let japanese: [ActionType] = [.moveTab(.system(.user_japanese))]
         let english: [ActionType] = [.moveTab(.system(.user_english))]
-        let numbers: [ActionType] = [.moveTab(.system(.qwerty_numbers))]
-        for (custard, language, number) in [
-            (Custard.qwertyNumbers, CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 3)), CustardKeyPositionSpecifier.gridFit(.init(x: 1.15, y: 3))),
-            (.flickNumberSymbols, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1))),
+        for (custard, language, number, numbers) in [
+            (Custard.qwertyNumbers, CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 3)), CustardKeyPositionSpecifier.gridFit(.init(x: 1.15, y: 3)), [ActionType.moveTab(.system(.qwerty_numbers))]),
+            (.qwertyJapanese, .gridFit(.init(x: 0, y: 3)), .gridFit(.init(x: 1.15, y: 3)), [.moveTab(.system(.qwerty_numbers))]),
+            // フリックの配列からは、同じ並びのテンキーへ移る
+            (.flickJapanese, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1)), [.moveTab(.system(.flick_numbersymbols))]),
+            (.flickEnglish, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1)), [.moveTab(.system(.flick_numbersymbols))]),
+            (.flickNumberSymbols, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1)), [.moveTab(.system(.flick_numbersymbols))]),
         ] {
             for (tab, other, own) in [(TabData.SystemTab.user_japanese, english, japanese), (.user_english, japanese, english)] {
                 let states = makeStates()

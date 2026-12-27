@@ -55,8 +55,6 @@ struct TabBarItem {
                 .init(label: .image("gearshape"), title: "設定", actions: [.setTabBar(.off), .moveTab(.system(.quick_settings_tab))]),
             ]
         }
-        // 保存したパスワードを出せるのはiOSの標準のキーボードだけなので、そちらへ切り替える
-        items.append(.init(label: .image("key"), title: "パスワードの自動入力", actions: [.switchToNextKeyboard]))
         items.append(.init(label: .image("arrow.left.and.right"), title: "カーソル移動", actions: [.setCursorBar(.on)], isCentered: true))
         items.append(.init(label: .image("face.smiling"), title: "絵文字と記号", actions: [.setTabBar(.off), .moveTab(.system(.emoji_tab))]))
         if includesClipboardHistory {

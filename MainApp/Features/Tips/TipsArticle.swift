@@ -37,7 +37,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .inputStyle: "入力方法を選ぶ"
         case .fullAccess: "フルアクセスでできること"
         case .cursor: "カーソルを動かす"
-        case .deleteSentence: "文頭まで一気に消す"
+        case .deleteSentence: "まとめて消す"
         case .capsLock: "大文字に固定する"
         case .emoji: "絵文字と記号を入れる"
         case .passwordAutoFill: "保存したパスワードを入れる"
@@ -59,10 +59,10 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .inputStyle: "フリックかローマ字を、日本語と英語で別々に選べます"
         case .fullAccess: "振動、コピーの履歴、連絡先"
         case .cursor: "「空白」を長押し"
-        case .deleteSentence: "削除キーを左へフリック"
+        case .deleteSentence: "削除キーを左か上へフリック"
         case .capsLock: configuration.englishLayout == .flick ? "「a/A」を上へフリック" : "シフトキーを長押し"
         case .emoji: "顔のマークのボタンを押す"
-        case .passwordAutoFill: "キーの上の鍵のボタンを押す"
+        case .passwordAutoFill: "入力欄を長押しして「自動入力」を選ぶ"
         case .keyboardSize: "設定ボタンを押し、「大きさと音」を選ぶ"
         case .largeText: "変換候補を長押し"
         case .zenzai: "端末の中のAIが、文脈に合わせて変換します"
@@ -99,8 +99,6 @@ enum TipsArticle: String, Hashable, Identifiable {
     /// 今の入力方法や権限では起きない話は出さない。
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
-        case .deleteSentence:
-            configuration.japaneseLayout == .flick || configuration.englishLayout == .flick
         case .pasteDialog:
             configuration.hasFullAccess
         default:

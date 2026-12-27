@@ -57,9 +57,9 @@ public enum CustomizableFlickKey: String, Sendable {
         case .symbolsTab:
             return KeyFlickSetting(
                 identifier: self,
-                center: FlickCustomKey(label: "123", actions: [.moveTab(.system(.qwerty_numbers))], longpressActions: .init(start: [.moveTab(.system(.symbol_list_tab))])),
+                center: FlickCustomKey(label: "123", actions: [.moveTab(.system(.flick_numbersymbols))], longpressActions: .init(start: [.moveTab(.system(.symbol_list_tab))])),
                 left: FlickCustomKey(label: "", actions: []),
-                top: FlickCustomKey(label: "☆123", actions: [.moveTab(.system(.flick_numbersymbols))]),
+                top: FlickCustomKey(label: "", actions: []),
                 right: FlickCustomKey(label: "", actions: []),
                 bottom: FlickCustomKey(label: "", actions: [])
             )

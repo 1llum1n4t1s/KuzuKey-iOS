@@ -6,6 +6,7 @@
 //  Copyright © 2023 ensan. All rights reserved.
 //
 
+import enum AzooKeyUtils.AzooKeySettingProvider
 import CoreGraphics
 import struct KeyboardViews.KeyboardLayoutContext
 import enum KeyboardViews.KeyboardOrientation
@@ -61,7 +62,8 @@ enum MainAppDesign {
         KeyboardLayoutContext(
             containerWidth: containerWidth,
             orientation: orientation ?? keyboardOrientation,
-            idiom: .current
+            idiom: .current,
+            hasNumberRow: AzooKeySettingProvider.showsNumberRow
         )
     }
 }

@@ -313,4 +313,10 @@ public struct TabManager {
 public protocol TabManagerConfiguration {
     @MainActor var japaneseLayout: LanguageLayout { get }
     @MainActor var englishLayout: LanguageLayout { get }
+    /// QWERTYの文字の上に数字の段を出すかどうか。どちらの言語でもQWERTYを使わないときは`false`にする。
+    @MainActor var showsNumberRow: Bool { get }
+}
+
+public extension TabManagerConfiguration {
+    @MainActor var showsNumberRow: Bool { false }
 }

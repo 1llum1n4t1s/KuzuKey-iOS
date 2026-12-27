@@ -95,6 +95,8 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
     static var enableHaptics: Bool { get }
     /// 同じキーを続けて押して文字を送る入力を使わない
     static var flickOnly: Bool { get }
+    /// 削除キーの左フリックで文節ごとに、上フリックで全部を消すかどうか
+    static var deleteKeyFlick: Bool { get }
     static var hideResetButtonInOneHandedMode: Bool { get }
     static var useNextCandidateKey: Bool { get }
 

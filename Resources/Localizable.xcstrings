@@ -2445,16 +2445,6 @@
         }
       }
     },
-    "文頭まで一気に消す" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete to Beginning of Sentence"
-          }
-        }
-      }
-    },
     "新しいカーソルバーを使う" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4817,17 +4807,6 @@
         }
       }
     },
-    "削除キーを左へフリック" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flick left on the delete key"
-          }
-        }
-      }
-    },
     "「a/A」を上へフリック" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5477,13 +5456,68 @@
         }
       }
     },
-    "フリック入力のキーボードで、削除キーを左へフリックします。カーソルの前の、直前の句読点か改行までが消えます。" : {
+    "まとめて消す" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "On a flick keyboard, flick left on the delete key. Text before the cursor is deleted back to the last punctuation mark or line break."
+            "value" : "Delete More at Once"
+          }
+        }
+      }
+    },
+    "削除キーを左か上へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick left or up on the delete key"
+          }
+        }
+      }
+    },
+    "削除キーを左へフリックすると、カーソルの前の1文節が消えます。続けてフリックすると、文節ごとに前へ消していきます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick left on the delete key to delete the phrase before the cursor. Keep flicking to delete one phrase at a time."
+          }
+        }
+      }
+    },
+    "削除キーを上へフリックすると、入力欄の文字が全部消えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up on the delete key to delete all text in the field."
+          }
+        }
+      }
+    },
+    "削除キーのフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete Key Flicks"
+          }
+        }
+      }
+    },
+    "削除キーを左へフリックすると文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick left on the delete key to delete one phrase at a time, or up to delete all text in the field. Turn this off if you delete text by mistake."
           }
         }
       }
@@ -5653,6 +5687,28 @@
         }
       }
     },
+    "数字キーを上の段に表示" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Number Row"
+          }
+        }
+      }
+    },
+    "ローマ字入力の文字キーの上に、1〜0のキーを並べます。その分だけキーボードが高くなり、フリック入力も同じ高さになります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds a row of 1–0 keys above the letters in the QWERTY layout. The keyboard becomes taller, and the flick layout uses the same height."
+          }
+        }
+      }
+    },
     "フリックのみ" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5719,17 +5775,6 @@
         }
       }
     },
-    "パスワードの自動入力" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Password AutoFill"
-          }
-        }
-      }
-    },
     "文字サイズ、音と振動、片手モード" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5785,13 +5830,13 @@
         }
       }
     },
-    "ログインの入力欄で、キーの上に並ぶ鍵のボタンを押します。次のキーボードに切り替わります。" : {
+    "ログインの入力欄を長押しします。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "In a sign-in field, tap the key button above the keys. iOS switches to the next keyboard."
+            "value" : "Touch and hold the sign-in field."
           }
         }
       }
@@ -5818,24 +5863,24 @@
         }
       }
     },
-    "絵文字などのキーボードに切り替わったときは、地球儀のキーを長押しして「日本語」などの標準のキーボードを選びます。" : {
+    "地球儀のキーを長押しして、「日本語」などの標準のキーボードを選びます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "If it switches to a keyboard such as Emoji, touch and hold the globe key and choose a standard keyboard."
+            "value" : "Touch and hold the globe key and choose a standard keyboard, such as English."
           }
         }
       }
     },
-    "キーボードが切り替わる理由" : {
+    "使うアカウントを選びます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Why the Keyboard Switches"
+            "value" : "Choose the account to use."
           }
         }
       }
@@ -5851,13 +5896,13 @@
         }
       }
     },
-    "キーの上の鍵のボタンを押す" : {
+    "入力欄を長押しして「自動入力」を選ぶ" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the key button above the keys"
+            "value" : "Touch and hold the field, then choose AutoFill"
           }
         }
       }
@@ -5895,24 +5940,24 @@
         }
       }
     },
-    "入力欄を長押しして「自動入力」、「パスワード」の順に選びます。" : {
+    "メニューから「自動入力」、「パスワード」の順に選びます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch and hold the field, then choose AutoFill and Passwords."
+            "value" : "In the menu, choose AutoFill, then Passwords."
           }
         }
       }
     },
-    "キーボードを切り替えずに入れる" : {
+    "メニューに「自動入力」が出ないとき" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Without Switching Keyboards"
+            "value" : "If AutoFill Isn’t in the Menu"
           }
         }
       }

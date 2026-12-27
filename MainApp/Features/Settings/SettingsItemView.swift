@@ -19,6 +19,10 @@ struct SettingsItemView: View {
             BoolSettingView(.flickOnly)
         case .flickSensitivity:
             FlickSensitivitySettingView()
+        case .qwertyNumberRow:
+            BoolSettingView(.qwertyNumberRow)
+        case .deleteKeyFlick:
+            BoolSettingView(.deleteKeyFlick)
         case .nextCandidateKey:
             BoolSettingView(.useNextCandidateKey)
         case .liveConversion:

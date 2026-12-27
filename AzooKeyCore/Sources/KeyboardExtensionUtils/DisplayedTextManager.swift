@@ -301,6 +301,47 @@ final public class DisplayedTextManager {
         self.rawDeleteForward(count: count)
     }
 
+    /// 編集やカーソル移動が効いたかを確かめるための、カーソル前後の文字列
+    @MainActor public func surroundingContext() -> [String?] {
+        [self.proxy?.documentContextBeforeInput, self.proxy?.documentContextAfterInput]
+    }
+
+    /// 編集している入力欄の識別子。入力欄が無いときはnilが返り、Swiftのプロパティとして読むと停止する
+    @MainActor var documentIdentifier: UUID? {
+        let selector = #selector(getter: UITextDocumentProxy.documentIdentifier)
+        guard let proxy = self.proxy, proxy.responds(to: selector) else {
+            return nil
+        }
+        return proxy.perform(selector)?.takeUnretainedValue() as? UUID
+    }
+
+    /// カーソルの前の文字を、消した文字を確かめながら削除する。
+    /// - Returns: 消した文字列。ホストが削除を受け付けなかった分は含まない。
+    @MainActor public func deleteBackwardRecordingText(count: Int) -> String {
+        var deletedText = ""
+        for _ in 0 ..< count {
+            guard let before = self.proxy?.documentContextBeforeInput, let last = before.last else {
+                break
+            }
+            self.deleteBackward(count: 1)
+            let current = self.proxy?.documentContextBeforeInput ?? ""
+            guard current != before else {
+                break
+            }
+            // 結合した絵文字は、一部だけ消えることがある
+            let scalars = Array(before.unicodeScalars)
+            let remaining = Array(current.unicodeScalars)
+            var piece = String.UnicodeScalarView()
+            if remaining.count >= scalars.count - last.unicodeScalars.count, scalars.starts(with: remaining) {
+                piece.append(contentsOf: scalars[remaining.count...])
+            } else {
+                piece.append(contentsOf: last.unicodeScalars)
+            }
+            deletedText = String(piece) + deletedText
+        }
+        return deletedText
+    }
+
     /// `composingText`を更新する
     @MainActor public func updateComposingText(composingText: ComposingText, newLiveConversionText: String?) {
         if isMarkedTextEnabled {

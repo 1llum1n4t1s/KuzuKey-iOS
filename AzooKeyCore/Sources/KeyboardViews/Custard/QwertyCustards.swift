@@ -3,6 +3,8 @@ import CustardKit
 public extension Custard {
     static let qwertyJapanese = DefaultQwertyCustards.japanese
     static let qwertyEnglish = DefaultQwertyCustards.english
+    static let qwertyJapaneseWithNumberRow = DefaultQwertyCustards.addingNumberRow(to: .qwertyJapanese)
+    static let qwertyEnglishWithNumberRow = DefaultQwertyCustards.addingNumberRow(to: .qwertyEnglish)
     static let qwertyNumbers = DefaultQwertyCustards.numbers
     static let qwertySymbols = DefaultQwertyCustards.symbols
 }
@@ -16,6 +18,36 @@ private enum DefaultQwertyCustards {
         ["q", "w", "e", "r", "t", "y", "u", "i", "o", "p"],
         ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"]
     )
+
+    private static let numberItems: [(input: String, variations: [String])] = [
+        ("1", ["1", "１", "一", "①"]),
+        ("2", ["2", "２", "二", "②"]),
+        ("3", ["3", "３", "三", "③"]),
+        ("4", ["4", "４", "四", "④"]),
+        ("5", ["5", "５", "五", "⑤"]),
+        ("6", ["6", "６", "六", "⑥"]),
+        ("7", ["7", "７", "七", "⑦"]),
+        ("8", ["8", "８", "八", "⑧"]),
+        ("9", ["9", "９", "九", "⑨"]),
+        ("0", ["0", "０", "〇", "⓪"]),
+    ]
+
+    /// 今ある段を1段ずつ下げて、一番上に数字の段を足す。
+    static func addingNumberRow(to custard: Custard) -> Custard {
+        var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
+        for case let (.gridFit(position), key) in custard.interface.keys {
+            keys[.gridFit(.init(x: position.x, y: position.y + 1, width: position.width, height: position.height))] = key
+        }
+        addRow(to: &keys, y: 0, startX: 0, items: numberItems)
+        // 数字の段と重なるので、文字キーの上フリックの数字は外す
+        for (index, (letter, _)) in firstRowLetters.enumerated() {
+            keys[position(Double(index), 1)] = letterKey(letter, symbol: nil)
+        }
+        var custard = custard
+        custard.interface.keyLayout = .gridFit(.init(rowCount: 10, columnCount: 5))
+        custard.interface.keys = keys
+        return custard
+    }
 
     static var japanese: Custard {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
@@ -69,18 +101,7 @@ private enum DefaultQwertyCustards {
 
     static var numbers: Custard {
         var keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [:]
-        addRow(to: &keys, y: 0, startX: 0, items: [
-            ("1", ["1", "１", "一", "①"]),
-            ("2", ["2", "２", "二", "②"]),
-            ("3", ["3", "３", "三", "③"]),
-            ("4", ["4", "４", "四", "④"]),
-            ("5", ["5", "５", "五", "⑤"]),
-            ("6", ["6", "６", "六", "⑥"]),
-            ("7", ["7", "７", "七", "⑦"]),
-            ("8", ["8", "８", "八", "⑧"]),
-            ("9", ["9", "９", "九", "⑨"]),
-            ("0", ["0", "０", "〇", "⓪"]),
-        ])
+        addRow(to: &keys, y: 0, startX: 0, items: numberItems)
         addRow(to: &keys, y: 1, startX: 0, items: [
             ("-", []),
             ("/", ["/", "\\"]),
@@ -223,22 +244,24 @@ private enum DefaultQwertyCustards {
         keys[position(7.5, 3, width: 2.5)] = .system(.enter)
     }
 
-    private static func letterKey(_ letter: String, symbol: String) -> CustardInterfaceKey {
+    private static func letterKey(_ letter: String, symbol: String?) -> CustardInterfaceKey {
         .custom(
             .init(
-                design: .init(label: .mainAndDirections(letter, .init(top: symbol)), color: .normal),
+                design: .init(label: symbol.map { .mainAndDirections(letter, .init(top: $0)) } ?? .text(letter), color: .normal),
                 press_actions: [.input(letter)],
                 longpress_actions: .none,
-                variations: [
-                    .init(
-                        type: .flickVariation(.top),
-                        key: .init(
-                            design: .init(label: .text(symbol)),
-                            press_actions: [.input(symbol)],
-                            longpress_actions: .none
-                        )
-                    ),
-                ],
+                variations: symbol.map { symbol in
+                    [
+                        .init(
+                            type: .flickVariation(.top),
+                            key: .init(
+                                design: .init(label: .text(symbol)),
+                                press_actions: [.input(symbol)],
+                                longpress_actions: .none
+                            )
+                        ),
+                    ]
+                } ?? [],
                 shows_tap_bubble: true
             )
         )

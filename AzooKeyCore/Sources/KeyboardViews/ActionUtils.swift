@@ -82,11 +82,11 @@ public extension ActionType {
             KeyboardFeedback<Extension>.click()
         case .delete:
             KeyboardFeedback<Extension>.delete()
-        case .smoothDelete, .smartDelete, .smartMoveCursor:
+        case .smoothDelete, .smartDelete, .deleteBunsetsu, .deleteAll, .smartMoveCursor:
             KeyboardFeedback<Extension>.smoothDelete()
         case .moveTab, .enter, .changeCharacterType, .completeCharacterForm, .setCursorBar, .moveCursor, .enableResizingMode, .replaceLastCharacters, .setTabBar, .setBoolState, .setUpsideComponent, .setSearchQuery, .selectCandidate:
             KeyboardFeedback<Extension>.tabOrOtherKey()
-        case .openApp, .dismissKeyboard, .switchToNextKeyboard, .hideLearningMemory:
+        case .openApp, .dismissKeyboard, .hideLearningMemory:
             return
         case let .boolSwitch(compiledExpression, trueAction, falseAction):
             if let condition = variableStates.boolStates.evaluateExpression(compiledExpression) {

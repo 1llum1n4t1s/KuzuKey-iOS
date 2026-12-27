@@ -65,7 +65,9 @@ enum KeyboardPreviewSizing: Equatable {
         if let size = SharedStore.resolvedKeyboardSize(
             orientation: orientation
         ) {
-            return size
+            let context = MainAppDesign.keyboardLayoutContext(containerWidth: size.width, orientation: orientation)
+            let height = Design.heightAddingNumberRow(size.height - Design.keyboardScreenBottomPadding, context: context)
+            return CGSize(width: size.width, height: height + Design.keyboardScreenBottomPadding)
         }
         // キーボードを一度も開いていない間は保存したサイズがないので、画面の幅で組んでから縮めます。
         let width = MainAppDesign.screenWidth(orientation: orientation) ?? fallbackWidth
@@ -200,6 +202,14 @@ struct KeyboardPreview: View {
                 updateCurrentLayout()
             }
             .onChange(of: verticalSizeClass) { _, _ in
+                updateCurrentLayout()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
+                // 同じ画面で数字の段の設定を変えたときに、すぐに見本へ反映する
+                guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow else {
+                    return
+                }
+                variableStates.settingsDidChange()
                 updateCurrentLayout()
             }
             .onChange(of: scenePhase) { _, scenePhase in

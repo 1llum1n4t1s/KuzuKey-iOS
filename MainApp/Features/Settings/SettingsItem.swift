@@ -6,7 +6,7 @@ import SwiftUtils
 /// 設定画面に並ぶ項目。分類の画面と検索結果は、どちらもこの一覧から作る。
 enum SettingsItem: String, Hashable, Identifiable {
     // 入力方法
-    case japaneseLayout, englishLayout, flickOnly, flickSensitivity, nextCandidateKey
+    case japaneseLayout, englishLayout, flickOnly, flickSensitivity, qwertyNumberRow, deleteKeyFlick, nextCandidateKey
     // 変換と学習
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset, markedText
     // 辞書
@@ -24,6 +24,8 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .englishLayout: "英語キーボード"
         case .flickOnly: FlickOnly.title
         case .flickSensitivity: FlickSensitivitySettingKey.title
+        case .qwertyNumberRow: QwertyNumberRow.title
+        case .deleteKeyFlick: DeleteKeyFlick.title
         case .nextCandidateKey: UseNextCandidateKey.title
         case .liveConversion: LiveConversionInputMode.title
         case .automaticCompletion: AutomaticCompletionStrengthKey.title
@@ -62,6 +64,8 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .japaneseLayout, .englishLayout: ["キーボードの種類", "レイアウト", "配列", "入力方式", "フリック", "ローマ字", "にほんご", "えいご", "layout", "flick", "qwerty"]
         case .flickOnly: ["ケータイ入力", "ガラケー", "トグル入力", "連打", "同じキー", "あいうえお", "multi-tap"]
         case .flickSensitivity: ["かんど", "反応", "誤入力", "sensitivity"]
+        case .qwertyNumberRow: ["すうじ", "123", "数字の段", "ローマ字", "高さ", "number row", "qwerty"]
+        case .deleteKeyFlick: ["バックスペース", "全部消す", "全消し", "文節", "さくじょ", "delete", "backspace"]
         case .nextCandidateKey: ["空白キー", "スペース", "じこうほ", "space"]
         case .liveConversion: ["自動変換", "らいぶへんかん", "live"]
         case .automaticCompletion: ["ライブ変換", "じどうかくてい", "live"]
@@ -94,6 +98,8 @@ enum SettingsItem: String, Hashable, Identifiable {
         switch self {
         case .flickOnly, .flickSensitivity:
             configuration.japaneseLayout == .flick || configuration.englishLayout == .flick
+        case .qwertyNumberRow:
+            configuration.japaneseLayout == .qwerty || configuration.englishLayout == .qwerty
         case .keyHaptics:
             SemiStaticStates.shared.hapticsAvailable
         case .pastePermission:

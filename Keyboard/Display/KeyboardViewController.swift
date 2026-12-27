@@ -259,7 +259,9 @@ final class KeyboardViewController: UIInputViewController {
         let states = KeyboardViewController.variableStates
         let size = CGSize(
             width: states.containerWidth,
-            height: states.interfaceSize.height + states.interfaceBottomOffset + Design.keyboardScreenBottomPadding
+            // 本体アプリで数字の段の設定を変えてもプレビューが合うように、段が無いときの高さを渡す
+            height: Design.heightRemovingNumberRow(states.interfaceSize.height + states.interfaceBottomOffset, context: states.layoutContext)
+                + Design.keyboardScreenBottomPadding
         )
         let orientation = states.keyboardOrientation
         if self.lastSharedKeyboardSize.map({ $0 != (size, orientation) }) ?? true {

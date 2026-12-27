@@ -251,16 +251,28 @@ public enum Design {
             scale = 1
         }
         let width = max(0, context.containerWidth)
-        switch layoutMode(context: context) {
-        case .phoneVertical:
-            return phoneVerticalContentHeight(context: context) * scale + 12
-        case .padVertical:
-            return 15 / 31 * width * scale + 12
-        case .phoneHorizontal:
-            return phoneHorizontalContentHeight * scale + 12
-        case .padHorizontal:
-            return 5 / 18 * width * scale + 12
+        let contentHeight: CGFloat = switch layoutMode(context: context) {
+        case .phoneVertical: phoneVerticalContentHeight(context: context)
+        case .padVertical: 15 / 31 * width
+        case .phoneHorizontal: phoneHorizontalContentHeight
+        case .padHorizontal: 5 / 18 * width
         }
+        // 上に出す部品の高さは、数字の段で変えない
+        return contentHeight * (scale + numberRowScale(context: context) - 1) + 12
+    }
+
+    /// 数字の段を出したときに、12を除いた高さを何倍にするか。キーの並びだけを4段分から5段分に広げる。
+    private static func numberRowScale(context: KeyboardLayoutContext) -> CGFloat {
+        context.hasNumberRow ? 1 + (1 - barHeightRatio(context: context)) / 4 : 1
+    }
+
+    /// 数字の段が無いときの高さを、今の表示での高さに直す。保存する高さは、数字の段が無いときの値にそろえる。
+    public static func heightAddingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
+        (height - 12) * numberRowScale(context: context) + 12
+    }
+
+    public static func heightRemovingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
+        (height - 12) / numberRowScale(context: context) + 12
     }
 
     /// 予測候補を出したiOS標準のキーボードと、下の地球儀の段までの高さをそろえる。
@@ -282,7 +294,7 @@ public enum Design {
         switch layoutMode(context: context) {
         case .phoneVertical: 51 / 74 * max(0, context.containerWidth) + 12
         case .phoneHorizontal: 17 / 56 * max(0, context.containerWidth) + 12
-        case .padVertical, .padHorizontal: keyboardHeight(context: context)
+        case .padVertical, .padHorizontal: heightRemovingNumberRow(keyboardHeight(context: context), context: context)
         }
     }
 
@@ -309,19 +321,16 @@ public enum Design {
         interfaceHeight: CGFloat,
         context: KeyboardLayoutContext
     ) -> CGFloat {
+        (heightRemovingNumberRow(interfaceHeight, context: context) - 12) * barHeightRatio(context: context)
+    }
+
+    /// 数字の段が無いときの、12を除いた高さに占めるバーの割合
+    private static func barHeightRatio(context: KeyboardLayoutContext) -> CGFloat {
         switch layoutMode(context: context) {
-        case .phoneVertical:
-            return (interfaceHeight - 12) * (context.idiom == .pad ? 37 / 204 : 39 / 248)
-        // return screenWidth / 8
-        case .padVertical:
-            return (interfaceHeight - 12) * 31 / 180
-        // return screenWidth / 12
-        case .phoneHorizontal:
-            return (interfaceHeight - 12) * 28 / 153
-        // return screenWidth / 18
-        case .padHorizontal:
-            return (interfaceHeight - 12) * 9 / 55
-        // return screenWidth / 22
+        case .phoneVertical: context.idiom == .pad ? 37 / 204 : 39 / 248
+        case .padVertical: 31 / 180
+        case .phoneHorizontal: 28 / 153
+        case .padHorizontal: 9 / 55
         }
     }
 

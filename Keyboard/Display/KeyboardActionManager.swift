@@ -10,6 +10,7 @@ import AzooKeyUtils
 import Foundation
 import KanaKanjiConverterModule
 import enum KeyboardExtensionUtils.AnyTextDocumentProxy
+import class KeyboardExtensionUtils.FullTextDeletion
 import struct KeyboardExtensionUtils.HostNotificationFilter
 import struct KeyboardExtensionUtils.ObservedTextState
 import struct KeyboardExtensionUtils.TextChangeContext
@@ -30,10 +31,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     private var hostNotificationFilter = HostNotificationFilter()
     private var pendingReportDismissTask: Task<Void, Never>?
     private var multiTapInput = MultiTapInput()
+    private var deleteAllProcess: (deletion: FullTextDeletion, task: Task<Void, Never>)?
 
     // キーボードを閉じる際に呼び出す
     // inputManagerはキーボードを閉じる際にある種の操作を行う
     @MainActor func closeKeyboard() {
+        self.cancelDeleteAll()
         self.multiTapInput.reset()
         self.inputManager.closeKeyboard()
         for (_, task) in self.tasks {
@@ -83,6 +86,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     }
 
     override func undoPaste(_ text: String, variableStates: VariableStates) {
+        self.cancelDeleteAll()
         self.multiTapInput.reset()
         self.textEditingActionDidBegin(variableStates: variableStates)
         self.shiftStateOff(variableStates: variableStates)
@@ -112,6 +116,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
         let isEditingInKeyboardTextField = self.inputManager.displayedTextManager.isEditingInKeyboardTextField
         if wasEditingInKeyboardTextField != isEditingInKeyboardTextField {
+            self.cancelDeleteAll()
             if isEditingInKeyboardTextField {
                 self.hostNotificationFilter.expectNotification(cause: .focusingKeyboardTextField)
             }
@@ -133,6 +138,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///   - candidate: 確定された候補。
     ///   - variableStates: 状態。
     override func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
+        self.cancelDeleteAll()
         self.multiTapInput.reset()
         if let candidate = candidate as? Candidate {
             self.inputManager.complete(candidate: candidate)
@@ -216,6 +222,9 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     @MainActor private func doAction(_ action: ActionType, requireSetResult: Bool = true, variableStates: VariableStates) {
         debug("doAction", action)
         var undoAction: ActionType?
+        if action.invalidatesDeletionUndo {
+            variableStates.undoAction = nil
+        }
         switch action {
         case let .input(text, simpleInsert):
             self.textEditingActionDidBegin(variableStates: variableStates)
@@ -278,6 +287,25 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             if !deletedText.isEmpty {
                 undoAction = .input(deletedText, simplyInsert: true)
             }
+        case .deleteBunsetsu:
+            KeyboardFeedback<AzooKeyKeyboardViewExtension>.smoothDelete()
+            self.textEditingActionDidBegin(variableStates: variableStates)
+            self.shiftStateOff(variableStates: variableStates)
+            let displayedTextManager = self.inputManager.displayedTextManager
+            let context = displayedTextManager.surroundingContext()
+            let deleted = self.inputManager.deleteBunsetsu(requireSetResult: requireSetResult)
+            if !deleted.text.isEmpty {
+                undoAction = variableStates.undoAction(deletedText: deleted.text, simplyInsert: !deleted.wasComposing)
+            } else if context == displayedTextManager.surroundingContext() {
+                // 何も消えなければ、直前の削除をまだ戻せる
+                undoAction = variableStates.availableDeletionUndo
+            }
+        case .deleteAll:
+            KeyboardFeedback<AzooKeyKeyboardViewExtension>.smoothDelete()
+            self.textEditingActionDidBegin(variableStates: variableStates)
+            self.shiftStateOff(variableStates: variableStates)
+            self.deleteAll(variableStates: variableStates)
+            return
         case .paste:
             // ペーストではシフトを解除しない
             if SemiStaticStates.shared.hasFullAccess {
@@ -380,9 +408,6 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         case .dismissKeyboard:
             self.delegate?.dismissKeyboard()
 
-        case .switchToNextKeyboard:
-            self.delegate?.advanceToNextInputMode()
-
         case let .openApp(scheme):
             delegate?.openApp(scheme: scheme)
 
@@ -412,6 +437,55 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         if requireSetResult {
             self.reflectActionResult(undoAction: undoAction, variableStates: variableStates)
         }
+    }
+
+    /// 入力欄の文字をすべて削除する。選択しているときは、選択した文字だけを削除する。
+    @MainActor private func deleteAll(variableStates: VariableStates) {
+        if let selectedText = self.inputManager.deleteSelectedText() {
+            let undoAction = selectedText.isEmpty ? nil : variableStates.undoAction(deletedText: selectedText, simplyInsert: true)
+            self.reflectActionResult(undoAction: undoAction, variableStates: variableStates)
+            return
+        }
+        // 入力中の文字も、確定した文字と一緒に消す
+        if !self.inputManager.composingText.isEmpty {
+            self.inputManager.stopComposition()
+        }
+        self.reflectActionResult(variableStates: variableStates)
+        if !(self.inputManager.displayedTextManager.documentContextAfterInput ?? "").isEmpty {
+            // これからカーソルが動くので、前からの取り消しは使えない
+            variableStates.undoAction = nil
+        }
+        var previousUndoAction = variableStates.availableDeletionUndo
+        let deletion = FullTextDeletion(manager: self.inputManager.displayedTextManager)
+        let task = Task { @MainActor [weak self, weak variableStates] in
+            await deletion.run { hasMoved in
+                // 前からの取り消しは、カーソルが動いていないときだけ引き継ぐ
+                if hasMoved {
+                    previousUndoAction = nil
+                }
+                guard let self, let variableStates else {
+                    return
+                }
+                variableStates.undoAction = nil
+                self.reflectActionResult(undoAction: previousUndoAction, variableStates: variableStates)
+            } didDelete: { deletedText in
+                guard let self, let variableStates else {
+                    return
+                }
+                let previousText = if case let .input(text, _) = previousUndoAction { text } else { "" }
+                self.reflectActionResult(undoAction: .input(deletedText + previousText, simplyInsert: true), variableStates: variableStates)
+            }
+            if self?.deleteAllProcess?.deletion === deletion {
+                self?.deleteAllProcess = nil
+            }
+        }
+        self.deleteAllProcess = (deletion, task)
+    }
+
+    /// 続きの削除を、次の操作や別の入力欄へ持ち越さない
+    @MainActor private func cancelDeleteAll() {
+        self.deleteAllProcess?.task.cancel()
+        self.deleteAllProcess = nil
     }
 
     /// 同じキーを続けて押したときは、直前の文字を次の文字に置き換える
@@ -542,7 +616,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
     private func actionTriggerStyle(_ action: ActionType) -> ActionTriggerStyle {
         switch action {
-        case .input, .multiTapInput, .delete, .changeCharacterType, .smoothDelete, .smartDelete, .moveCursor, .replaceLastCharacters, .smartMoveCursor:
+        case .input, .multiTapInput, .delete, .changeCharacterType, .smoothDelete, .smartDelete, .deleteBunsetsu, .deleteAll, .moveCursor, .replaceLastCharacters, .smartMoveCursor:
             .maybe
         case .enter:
             .separator
@@ -576,6 +650,13 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///  サポートされている最適化
     /// - `setResult`を一度のみ実施する
     override func registerActions(_ actions: [ActionType], variableStates: VariableStates) {
+        // カーソルの移動の通知からは空のまま呼ばれ、検索欄の文字が消えると検索の更新が呼ばれる
+        let isUserOperation = actions.contains {
+            if case .setSearchQuery = $0 { false } else { true }
+        }
+        if isUserOperation {
+            self.cancelDeleteAll()
+        }
         self.syncKeyboardLanguage(variableStates: variableStates)
         if case .multiTapInput? = actions.first {
             self.doAction(actions[0], variableStates: variableStates)
@@ -790,6 +871,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         // 検索欄の未確定を終えると、検索欄の通知が先に処理されて消えることがある
         let contextBefore = self.textChangeContext.before
         if isNewDocument {
+            self.cancelDeleteAll()
             // 前の入力欄への取り消し・予測・未確定は使えない
             self.setTextDocumentProxy(.preference(.main))
             self.discardStateAfterExternalChange(variableStates: variableStates)
@@ -849,7 +931,13 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             )
             return
         case .noMatch:
-            break
+            // 全部を消している途中は、カーソルの移動や、手前の文字列が見えたことでも通知が届く
+            if let deletion = self.deleteAllProcess?.deletion, !isNewDocument,
+               (source == .keyboardTextField) == displayedTextManager.isEditingInKeyboardTextField,
+               deletion.explainsChange(center: a_center, right: a_right) {
+                self.textChangeContext.reset()
+                return
+            }
         }
 
         // 終了時に変更前のコンテキストをクリアする

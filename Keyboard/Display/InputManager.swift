@@ -669,10 +669,10 @@ final class InputManager {
             if nexts.contains(last) {
                 break
             } else {
-                let context = self.surroundingContext()
+                let context = self.displayedTextManager.surroundingContext()
                 self.displayedTextManager.deleteBackward(count: 1)
                 // ホストが削除を受け付けないと終わらなくなる
-                if context == self.surroundingContext() {
+                if context == self.displayedTextManager.surroundingContext() {
                     return targetText
                 }
                 targetText.insert(last, at: targetText.startIndex)
@@ -688,9 +688,38 @@ final class InputManager {
         return targetText
     }
 
-    /// 削除やカーソル移動が効いたかを確かめるための、カーソル前後の文字列
-    @MainActor private func surroundingContext() -> [String?] {
-        [self.displayedTextManager.documentContextBeforeInput(), self.displayedTextManager.documentContextAfterInput]
+    /// カーソルの前の1文節を削除する。
+    ///  - returns: 削除した文字列と、それが入力中の読みだったかどうか
+    @MainActor func deleteBunsetsu(requireSetResult: Bool = true) -> (text: String, wasComposing: Bool) {
+        if let selectedText = self.deleteSelectedText() {
+            return (selectedText, false)
+        }
+        if !self.composingText.isEmpty {
+            let before = String(self.composingText.convertTargetBeforeCursor)
+            // ライブ変換をしているときは、画面に見えている変換の文節に合わせる
+            let count = min(before.count, self.liveConversionManager.lastClauseReadingCount(convertTarget: before) ?? BunsetsuBoundary.trailingCount(in: before))
+            self.deleteBackward(convertTargetCount: count, requireSetResult: requireSetResult)
+            return (String(before.suffix(count)), true)
+        }
+        let count = BunsetsuBoundary.trailingCount(in: self.displayedTextManager.documentContextBeforeInput() ?? "")
+        guard count > 0 else {
+            // 行の先頭などで前の文字列が見えないときも、1文字の削除は試す
+            self.displayedTextManager.deleteBackward(count: 1)
+            return ("", false)
+        }
+        return (self.displayedTextManager.deleteBackwardRecordingText(count: count), false)
+    }
+
+    /// 選択しているときだけ削除して、画面で選択していた文字列を返す
+    @MainActor func deleteSelectedText() -> String? {
+        let selectedText = self.displayedTextManager.selectedText ?? ""
+        guard self.isSelected || !selectedText.isEmpty else {
+            return nil
+        }
+        let targetText = selectedText.isEmpty ? self.composingText.convertTarget : selectedText
+        self.displayedTextManager.deleteBackward(count: 1)
+        self.stopComposition()
+        return targetText
     }
 
     /// テキストの進行方向に、特定の文字まで削除する
@@ -728,9 +757,9 @@ final class InputManager {
             if nexts.contains(first) {
                 break
             } else {
-                let context = self.surroundingContext()
+                let context = self.displayedTextManager.surroundingContext()
                 self.displayedTextManager.deleteForward(count: 1)
-                if context == self.surroundingContext() {
+                if context == self.displayedTextManager.surroundingContext() {
                     return targetText
                 }
                 targetText.append(first)
@@ -773,9 +802,9 @@ final class InputManager {
             if nexts.contains(last) {
                 break
             } else {
-                let context = self.surroundingContext()
+                let context = self.displayedTextManager.surroundingContext()
                 self.displayedTextManager.moveCursor(count: -1)
-                if context == self.surroundingContext() {
+                if context == self.displayedTextManager.surroundingContext() {
                     return
                 }
                 movedCount += 1
@@ -812,9 +841,9 @@ final class InputManager {
             if nexts.contains(first) {
                 break
             } else {
-                let context = self.surroundingContext()
+                let context = self.displayedTextManager.surroundingContext()
                 self.displayedTextManager.moveCursor(count: 1)
-                if context == self.surroundingContext() {
+                if context == self.displayedTextManager.surroundingContext() {
                     return
                 }
                 movedCount += 1

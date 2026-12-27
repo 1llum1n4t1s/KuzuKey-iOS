@@ -81,7 +81,11 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         if japaneseKeyboardLayout == .flick || englishKeyboardLayout == .flick {
             toggles.append(quickToggle(FlickOnly.self, in: .input, systemImage: "hand.draw"))
         }
+        if usesQwerty {
+            toggles.append(quickToggle(QwertyNumberRow.self, in: .input, systemImage: "textformat.123"))
+        }
         toggles += [
+            quickToggle(DeleteKeyFlick.self, in: .input, systemImage: "delete.left"),
             quickToggle(UseNextCandidateKey.self, in: .input, systemImage: "arrow.right.to.line"),
             quickToggle(EnableClipboardHistoryManagerTab.self, in: .input, systemImage: "doc.badge.clock"),
             quickToggle(LiveConversionInputMode.self, in: .conversion, systemImage: "wand.and.stars"),
@@ -98,6 +102,15 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         .init(id: key.key, section: section, title: key.title, systemImage: systemImage, requiresFullAccess: key.requireFullAccess, isOn: key.value) {
             key.value = $0
         }
+    }
+
+    private static var usesQwerty: Bool {
+        japaneseKeyboardLayout == .qwerty || englishKeyboardLayout == .qwerty
+    }
+
+    /// ローマ字入力を使わない間は、数字の段が出ないので高さも変えない
+    public static var showsNumberRow: Bool {
+        QwertyNumberRow.value && usesQwerty
     }
 
     public static var flickSensitivity: Double {
@@ -122,6 +135,10 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
 
     public static var flickOnly: Bool {
         FlickOnly.value
+    }
+
+    public static var deleteKeyFlick: Bool {
+        DeleteKeyFlick.value
     }
 
     public static var hideResetButtonInOneHandedMode: Bool {
@@ -166,5 +183,9 @@ public struct TabManagerConfig: TabManagerConfiguration {
 
     public var englishLayout: KeyboardViews.LanguageLayout {
         AzooKeySettingProvider.englishKeyboardLayout
+    }
+
+    public var showsNumberRow: Bool {
+        AzooKeySettingProvider.showsNumberRow
     }
 }
