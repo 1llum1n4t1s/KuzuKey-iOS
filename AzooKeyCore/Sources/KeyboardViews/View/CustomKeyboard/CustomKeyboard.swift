@@ -43,6 +43,37 @@ extension CustardInterface {
     ]
 }
 
+private extension CustardInterface {
+    /// 画面に出すキーと、その位置。
+    /// 地球儀キーが要らない端末では、そのキーを出さず、右隣のキーを左へ広げる。
+    var visibleGridKeys: [GridFitPositionSpecifier: CustardInterfaceKey] {
+        var gridKeys: [GridFitPositionSpecifier: CustardInterfaceKey] = [:]
+        var globe: GridFitPositionSpecifier?
+        for (specifier, key) in self.keys {
+            guard case let .gridFit(position) = specifier else {
+                continue
+            }
+            if key == .system(.inputModeSwitch), !SemiStaticStates.shared.needsInputModeSwitchKey {
+                globe = position
+            } else {
+                gridKeys[position] = key
+            }
+        }
+        guard let globe else {
+            return gridKeys
+        }
+        let rightKeys = gridKeys.keys.filter { $0.y == globe.y && $0.x > globe.x }
+        if let position = rightKeys.min(by: { $0.x < $1.x }), let key = gridKeys.removeValue(forKey: position) {
+            let end: Double = position.x + position.width
+            var widened = position
+            widened.x = globe.x
+            widened.width = end - globe.x
+            gridKeys[widened] = key
+        }
+        return gridKeys
+    }
+}
+
 public extension CustardInterface {
     @MainActor func unifiedKeyModels<Extension: ApplicationSpecificKeyboardViewExtension>(extension _: Extension.Type) -> [(position: UnifiedPositionSpecifier, model: any UnifiedKeyModelProtocol<Extension>)] {
         let horizontalKeyCount: CGFloat? = switch self.keyLayout {
@@ -74,34 +105,15 @@ public extension CustardInterface {
             )
         }
 
-        // 地球儀キーが要らない端末では、そのキーを出さず、右隣のキーを左へ広げる
-        let hiddenPositions: [GridFitPositionSpecifier] = SemiStaticStates.shared.needsInputModeSwitchKey ? [] : self.keys.compactMap { position, key in
-            guard case let .gridFit(position) = position, key == .system(.inputModeSwitch) else {
-                return nil
-            }
-            return position
-        }
-
-        // クロージャーの中に書くと、型の推論に時間がかかりすぎて、遅い環境でビルドできない
         var models: [(position: UnifiedPositionSpecifier, model: any UnifiedKeyModelProtocol<Extension>)] = []
-        for value in self.keys {
-            guard case var .gridFit(data) = value.key, !hiddenPositions.contains(data) else {
-                continue
-            }
-            for hidden in hiddenPositions where hidden.y == data.y {
-                let hiddenEnd: Double = hidden.x + hidden.width
-                if abs(hiddenEnd - data.x) < 0.01 {
-                    data.width += data.x - hidden.x
-                    data.x = hidden.x
-                }
-            }
+        for (data, key) in self.visibleGridKeys {
             let pos = UnifiedPositionSpecifier(
                 x: CGFloat(data.x),
                 y: CGFloat(data.y),
                 width: CGFloat(data.width),
                 height: CGFloat(data.height)
             )
-            switch value.value {
+            switch key {
             case let .system(sys):
                 let model: any UnifiedKeyModelProtocol<Extension> = switch sys {
                 case .enter:
