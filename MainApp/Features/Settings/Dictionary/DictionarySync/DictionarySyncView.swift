@@ -116,7 +116,7 @@ struct DictionarySyncView: View {
                     canOpenSettings: contactAuthorization == .denied
                 )
             } else {
-                Toggle(isOn: Binding(get: { contacts.value && contactAuthorization != .notDetermined }, set: setSyncsContacts)) {
+                Toggle(isOn: Binding(get: { contacts.value && contactAuthorization != .notDetermined }, set: { setSyncsContacts($0) })) { // メソッドを直接渡すと、Xcode 26.3 のコンパイラーが異常終了する
                     SettingLabel(title: SyncsContacts.title, explanation: SyncsContacts.explanation)
                 }
             }
