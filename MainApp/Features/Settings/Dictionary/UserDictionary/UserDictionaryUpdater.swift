@@ -117,7 +117,8 @@ struct UserDictionaryUpdater {
             }
             let ruby = items[0]
             let rawWord = items[1]
-            guard let storedWord = UserDictionaryWordFilter.filter(rawWord, denylist: self.denylist) else {
+            guard let storedWord = UserDictionaryWordFilter.filter(rawWord, denylist: self.denylist),
+                  TemplateLiteralStorage.canExpand(storedWord) else {
                 continue
             }
 

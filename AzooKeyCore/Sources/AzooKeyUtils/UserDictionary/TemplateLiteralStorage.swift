@@ -86,6 +86,51 @@ public enum TemplateLiteralStorage {
         return template.replacingCharacters(in: attribute.upperBound ..< end, with: "\(clamped)")
     }
 
+    private static let tagExpression = "<date format=\".*?\" type=\".*?\" language=\".*?\" delta=\".*?\" deltaunit=\".*?\">|<random type=\".*?\" value=\".*?\">"
+
+    /// 語句に含まれる書式を、変換器が停止せずに展開できるか。変換器は、語句に書式と同じ形の文字があると展開し、値が不正だと停止する
+    public static func canExpand(_ text: String) -> Bool {
+        guard text.contains("<") else {
+            return true
+        }
+        var rest = text[...]
+        while let range = rest.range(of: tagExpression, options: .regularExpression) {
+            guard isValidTag(rest[range]) else {
+                return false
+            }
+            rest = rest[range.upperBound...]
+        }
+        return true
+    }
+
+    private static func isValidTag(_ tag: Substring) -> Bool {
+        // 変換器と同じく、空白で区切って読む
+        let parts = tag.split(separator: " ")
+        func value(_ key: String) -> String {
+            let value = (parts.first { $0.hasPrefix(key + "=\"") } ?? "").dropFirst(key.count + 2).dropLast()
+            return String(value.hasSuffix("\"") ? value.dropLast() : value)
+        }
+        if tag.hasPrefix("<date ") {
+            return DateTemplateLiteral.CalendarType(rawValue: value("type")) != nil
+                && DateTemplateLiteral.Language(rawValue: value("language")) != nil
+                && !(Int(value("delta")) ?? 0).multipliedReportingOverflow(by: Int(value("deltaunit")) ?? 0).overflow
+        }
+        let bounds = unescaped(value("value")).split(separator: ",")
+        switch RandomTemplateLiteral.ValueType(rawValue: value("type")) {
+        case .string:
+            return true
+        case .int:
+            return bounds.count >= 2 && (Int(bounds[0]) ?? 0) <= (Int(bounds[1]) ?? 0)
+        case .double:
+            guard bounds.count >= 2, let lower = double(from: String(bounds[0])), let upper = double(from: String(bounds[1])) else {
+                return false
+            }
+            return lower <= upper
+        case nil:
+            return false
+        }
+    }
+
     /// 変換器の`templateDataSpecificEscaped()`と同じ置換。外から呼べないので持つ
     private static let escapeTable = [("\\", "\\b"), ("\0", "\\0"), ("\n", "\\n"), ("\t", "\\t"), (",", "\\c"), (" ", "\\s"), ("\"", "\\d")]
 

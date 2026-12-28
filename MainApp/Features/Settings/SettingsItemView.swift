@@ -48,6 +48,10 @@ struct SettingsItemView: View {
             NavigationLink(value: SettingsRoute.userDictionary) {
                 SettingLabel(title: item.title, explanation: "よく使う単語や名前を登録します。")
             }
+        case .dictionarySync:
+            NavigationLink(value: SettingsRoute.dictionarySync) {
+                SettingLabel(title: item.title, explanation: "クラウドストレージのフォルダーを使って、ユーザ辞書をほかの端末とそろえます。")
+            }
         case .osUserDictionary:
             BoolSettingView(.useOSUserDict)
         case .contactImport:

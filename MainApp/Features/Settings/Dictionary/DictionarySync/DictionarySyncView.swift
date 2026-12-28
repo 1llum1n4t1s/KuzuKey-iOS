@@ -1,0 +1,141 @@
+import AzooKeyUtils
+import SwiftUI
+import UniformTypeIdentifiers
+
+/// ユーザ辞書を、選んだフォルダーを通してほかの端末とそろえる設定
+@MainActor
+struct DictionarySyncView: View {
+    @State private var sync = DictionarySyncManager.shared
+    @State private var isChoosingFolder = false
+    @State private var isConfirmingStop = false
+    @State private var unsharedCount = 0
+
+    var body: some View {
+        Form {
+            Section {
+                Text("同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。")
+            }
+            if let folderName = sync.folderName {
+                statusSection(folderName: folderName)
+                Section {
+                    Button("フォルダーを変更") {
+                        isChoosingFolder = true
+                    }
+                    Button("同期を止める", role: .destructive) {
+                        isConfirmingStop = true
+                    }
+                    .confirmationDialog("同期を止めますか？", isPresented: $isConfirmingStop, titleVisibility: .visible) {
+                        Button("同期を止める", role: .destructive) {
+                            sync.stop()
+                        }
+                    } message: {
+                        Text("この端末の単語と、フォルダーのファイルは残ります。")
+                    }
+                }
+            } else {
+                Section {
+                    Button("フォルダーを選んで同期を始める", systemImage: "folder") {
+                        isChoosingFolder = true
+                    }
+                    problemLabel
+                } footer: {
+                    Text("iCloud Drive、OneDrive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。クラウドストレージのアプリによっては、フォルダーを選べないことがあります。")
+                }
+            }
+            Section("同期の内容") {
+                Text("始めるときに、それぞれの端末の単語を合わせます。その後は、追加、変更、削除をほかの端末にも反映します。")
+                Text("この端末では、KuzuKey のアプリを開いたときと、単語を編集したときに同期します。")
+                Text("時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は、この端末だけで使います。「言える」にした活用も、この端末だけの設定です。")
+                if unsharedCount > 0 {
+                    LabeledContent("この端末だけで使う単語") {
+                        Text("\(unsharedCount)語")
+                    }
+                }
+            }
+            Section("フォルダーに保存する情報") {
+                Text("単語と読みを、暗号化せずに保存します。自分だけが使うフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。")
+            }
+        }
+        .navigationTitle(Text(SettingsItem.dictionarySync.title))
+        .navigationBarTitleDisplayMode(.inline)
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+            if case let .success(url) = result {
+                sync.chooseFolder(url)
+            }
+        }
+        .onAppear {
+            reload()
+            sync.sync()
+        }
+        .onChange(of: sync.isSyncing, reload)
+    }
+
+    private func statusSection(folderName: String) -> some View {
+        Section("同期の状態") {
+            LabeledContent("フォルダー") {
+                Text(verbatim: folderName)
+            }
+            LabeledContent("最後の同期") {
+                if let date = sync.lastSyncDate {
+                    Text(date, format: .dateTime.year().month().day().hour().minute())
+                } else {
+                    Text("まだありません")
+                }
+            }
+            if let deviceCount = sync.deviceCount {
+                LabeledContent("見つかった端末") {
+                    Text("この端末を含めて\(deviceCount)台")
+                }
+            }
+            problemLabel
+            Button {
+                sync.sync(force: true)
+            } label: {
+                HStack {
+                    Text(sync.isSyncing ? "同期しています…" : "今すぐ同期")
+                    if sync.isSyncing {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(sync.isSyncing)
+        }
+    }
+
+    @ViewBuilder
+    private var problemLabel: some View {
+        if let problem = sync.problem {
+            Label {
+                Text(problem.message)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private func reload() {
+        unsharedCount = DictionarySyncRecord.unsharedCount(in: (UserDictionary.get()?.items ?? []).map(\.core))
+    }
+}
+
+private extension DictionarySyncManager.Problem {
+    var message: LocalizedStringResource {
+        switch self {
+        case .folderMissing:
+            "フォルダーを開けません。クラウドストレージのアプリにサインインしているかを確かめるか、フォルダーを選び直してください。"
+        case .unreadFile:
+            "フォルダーのファイルを読めませんでした。通信の状態を確かめて、もう一度同期してください。"
+        case .unwritableFolder:
+            "フォルダーに書き込めませんでした。空き容量を確かめるか、別のフォルダーを選んでください。"
+        case .unreadableDictionary:
+            "この端末のユーザ辞書を読めないため、同期できません。"
+        case .saveFailure:
+            "同期の記録を保存できませんでした。端末の空き容量を確かめてください。"
+        case .newerVersion:
+            "新しい版の KuzuKey のデータがあり、読めません。KuzuKey を更新してください。"
+        }
+    }
+}

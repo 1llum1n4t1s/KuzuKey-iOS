@@ -1,7 +1,7 @@
 import Foundation
 import KanaKanjiConverterModule
 
-public struct UserDictionaryEntryCore: Equatable {
+public struct UserDictionaryEntryCore: Equatable, Sendable {
     public var ruby: String
     public var word: String
     public var isVerb: Bool

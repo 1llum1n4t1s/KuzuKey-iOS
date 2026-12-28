@@ -1,6 +1,6 @@
 # KuzuKey Privacy Policy
 
-Last updated: December 27, 2026
+Last updated: December 28, 2026
 
 [日本語](privacy-policy.md)
 
@@ -8,11 +8,11 @@ This policy explains the information handled by KuzuKey (the "App"), a Japanese 
 
 ## Summary
 
-The App does not send the text you type, the content you copy, your contacts, or your usage to anyone. Conversion runs on your device. There are no ads, no analytics services, and no tracking.
+The App does not send the text you type, the content you copy, your contacts, or your usage to anyone. Only if you start syncing the user dictionary, the words you registered are saved in a folder you choose. Conversion runs on your device. There are no ads, no analytics services, and no tracking.
 
 ## Information handled on your device
 
-The following information is used only on your device, to provide the features of the App and its keyboard. The operator does not receive it.
+Except for "User dictionary sync" below, the following information is used only on your device, to provide the features of the App and its keyboard. The operator does not receive it.
 
 | Information | Purpose | Storage |
 | --- | --- | --- |
@@ -26,13 +26,23 @@ The following information is used only on your device, to provide the features o
 
 If you confirm a word from iOS or a name from your contacts as a conversion candidate, the keyboard learns it like any other word.
 
+## User dictionary sync
+
+If you choose a folder in "Sync with Other Devices" in the settings, the App saves the contents of your user dictionary to a file in that folder and reads the files of your other devices in the same folder. This is off by default.
+
+- The saved information is: the words you registered, their readings, their types (such as personal or place names), comments added on other devices, the time of each change, deleted words and their readings, a random device number created by the App, the kind of device (iPhone or iPad), and the version of the App. It does not include the text you type, what the keyboard learns, or your contacts.
+- The files are not encrypted. If you choose a cloud storage folder, that service sends the files to its servers and stores them. The policy of the service you choose applies.
+- The operator does not receive these files.
+- Once you start syncing, deleted words and their readings, and comments added on other devices, also stay on your device as a sync record. The record stays after you stop syncing, and is removed when you delete the App.
+- The files in the folder remain after you stop syncing or delete the App. If you no longer need them, delete the "KuzuKey" folder inside the folder you chose.
+
 ## Full access
 
-You can type and convert text without full access. Full access is needed for key haptics, the copy history, and reading your contacts directly. The App does not send information anywhere even when full access is allowed.
+You can type and convert text without full access. Full access is needed for key haptics, the copy history, and reading your contacts directly. The keyboard does not send information anywhere even when full access is allowed.
 
 ## Deleting stored information
 
-Deleting the App also deletes the information it stored on your device. If you back up your device, the backup may include the stored information. Backups are handled according to your Apple settings.
+Deleting the App also deletes the information it stored on your device. Files in the folder you chose for syncing remain. If you back up your device, the backup may include the stored information. Backups are handled according to your Apple settings.
 
 ## Information handled outside the App
 

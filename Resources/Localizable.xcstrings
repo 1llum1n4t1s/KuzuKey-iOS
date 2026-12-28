@@ -1852,16 +1852,6 @@
         }
       }
     },
-    "単語の登録、連絡先、絵文字と顔文字" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Your words, contacts, emojis and kaomojis"
-          }
-        }
-      }
-    },
     "困ったとき" : {
       "localizations" : {
         "en" : {
@@ -6278,6 +6268,336 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Times and Custom Formats"
+          }
+        }
+      }
+    },
+    "ほかの端末との同期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync with Other Devices"
+          }
+        }
+      }
+    },
+    "クラウドストレージのフォルダーを使って、ユーザ辞書をほかの端末とそろえます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep the user dictionary the same on your other devices through a cloud storage folder."
+          }
+        }
+      }
+    },
+    "同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keeps the words in \"KuzuKey User Dictionary\" the same on every device that uses the same folder. Works with KuzuKey on iPhone, iPad, and Windows."
+          }
+        }
+      }
+    },
+    "フォルダーを変更" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Folder"
+          }
+        }
+      }
+    },
+    "同期を止める" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop Syncing"
+          }
+        }
+      }
+    },
+    "同期を止めますか？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stop syncing?"
+          }
+        }
+      }
+    },
+    "この端末の単語と、フォルダーのファイルは残ります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The words on this device and the files in the folder are kept."
+          }
+        }
+      }
+    },
+    "フォルダーを選んで同期を始める" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a Folder and Start Syncing"
+          }
+        }
+      }
+    },
+    "iCloud Drive、OneDrive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。クラウドストレージのアプリによっては、フォルダーを選べないことがあります。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose a folder you share with your other devices, such as one in iCloud Drive or OneDrive. On Windows, choose the same folder in \"ほかの PC との同期\". Some cloud storage apps do not let you choose folders."
+          }
+        }
+      }
+    },
+    "同期の内容" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What Is Synced"
+          }
+        }
+      }
+    },
+    "始めるときに、それぞれの端末の単語を合わせます。その後は、追加、変更、削除をほかの端末にも反映します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "When you start, the words on each device are combined. After that, words you add, change, or delete are updated on the other devices too."
+          }
+        }
+      }
+    },
+    "この端末では、KuzuKey のアプリを開いたときと、単語を編集したときに同期します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This device syncs when you open the KuzuKey app and when you edit words."
+          }
+        }
+      }
+    },
+    "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は、この端末だけで使います。「言える」にした活用も、この端末だけの設定です。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time and random conversions, words whose reading contains letters or numbers, and very long words stay on this device only. Verb conjugation settings also stay on this device."
+          }
+        }
+      }
+    },
+    "この端末だけで使う単語" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words on This Device Only"
+          }
+        }
+      }
+    },
+    "フォルダーに保存する情報" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Information Saved in the Folder"
+          }
+        }
+      }
+    },
+    "単語と読みを、暗号化せずに保存します。自分だけが使うフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words and readings are saved without encryption. Choose a folder that only you use. The saved files are handled according to the service you choose."
+          }
+        }
+      }
+    },
+    "同期の状態" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync Status"
+          }
+        }
+      }
+    },
+    "フォルダー" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folder"
+          }
+        }
+      }
+    },
+    "最後の同期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last Sync"
+          }
+        }
+      }
+    },
+    "まだありません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not Yet"
+          }
+        }
+      }
+    },
+    "見つかった端末" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Devices Found"
+          }
+        }
+      }
+    },
+    "この端末を含めて%lld台" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld, including this device"
+          }
+        }
+      }
+    },
+    "同期しています…" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing…"
+          }
+        }
+      }
+    },
+    "今すぐ同期" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync Now"
+          }
+        }
+      }
+    },
+    "フォルダーを開けません。クラウドストレージのアプリにサインインしているかを確かめるか、フォルダーを選び直してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The folder cannot be opened. Check that you are signed in to the cloud storage app, or choose the folder again."
+          }
+        }
+      }
+    },
+    "フォルダーのファイルを読めませんでした。通信の状態を確かめて、もう一度同期してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The files in the folder could not be read. Check your connection and sync again."
+          }
+        }
+      }
+    },
+    "フォルダーに書き込めませんでした。空き容量を確かめるか、別のフォルダーを選んでください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not write to the folder. Check the available storage, or choose another folder."
+          }
+        }
+      }
+    },
+    "この端末のユーザ辞書を読めないため、同期できません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncing is not possible because the user dictionary on this device cannot be read."
+          }
+        }
+      }
+    },
+    "同期の記録を保存できませんでした。端末の空き容量を確かめてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The sync record could not be saved. Check the available storage on this device."
+          }
+        }
+      }
+    },
+    "新しい版の KuzuKey のデータがあり、読めません。KuzuKey を更新してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "There is data from a newer version of KuzuKey that cannot be read. Update KuzuKey."
+          }
+        }
+      }
+    },
+    "単語の登録と同期、連絡先、絵文字と顔文字" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word registration and sync, contacts, emoji and kaomoji"
+          }
+        }
+      }
+    },
+    "単語を保存できませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t Save the Word"
+          }
+        }
+      }
+    },
+    "端末の空き容量を確かめ、「ほかの端末との同期」の画面で同期してから、もう一度お試しください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Check the available storage on your device, sync on the “Sync with Other Devices” screen, and then try again."
           }
         }
       }

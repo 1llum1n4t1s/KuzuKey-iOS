@@ -31,7 +31,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .inputMethod: "フリックとローマ字の切り替え、キーの動作"
         case .conversion: "ライブ変換、Zenzai、変換候補、学習"
-        case .dictionary: "単語の登録、連絡先、絵文字と顔文字"
+        case .dictionary: "単語の登録と同期、連絡先、絵文字と顔文字"
         case .appearance: "文字サイズ、音と振動、片手モード"
         case .support: "使い方、お問い合わせ、アプリの情報"
         }
@@ -62,7 +62,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
             .init(title: "困ったとき", items: [.markedText])
         ]
         case .dictionary: [
-            .init(title: "単語", items: [.userDictionary, .osUserDictionary, .contactImport]),
+            .init(title: "単語", items: [.userDictionary, .dictionarySync, .osUserDictionary, .contactImport]),
             .init(title: "絵文字と顔文字", items: [.additionalDictionary])
         ]
         case .appearance: [

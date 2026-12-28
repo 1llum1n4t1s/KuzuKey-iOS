@@ -127,6 +127,8 @@ struct SettingsHomeView: View {
             ZenzaiSettingView()
         case .userDictionary:
             AzooKeyUserDictionaryView()
+        case .dictionarySync:
+            DictionarySyncView()
         case .additionalDictionary:
             AdditionalDictManageView()
         case .pastePermission:

@@ -18,8 +18,10 @@ import SwiftUIUtils
 import SwiftUtils
 
 @Observable
-private final class UserDictManagerVariables {
+private final class UserDictManagerVariables: OpenUserDictionary {
     var items: [UserDictionaryData] = []
+    /// 最後に保存できた一覧。保存すると番号が振り直されるので、保存した辞書から読み直すと、編集中の画面の番号と合わなくなる
+    @ObservationIgnored private var savedItems: [UserDictionaryData] = []
     var mode: Mode = .list
     var selectedItem: EditableUserDictionaryData?
     var templates = TemplateData.load()
@@ -28,21 +30,53 @@ private final class UserDictManagerVariables {
         case list, details
     }
 
+    @ObservationIgnored private(set) var nextID = 0
+
     init() {
+        self.reload()
+    }
+
+    func reload() {
         if let userDictionary = UserDictionary.get() {
             self.items = userDictionary.items
         }
+        self.savedItems = self.items
+        self.nextID = max(self.nextID, (self.items.map(\.id).max() ?? -1) + 1)
     }
 
-    /// - returns: 変換候補にも反映できたかどうか
+    func replaceItems(_ items: [UserDictionaryData], nextID: Int) {
+        self.items = items
+        self.savedItems = items
+        self.nextID = nextID
+    }
+
+    /// 編集の途中で同期した単語とも重ならないように、一度使った番号は使わない
+    func makeID() -> Int {
+        defer { self.nextID += 1 }
+        return self.nextID
+    }
+
+    enum SaveResult {
+        case saved
+        /// 保存したが、変換候補には反映できなかった
+        case notReflected
+        /// 保存できず、一覧を元に戻した
+        case failed
+    }
+
     @discardableResult
-    @MainActor func save() -> Bool {
+    @MainActor func save() -> SaveResult {
         TemplateData.save(templates)
 
+        guard DictionarySyncManager.shared.recordEdit(to: self.items) else {
+            self.items = self.savedItems
+            return .failed
+        }
+        self.savedItems = self.items
         let userDictionary = UserDictionary(items: self.items)
         userDictionary.save()
 
-        return AdditionalDictManager().userDictUpdate()
+        return AdditionalDictManager().userDictUpdate() ? .saved : .notReflected
     }
 }
 
@@ -52,6 +86,15 @@ struct AzooKeyUserDictionaryView: View {
 
     var body: some View {
         UserDictionaryDataListView(variables: variables)
+            .onAppear {
+                let sync = DictionarySyncManager.shared
+                if sync.openDictionary !== variables {
+                    // 画面を作ってから開くまでに、同期で変わっていることがある
+                    variables.reload()
+                    sync.openDictionary = variables
+                }
+                sync.sync()
+            }
             .onDisappear {
                 reviewPrompt.shouldTryRequestReview = true
             }
@@ -66,15 +109,15 @@ private struct UserDictionaryDataListView: View {
     @State private var editMode = EditMode.inactive
     @State private var addsFirstWord = false
     @State private var isUpdateFailed = false
+    @State private var isSaveFailed = false
 
     init(variables: UserDictManagerVariables) {
         self.variables = variables
     }
 
     private var newWordEditor: UserDictionaryDataEditor {
-        let id = variables.items.map { $0.id }.max()
-        return UserDictionaryDataEditor(
-            UserDictionaryData.emptyData(id: (id ?? -1) + 1),
+        UserDictionaryDataEditor(
+            UserDictionaryData.emptyData(id: variables.makeID()),
             variables: variables
         )
     }
@@ -117,7 +160,7 @@ private struct UserDictionaryDataListView: View {
                             .contextMenu {
                                 Button(role: .destructive) {
                                     variables.items.removeAll(where: {$0.id == data.id})
-                                    isUpdateFailed = !variables.save()
+                                    save()
                                 } label: {
                                     Label("削除", systemImage: "trash")
                                 }
@@ -143,6 +186,7 @@ private struct UserDictionaryDataListView: View {
             newWordEditor
         }
         .dictionaryUpdateFailureAlert(isPresented: $isUpdateFailed)
+        .dictionarySaveFailureAlert(isPresented: $isSaveFailed)
         .navigationTitle(Text("ユーザ辞書"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -169,8 +213,14 @@ private struct UserDictionaryDataListView: View {
                 variables.items[$0].id < variables.items[$1].id
             }
             variables.items.remove(atOffsets: IndexSet(offsets.map {sortedIndices[$0]}))
-            isUpdateFailed = !variables.save()
+            save()
         }
+    }
+
+    private func save() {
+        let result = variables.save()
+        isUpdateFailed = result == .notReflected
+        isSaveFailed = result == .failed
     }
 }
 
@@ -180,6 +230,10 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     @State private var item: EditableUserDictionaryData
     /// 編集を始めたときに、まだ登録されていなかったかどうか
     @State private var isNew: Bool
+    /// 最後に保存した内容。変えていないのに書き戻すと、同期で届いた変更や削除を取り消してしまう
+    @State private var savedData: UserDictionaryData
+    /// この画面で、一覧に書いたかどうか
+    @State private var hasSaved = false
     private let variables: UserDictManagerVariables
     @Environment(\.dismiss) private var dismiss
     // 日付・時刻変換用のテンプレート編集一時領域
@@ -192,7 +246,9 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     /// - note: ここで監視対象の値を読むと、呼び出し元の一覧が編集のたびに作り直されるので、値型で受け取る
     init(_ data: UserDictionaryData, variables: UserDictManagerVariables) {
         self.variables = variables
-        self._item = State(initialValue: data.makeEditableData())
+        let item = data.makeEditableData()
+        self._item = State(initialValue: item)
+        self._savedData = State(initialValue: item.makeStableData())
         self._isNew = State(initialValue: !variables.items.contains(where: {$0.id == data.id}))
         self._base = State(initialValue: (data, variables.templates))
         self._templateLiteralData = State(
@@ -205,6 +261,7 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     @State private var sending = false
     @State private var isCancelled = false
     @State private var isUpdateFailed = false
+    @State private var isSaveFailed = false
     @FocusState private var focusOnWordField: Bool?
 
     @ViewBuilder
@@ -344,6 +401,7 @@ private struct UserDictionaryDataEditor: CancelableEditor {
         .dictionaryUpdateFailureAlert(isPresented: $isUpdateFailed) {
             dismiss()
         }
+        .dictionarySaveFailureAlert(isPresented: $isSaveFailed)
         .onDisappear {
             self.save()
         }
@@ -361,12 +419,15 @@ private struct UserDictionaryDataEditor: CancelableEditor {
 
     private func saveAndDismiss() {
         // 失敗の案内は、閉じる前のこの画面で出す
-        guard self.save() else {
+        switch self.save() {
+        case .saved:
+            dismiss()
+            MainAppFeedback.success()
+        case .notReflected:
             isUpdateFailed = true
-            return
+        case .failed:
+            isSaveFailed = true
         }
-        dismiss()
-        MainAppFeedback.success()
     }
 
     fileprivate func cancel() {
@@ -374,33 +435,45 @@ private struct UserDictionaryDataEditor: CancelableEditor {
         item.reset(from: base.0)
         variables.templates = base.1
         // アプリが背面へ回ったときに保存した、書きかけの内容を取り消す
-        if let index = variables.items.firstIndex(where: {$0.id == self.item.id}) {
+        if hasSaved, let index = variables.items.firstIndex(where: {$0.id == self.item.id}) {
             if self.isNew {
                 variables.items.remove(at: index)
             } else {
                 variables.items[index] = base.0
             }
-            guard variables.save() else {
+            switch variables.save() {
+            case .saved:
+                break
+            case .notReflected:
                 isUpdateFailed = true
+                return
+            case .failed:
+                isCancelled = false
+                isSaveFailed = true
                 return
             }
         }
         dismiss()
     }
 
-    /// - returns: 保存するものが無いか、変換候補にも反映できた場合に`true`
     @MainActor
     @discardableResult
-    private func save() -> Bool {
-        if !isCancelled && item.error == nil {
-            if let itemIndex = variables.items.firstIndex(where: {$0.id == self.item.id}) {
-                variables.items[itemIndex] = item.makeStableData()
-            } else {
-                variables.items.append(item.makeStableData())
-            }
-            return variables.save()
+    private func save() -> UserDictManagerVariables.SaveResult {
+        let data = item.makeStableData()
+        guard !isCancelled, item.error == nil, data != savedData else {
+            return .saved
         }
-        return true
+        if let itemIndex = variables.items.firstIndex(where: {$0.id == data.id}) {
+            variables.items[itemIndex] = data
+        } else {
+            variables.items.append(data)
+        }
+        let result = variables.save()
+        if result != .failed {
+            hasSaved = true
+            savedData = data
+        }
+        return result
     }
 
     private func sendSharedWord(data: UserDictionaryData, note: String) async -> Bool {

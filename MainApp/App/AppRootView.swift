@@ -29,6 +29,9 @@ struct AppRootView: View {
                 if scenePhase == .active {
                     keyboardConfiguration.reloadLayouts()
                     onboarding.reloadKeyboardActivation()
+                    DictionarySyncManager.shared.sync()
+                } else if scenePhase == .background {
+                    DictionarySyncManager.shared.flush()
                 }
             }
     }

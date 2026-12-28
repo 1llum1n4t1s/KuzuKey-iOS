@@ -23,6 +23,7 @@ enum AppLaunchTasks {
         }
         removeDownloadedDictionary()
         UserDictionaryMigrationRunner.runIfNeeded()
+        DictionarySyncManager.shared.start()
     }
 
     /// 1.0.0 が azooKey のリポジトリから取得して保存した追加辞書を消す

@@ -10,7 +10,7 @@ enum SettingsItem: String, Hashable, Identifiable {
     // 変換と学習
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset, markedText
     // 辞書
-    case userDictionary, osUserDictionary, contactImport, additionalDictionary
+    case userDictionary, dictionarySync, osUserDictionary, contactImport, additionalDictionary
     // 見た目と操作感
     case resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
     // 使い方とサポート
@@ -37,6 +37,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .learningReset: "学習のリセット"
         case .markedText: MarkedTextSettingKey.title
         case .userDictionary: "KuzuKeyのユーザ辞書"
+        case .dictionarySync: "ほかの端末との同期"
         case .osUserDictionary: UseOSUserDict.title
         case .contactImport: EnableContactImport.title
         case .additionalDictionary: "絵文字と顔文字"
@@ -78,6 +79,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .learningReset: ["がくしゅう", "履歴", "消去", "削除", "reset"]
         case .markedText: ["下線", "Webアプリ", "不具合", "ほご"]
         case .userDictionary, .osUserDictionary: ["単語登録", "たんごとうろく", "じしょ", "dictionary"]
+        case .dictionarySync: ["どうき", "クラウド", "共有", "バックアップ", "フォルダー", "iCloud Drive", "OneDrive", "Windows", "パソコン", "PC", "sync"]
         case .contactImport: ["れんらくさき", "氏名", "人名", "知り合い", "フルアクセス", "contacts"]
         case .additionalDictionary: ["えもじ", "かおもじ", "特殊文字", "辞書", "emoji"]
         case .resultFontSize: ["フォント", "大きさ", "もじさいず", "font"]
