@@ -1,0 +1,94 @@
+# App Store の掲載情報（1.0.0）
+
+## 掲載文（日本語）
+
+| 項目 | 内容 |
+| --- | --- |
+| 名前 | KuzuKey |
+| サブタイトル | 端末の中で変換する日本語キーボード |
+| キーワード | キーボード,日本語入力,フリック入力,ローマ字入力,かな漢字変換,ライブ変換,予測変換,着せ替え,絵文字,顔文字,ユーザ辞書,片手モード,オフライン |
+| プロモーション文 | 「あついひはあついおちゃ」を「暑い日は熱いお茶」に。文の流れから漢字を選ぶ日本語キーボードです。変換は端末の中だけで行い、入力した文字を外へ送りません。 |
+| サポート URL | https://github.com/1llum1n4t1s/KuzuKey-iOS/issues |
+| プライバシーポリシー URL | https://github.com/1llum1n4t1s/KuzuKey-iOS/blob/main/docs/privacy-policy.md |
+| カテゴリ | ユーティリティ（第2: 仕事効率化） |
+
+### 説明文
+
+KuzuKey は、文の流れから漢字を選ぶ、iPhone と iPad の日本語キーボードです。変換は端末の中だけで行うので、電波の届かない場所でもいつもどおりに使えます。
+
+■ 文の流れに合った変換
+・ニューラルかな漢字変換「Zenzai」が、前後の言葉を見て漢字を選びます。「あついひはあついおちゃ」は「暑い日は熱いお茶」に変わります。
+・ライブ変換が、打つそばから漢字に直します。変換キーを何度も押す手間を減らします。
+・「きょう」「あした」「らいねん」と打つと、日付や年が西暦と令和で候補に出ます。
+
+■ 入力した文字を外へ送らない
+・文字の入力と変換は、フルアクセスを許可しなくても使えます。
+・入力した文字、コピーした内容、連絡先を、開発者や外部のサーバーへ送りません。
+・広告も、利用状況の解析もありません。
+
+■ 手になじむ入力
+・フリック入力とローマ字入力を、日本語と英語で別々に選べます。
+・フリックに加えて、同じキーを続けて押すケータイ入力も使えます。
+・削除キーを左へフリックすると文節ごとに、上へフリックするとまとめて消せます。消しすぎても、すぐに取り消せます。
+・ローマ字入力では、数字キーを上の段に出せます。
+・キーボードの高さの変更と、片手モードに対応しています。
+
+■ 絵文字と記号
+・キーボードの上のバーから、絵文字と記号の一覧を1回で開けます。
+・使った絵文字と記号は履歴に残り、次からすぐ選べます。
+
+■ 着せ替え
+・ライト、ダーク、パステルカラーなどの着せ替えが付属します。
+・色や写真を選んで、自分だけの着せ替えを作れます。
+
+■ 辞書
+・よく使う単語や名前を登録できます。
+・Google ドライブにつなぐか、iCloud Drive などのフォルダーを選ぶと、登録した単語をほかの iPhone や iPad とそろえられます。同期は最初はオフです。
+
+■ フルアクセスが必要な機能
+キーの振動、コピーの履歴、連絡先の名前を変換に使う機能は、フルアクセスを許可すると使えます。
+
+■ 使い始めかた
+アプリを開き、画面の案内に沿って「設定」でキーボードを追加してください。文字を打つ画面で地球儀のキーを長押しすると、KuzuKey に切り替わります。
+
+対応: iOS 18 / iPadOS 18 以降
+
+KuzuKey は、オープンソースの azooKey（MIT License）をもとに開発しています。azooKey の公式のアプリではありません。
+
+## スクリーンショット
+
+| 端末 | 画像 |
+| --- | --- |
+| iPhone 6.9インチ（1320×2868） | [1](screenshots/iphone-1.png) [2](screenshots/iphone-2.png) [3](screenshots/iphone-3.png) [4](screenshots/iphone-4.png) [5](screenshots/iphone-5.png) [6](screenshots/iphone-6.png) |
+| iPad 13インチ（2064×2752） | [1](screenshots/ipad-1.png) [2](screenshots/ipad-2.png) [3](screenshots/ipad-3.png) [4](screenshots/ipad-4.png) [5](screenshots/ipad-5.png) [6](screenshots/ipad-6.png) |
+
+## 申告（2026-12-28 に App Store Connect へ入力）
+
+- App のプライバシー: データを収集しない（回答は保存済み。App Store Connect での「公開」はまだ）。
+- 年齢制限: 頻度の質問はすべて「なし」、はい・いいえの質問はすべて「いいえ」。
+- 著作権: 2026 1llum1n4t1s
+- 価格: 無料。配信地域: 日本。
+- 公開の方法: 審査の通過後に手動で公開する。
+
+## 未入力
+
+- Google ドライブの同期を加えた説明文と審査メモ（App Store Connect には前の文が入っている）。
+- 審査の連絡先（名前、電話番号、メールアドレス）。
+- コンテンツ配信権（第三者のコンテンツの有無）。
+- ビルドの割り当て。
+
+## 審査メモ
+
+KuzuKey is a Japanese keyboard extension with a container app for its settings.
+
+How to test:
+1. Open the app and follow the on-screen guide to add the keyboard (Settings > Apps > KuzuKey > Keyboards).
+2. In any text field, touch and hold the globe key and choose KuzuKey.
+3. Type "あついひはあついおちゃ". The text is converted to "暑い日は熱いお茶" as you type.
+
+- No account is required.
+- Typing and conversion work without Full Access and without a network connection. The app does not send typed text, clipboard content or contacts to us or any server.
+- Dictionary sync is optional and off by default. If the user signs in to Google, the app saves the user's registered words to the user's own Google Drive (drive.file scope, only files created by the app). We do not receive them.
+- Full Access is optional. It is used only for key haptics, clipboard history and using contact names as conversion candidates. Contacts and clipboard history are off by default.
+- Some buttons in the keyboard's settings panel open our own container app (kuzukey://) so that the user can change settings. The keyboard does not open any other app.
+- KuzuKey is based on the open source project azooKey (MIT License). The license is shown in the app.
