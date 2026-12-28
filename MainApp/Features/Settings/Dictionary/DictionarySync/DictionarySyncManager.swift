@@ -1,3 +1,4 @@
+import AuthenticationServices
 import AzooKeyUtils
 import Foundation
 import SwiftUI
@@ -13,7 +14,7 @@ protocol OpenUserDictionary: AnyObject {
     func replaceItems(_ items: [UserDictionaryData], nextID: Int)
 }
 
-/// 選んだフォルダーのファイルを使って、ユーザ辞書をほかの端末とそろえる。
+/// 選んだフォルダーか Google ドライブのファイルを使って、ユーザ辞書をほかの端末とそろえる。
 ///
 /// 本体のアプリを開いている間だけ動く。キーボードは、そろえた後の変換用の辞書を読むだけ。
 @MainActor
@@ -21,23 +22,44 @@ protocol OpenUserDictionary: AnyObject {
 final class DictionarySyncManager {
     enum Problem {
         case folderMissing, unreadFile, unwritableFolder, unreadableDictionary, saveFailure, newerVersion
+        case signInRequired, signInFailure, driveUnavailable, driveFull
+    }
+
+    /// 同期の置き場。待つ間に変わったかどうかを見分けられるように、つなぐたびに別のものにする
+    private enum Destination: Equatable {
+        case folder(bookmark: Data)
+        case drive(connection: UUID)
+    }
+
+    /// 前に Google ドライブに書いた、自分のファイル。検索にまだ出てこなくても、同じファイルを書き直すために覚えておく
+    private struct DriveFile: Codable {
+        var name: String
+        var id: String
     }
 
     static let shared = DictionarySyncManager()
 
     private static let bookmarkKey = "dictionary_sync_folder"
     private static let folderNameKey = "dictionary_sync_folder_name"
+    private static let driveAccountKey = "dictionary_sync_drive_account"
+    private static let driveFileKey = "dictionary_sync_drive_file"
     private static let lastSyncKey = "dictionary_sync_last_date"
     private static let minimumInterval: TimeInterval = 60
 
     private(set) var folderName = UserDefaults.standard.string(forKey: folderNameKey)
+    /// つないでいる Google アカウント。名前を得られなかったときは空
+    private(set) var driveAccount = UserDefaults.standard.string(forKey: driveAccountKey)
     private(set) var lastSyncDate = UserDefaults.standard.object(forKey: lastSyncKey) as? Date
     private(set) var isSyncing = false
     private(set) var deviceCount: Int?
     private(set) var problem: Problem?
+    /// 進行中のログイン。待つ間に同期を止めたか、置き場を選び直したら、結果を使わないように外す
+    private var signInID: UUID?
 
     @ObservationIgnored weak var openDictionary: (any OpenUserDictionary)?
-    @ObservationIgnored private var bookmark = UserDefaults.standard.data(forKey: bookmarkKey)
+    @ObservationIgnored private var destination: Destination?
+    @ObservationIgnored private var drive: DictionarySyncDrive?
+    @ObservationIgnored private var driveFile: DriveFile?
     /// 起動時の辞書の移行が済むまでは、同期しない
     @ObservationIgnored private var isReady = false
     @ObservationIgnored private var hasPendingEdit = false
@@ -47,37 +69,100 @@ final class DictionarySyncManager {
     @ObservationIgnored private var lastAttempt = Date.distantPast
     @ObservationIgnored private var delayedSync: Task<Void, Never>?
 
-    var isEnabled: Bool { folderName != nil }
+    var isEnabled: Bool { folderName != nil || driveAccount != nil }
+    var isSigningIn: Bool { signInID != nil }
 
-    private init() {}
+    private init() {
+        if driveAccount != nil {
+            destination = .drive(connection: UUID())
+            driveFile = UserDefaults.standard.data(forKey: Self.driveFileKey).flatMap { try? JSONDecoder().decode(DriveFile.self, from: $0) }
+        } else {
+            destination = UserDefaults.standard.data(forKey: Self.bookmarkKey).map(Destination.folder)
+            // アプリを入れ直しても、キーチェーンには前の許可が残る
+            GoogleDriveCredential.delete()
+        }
+    }
 
-    // MARK: フォルダー
+    // MARK: 置き場
 
     func chooseFolder(_ url: URL) {
         guard let bookmark = try? DictionarySyncFolder.bookmark(for: url) else {
             problem = .folderMissing
             return
         }
-        self.bookmark = bookmark
+        disconnect()
+        destination = .folder(bookmark: bookmark)
         folderName = (try? url.resourceValues(forKeys: [.localizedNameKey]).localizedName) ?? url.lastPathComponent
-        deviceCount = nil
-        lastSyncDate = nil
         saveSettings()
         sync(force: true)
     }
 
-    /// 同期をやめる。記録は残し、また始めたときに、その間に消した単語が戻らないようにする
-    func stop() {
-        bookmark = nil
+    /// Google にログインして、Google ドライブで同期を始める
+    /// - Parameter authenticate: ログインの画面を開き、戻った結果を返す
+    func signIn(authenticate: (URL) async throws -> URL) async {
+        let attempt = GoogleDriveAuthorization.Attempt()
+        let id = UUID()
+        signInID = id
+        defer {
+            if signInID == id {
+                signInID = nil
+            }
+        }
+        do {
+            let callback = try await authenticate(attempt.url)
+            let token = try await attempt.finish(callback: callback)
+            let drive = DictionarySyncDrive(refreshToken: token)
+            let account = (try? await drive.accountName()) ?? ""
+            guard signInID == id else {
+                return
+            }
+            try GoogleDriveCredential.save(token)
+            // 前の許可を消した後に、新しい許可を消さないように、ここでは置き場だけを外す
+            clearDestination()
+            self.drive = drive
+            destination = .drive(connection: UUID())
+            driveAccount = account
+            saveSettings()
+            sync(force: true)
+        } catch ASWebAuthenticationSessionError.canceledLogin, GoogleDriveAuthorization.Failure.denied {
+            // 利用者がやめた
+        } catch {
+            if signInID == id {
+                problem = error is GoogleDriveCredential.Failure ? .saveFailure : .signInFailure
+            }
+        }
+    }
+
+    private func disconnect() {
+        signInID = nil
+        GoogleDriveCredential.delete()
+        clearDestination()
+    }
+
+    private func clearDestination() {
+        destination = nil
+        drive = nil
+        driveFile = nil
         folderName = nil
+        driveAccount = nil
         deviceCount = nil
         lastSyncDate = nil
         problem = nil
+    }
+
+    /// 同期をやめる。記録は残し、また始めたときに、その間に消した単語が戻らないようにする
+    ///
+    /// Google の許可は取り消さない。取り消すと、同じアカウントのほかの端末の同期も止まる
+    func stop() {
+        disconnect()
         saveSettings()
     }
 
     private func saveSettings() {
+        let bookmark: Data? = if case let .folder(bookmark) = destination { bookmark } else { nil }
         UserDefaults.standard.set(bookmark, forKey: Self.bookmarkKey)
+        UserDefaults.standard.set(driveAccount, forKey: Self.driveAccountKey)
+        UserDefaults.standard.set(driveFile.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.driveFileKey)
         UserDefaults.standard.set(folderName, forKey: Self.folderNameKey)
         UserDefaults.standard.set(lastSyncDate, forKey: Self.lastSyncKey)
     }
@@ -164,37 +249,36 @@ final class DictionarySyncManager {
     }
 
     private func syncOnce() async {
-        guard let bookmark else {
+        guard let destination else {
             return
         }
         lastAttempt = Date()
         delayedSync?.cancel()
-        let folder = DictionarySyncFolder(bookmark: bookmark)
         do {
-            let contents = try await folder.load()
-            guard self.bookmark == bookmark else {
-                // 待つ間に、フォルダーを変えたか、同期をやめた
+            let contents = try await load(from: destination)
+            guard self.destination == destination else {
+                // 待つ間に、置き場を変えたか、同期をやめた
                 needsAnotherSync = true
                 return
             }
-            guard let result = try await merge(contents.files, bookmark: bookmark) else {
+            guard let result = try await merge(contents.files, destination: destination) else {
                 needsAnotherSync = true
                 return
             }
             if let publication = result.publication {
                 do {
-                    try await folder.publish(name: publication.name, data: publication.data)
+                    try await contents.publish(publication.name, publication.data)
                 } catch {
                     hasPendingEdit = true
                     throw error
                 }
             }
-            guard self.bookmark == bookmark else {
+            guard self.destination == destination else {
                 needsAnotherSync = true
                 return
             }
             if let renewed = contents.renewedBookmark {
-                self.bookmark = renewed
+                self.destination = .folder(bookmark: renewed)
             }
             deviceCount = result.deviceCount
             problem = result.hasNewerVersion ? .newerVersion : result.hasUnreadFile ? .unreadFile : nil
@@ -203,10 +287,54 @@ final class DictionarySyncManager {
             }
             saveSettings()
         } catch {
-            if self.bookmark == bookmark {
+            if self.destination == destination {
                 problem = Self.problem(for: error)
             }
         }
+    }
+
+    private struct Contents {
+        var files: [DictionarySyncFile]
+        var renewedBookmark: Data?
+        var publish: (_ name: String, _ data: Data) async throws -> Void
+    }
+
+    private func load(from destination: Destination) async throws -> Contents {
+        switch destination {
+        case let .folder(bookmark):
+            let folder = DictionarySyncFolder(bookmark: bookmark)
+            let contents = try await folder.load()
+            return .init(files: contents.files, renewedBookmark: contents.renewedBookmark) { name, data in
+                try await folder.publish(name: name, data: data)
+            }
+        case .drive:
+            let drive = try connectedDrive()
+            let contents = try await drive.load()
+            // ログインのときに得られなかった名前を取り直す
+            if driveAccount?.isEmpty == true, let account = try? await drive.accountName(), self.destination == destination {
+                driveAccount = account
+            }
+            return .init(files: contents.files) { name, data in
+                let known = self.driveFile.flatMap { $0.name == name ? $0.id : nil }
+                let id = try await drive.publish(name: name, data: data, fileID: contents.fileIDs[name] ?? known)
+                if self.destination == destination {
+                    self.driveFile = .init(name: name, id: id)
+                    self.saveSettings()
+                }
+            }
+        }
+    }
+
+    private func connectedDrive() throws -> DictionarySyncDrive {
+        if let drive {
+            return drive
+        }
+        guard let token = try GoogleDriveCredential.load() else {
+            throw GoogleDriveAuthorization.Failure.signInRequired
+        }
+        let drive = DictionarySyncDrive(refreshToken: token)
+        self.drive = drive
+        return drive
     }
 
     // MARK: 合わせる
@@ -215,9 +343,9 @@ final class DictionarySyncManager {
         case unreadableDictionary
     }
 
-    /// - returns: 計算の間に、フォルダーを変えたか、同期をやめたときは`nil`
-    private func merge(_ files: [DictionarySyncFile], bookmark: Data) async throws -> DictionarySyncResult? {
-        while self.bookmark == bookmark {
+    /// - returns: 計算の間に、置き場を変えたか、同期をやめたときは`nil`
+    private func merge(_ files: [DictionarySyncFile], destination: Destination) async throws -> DictionarySyncResult? {
+        while self.destination == destination {
             let stored = UserDictionary.get()
             if stored == nil, UserDefaults.standard.data(forKey: "user_dict") != nil {
                 // 壊れた辞書を空とみなして上書きしない
@@ -251,7 +379,7 @@ final class DictionarySyncManager {
             }.value
 
             // ここからは待たないので、一覧での編集は間に入らない。計算の間に編集していたら、やり直す
-            guard self.bookmark == bookmark else {
+            guard self.destination == destination else {
                 return nil
             }
             let current = openDictionary
@@ -289,6 +417,9 @@ final class DictionarySyncManager {
         case DictionarySyncRecord.Failure.unreadFile: .unreadFile
         case Failure.unreadableDictionary: .unreadableDictionary
         case is RecordSaveFailure: .saveFailure
+        case GoogleDriveAuthorization.Failure.signInRequired: .signInRequired
+        case DictionarySyncDrive.Failure.storageFull: .driveFull
+        case is GoogleDriveAuthorization.Failure, is GoogleDriveCredential.Failure, is URLError: .driveUnavailable
         default: .unreadFile
         }
     }

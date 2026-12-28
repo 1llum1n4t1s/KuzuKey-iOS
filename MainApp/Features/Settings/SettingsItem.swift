@@ -79,7 +79,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .learningReset: ["がくしゅう", "履歴", "消去", "削除", "reset"]
         case .markedText: ["下線", "Webアプリ", "不具合", "ほご"]
         case .userDictionary, .osUserDictionary: ["単語登録", "たんごとうろく", "じしょ", "dictionary"]
-        case .dictionarySync: ["どうき", "クラウド", "共有", "バックアップ", "フォルダー", "iCloud Drive", "OneDrive", "Windows", "パソコン", "PC", "sync"]
+        case .dictionarySync: ["どうき", "クラウド", "共有", "バックアップ", "フォルダー", "iCloud Drive", "OneDrive", "Google ドライブ", "Google Drive", "ログイン", "Windows", "パソコン", "PC", "sync"]
         case .contactImport: ["れんらくさき", "氏名", "人名", "知り合い", "フルアクセス", "contacts"]
         case .additionalDictionary: ["えもじ", "かおもじ", "特殊文字", "辞書", "emoji"]
         case .resultFontSize: ["フォント", "大きさ", "もじさいず", "font"]

@@ -265,6 +265,16 @@
         }
       }
     },
+    "アカウントを確認できません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t check the account"
+          }
+        }
+      }
+    },
     "アプリの情報" : {
       "localizations" : {
         "en" : {
@@ -6284,22 +6294,132 @@
         }
       }
     },
-    "クラウドストレージのフォルダーを使って、ユーザ辞書をほかの端末とそろえます。" : {
+    "Google ドライブか共有フォルダーを使って、ユーザ辞書をほかの端末とそろえます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keep the user dictionary the same on your other devices through a cloud storage folder."
+            "value" : "Keep the user dictionary the same on your other devices through Google Drive or a shared folder."
           }
         }
       }
     },
-    "同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。" : {
+    "同じ Google アカウントか、同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keeps the words in \"KuzuKey User Dictionary\" the same on every device that uses the same folder. Works with KuzuKey on iPhone, iPad, and Windows."
+            "value" : "Keeps the words in \"KuzuKey User Dictionary\" the same on every device that uses the same Google Account or the same folder. Works with KuzuKey on iPhone, iPad, and Windows."
+          }
+        }
+      }
+    },
+    "Google ドライブで同期を始める" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Start Syncing with Google Drive"
+          }
+        }
+      }
+    },
+    "Google にログインします。KuzuKey が読み書きするのは、自分で作った同期用のファイルだけです。ほかの端末でも、同じ Google アカウントを選びます。パソコンの Google ドライブのフォルダーを選んだ Windows 版とは、そろいません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signs in to Google. KuzuKey reads and writes only the sync files it created. Choose the same Google Account on your other devices. KuzuKey for Windows does not sync with this if it uses a folder from Google Drive for desktop."
+          }
+        }
+      }
+    },
+    "Google アカウントを変更" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Change Google Account"
+          }
+        }
+      }
+    },
+    "フォルダーでの同期に変える" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync with a Folder Instead"
+          }
+        }
+      }
+    },
+    "Google ドライブでの同期に変える" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync with Google Drive Instead"
+          }
+        }
+      }
+    },
+    "Google ドライブ" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Google Drive"
+          }
+        }
+      }
+    },
+    "Google にもう一度ログイン" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign In to Google Again"
+          }
+        }
+      }
+    },
+    "Google ドライブを使う許可が切れました。もう一度ログインしてください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Access to Google Drive has expired. Sign in again."
+          }
+        }
+      }
+    },
+    "Google にログインできませんでした。通信の状態を確かめて、もう一度お試しください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not sign in to Google. Check your connection and try again."
+          }
+        }
+      }
+    },
+    "Google ドライブにつながりませんでした。通信の状態を確かめて、もう一度同期してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Could not connect to Google Drive. Check your connection and sync again."
+          }
+        }
+      }
+    },
+    "Google ドライブの空き容量が足りません。空き容量を増やしてから、もう一度同期してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your Google Drive is full. Free up some space, then sync again."
           }
         }
       }
@@ -6334,12 +6454,12 @@
         }
       }
     },
-    "この端末の単語と、フォルダーのファイルは残ります。" : {
+    "この端末の単語と、同期用のファイルは残ります。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The words on this device and the files in the folder are kept."
+            "value" : "The words on this device and the sync files are kept."
           }
         }
       }
@@ -6354,12 +6474,12 @@
         }
       }
     },
-    "iCloud Drive、OneDrive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。クラウドストレージのアプリによっては、フォルダーを選べないことがあります。" : {
+    "iCloud Drive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。選ぶ画面で灰色になるサービスは、フォルダーを選ぶ操作に対応していません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Choose a folder you share with your other devices, such as one in iCloud Drive or OneDrive. On Windows, choose the same folder in \"ほかの PC との同期\". Some cloud storage apps do not let you choose folders."
+            "value" : "Choose a folder you share with your other devices, such as one in iCloud Drive. On Windows, choose the same folder in \"ほかの PC との同期\". Services that appear dimmed in the picker do not support choosing folders."
           }
         }
       }
@@ -6414,22 +6534,22 @@
         }
       }
     },
-    "フォルダーに保存する情報" : {
+    "同期用のファイルに保存する情報" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Information Saved in the Folder"
+            "value" : "What Is Saved in the Sync Files"
           }
         }
       }
     },
-    "単語と読みを、暗号化せずに保存します。自分だけが使うフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。" : {
+    "単語と読みを、KuzuKey では暗号化せずに保存します。自分だけが使うアカウントやフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Words and readings are saved without encryption. Choose a folder that only you use. The saved files are handled according to the service you choose."
+            "value" : "KuzuKey saves words and readings without encrypting them. Choose an account or folder that only you use. The service you choose determines how the saved files are handled."
           }
         }
       }
@@ -6524,12 +6644,12 @@
         }
       }
     },
-    "フォルダーのファイルを読めませんでした。通信の状態を確かめて、もう一度同期してください。" : {
+    "同期用のファイルを読めませんでした。通信の状態を確かめて、もう一度同期してください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "The files in the folder could not be read. Check your connection and sync again."
+            "value" : "The sync files could not be read. Check your connection and sync again."
           }
         }
       }

@@ -1,11 +1,13 @@
+import AuthenticationServices
 import AzooKeyUtils
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// ユーザ辞書を、選んだフォルダーを通してほかの端末とそろえる設定
+/// ユーザ辞書を、選んだフォルダーか Google ドライブを通してほかの端末とそろえる設定
 @MainActor
 struct DictionarySyncView: View {
     @State private var sync = DictionarySyncManager.shared
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var isChoosingFolder = false
     @State private var isConfirmingStop = false
     @State private var unsharedCount = 0
@@ -13,13 +15,21 @@ struct DictionarySyncView: View {
     var body: some View {
         Form {
             Section {
-                Text("同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。")
+                Text("同じ Google アカウントか、同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。")
             }
-            if let folderName = sync.folderName {
-                statusSection(folderName: folderName)
+            if sync.isEnabled {
+                statusSection
                 Section {
-                    Button("フォルダーを変更") {
-                        isChoosingFolder = true
+                    if sync.driveAccount != nil {
+                        driveButton("Google アカウントを変更")
+                        Button("フォルダーでの同期に変える") {
+                            isChoosingFolder = true
+                        }
+                    } else {
+                        Button("フォルダーを変更") {
+                            isChoosingFolder = true
+                        }
+                        driveButton("Google ドライブでの同期に変える")
                     }
                     Button("同期を止める", role: .destructive) {
                         isConfirmingStop = true
@@ -29,17 +39,33 @@ struct DictionarySyncView: View {
                             sync.stop()
                         }
                     } message: {
-                        Text("この端末の単語と、フォルダーのファイルは残ります。")
+                        Text("この端末の単語と、同期用のファイルは残ります。")
                     }
                 }
             } else {
+                Section {
+                    Button {
+                        signIn()
+                    } label: {
+                        HStack {
+                            Label("Google ドライブで同期を始める", systemImage: "person.crop.circle")
+                            if sync.isSigningIn {
+                                Spacer()
+                                ProgressView()
+                            }
+                        }
+                    }
+                    .disabled(sync.isSigningIn)
+                } footer: {
+                    Text("Google にログインします。KuzuKey が読み書きするのは、自分で作った同期用のファイルだけです。ほかの端末でも、同じ Google アカウントを選びます。パソコンの Google ドライブのフォルダーを選んだ Windows 版とは、そろいません。")
+                }
                 Section {
                     Button("フォルダーを選んで同期を始める", systemImage: "folder") {
                         isChoosingFolder = true
                     }
                     problemLabel
                 } footer: {
-                    Text("iCloud Drive、OneDrive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。クラウドストレージのアプリによっては、フォルダーを選べないことがあります。")
+                    Text("iCloud Drive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。選ぶ画面で灰色になるサービスは、フォルダーを選ぶ操作に対応していません。")
                 }
             }
             Section("同期の内容") {
@@ -52,8 +78,8 @@ struct DictionarySyncView: View {
                     }
                 }
             }
-            Section("フォルダーに保存する情報") {
-                Text("単語と読みを、暗号化せずに保存します。自分だけが使うフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。")
+            Section("同期用のファイルに保存する情報") {
+                Text("単語と読みを、KuzuKey では暗号化せずに保存します。自分だけが使うアカウントやフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。")
             }
         }
         .navigationTitle(Text(SettingsItem.dictionarySync.title))
@@ -70,10 +96,39 @@ struct DictionarySyncView: View {
         .onChange(of: sync.isSyncing, reload)
     }
 
-    private func statusSection(folderName: String) -> some View {
+    private func driveButton(_ title: LocalizedStringKey) -> some View {
+        Button(title) {
+            signIn()
+        }
+        .disabled(sync.isSigningIn)
+    }
+
+    private func signIn() {
+        Task {
+            await sync.signIn { url in
+                try await webAuthenticationSession.authenticate(
+                    using: url,
+                    callback: .customScheme(GoogleDriveAuthorization.callbackScheme),
+                    additionalHeaderFields: [:]
+                )
+            }
+        }
+    }
+
+    private var statusSection: some View {
         Section("同期の状態") {
-            LabeledContent("フォルダー") {
-                Text(verbatim: folderName)
+            if let account = sync.driveAccount {
+                LabeledContent("Google ドライブ") {
+                    if account.isEmpty {
+                        Text("アカウントを確認できません")
+                    } else {
+                        Text(verbatim: account)
+                    }
+                }
+            } else if let folderName = sync.folderName {
+                LabeledContent("フォルダー") {
+                    Text(verbatim: folderName)
+                }
             }
             LabeledContent("最後の同期") {
                 if let date = sync.lastSyncDate {
@@ -88,6 +143,9 @@ struct DictionarySyncView: View {
                 }
             }
             problemLabel
+            if sync.problem == .signInRequired || (sync.problem == .signInFailure && sync.driveAccount != nil) {
+                driveButton("Google にもう一度ログイン")
+            }
             Button {
                 sync.sync(force: true)
             } label: {
@@ -127,7 +185,7 @@ private extension DictionarySyncManager.Problem {
         case .folderMissing:
             "フォルダーを開けません。クラウドストレージのアプリにサインインしているかを確かめるか、フォルダーを選び直してください。"
         case .unreadFile:
-            "フォルダーのファイルを読めませんでした。通信の状態を確かめて、もう一度同期してください。"
+            "同期用のファイルを読めませんでした。通信の状態を確かめて、もう一度同期してください。"
         case .unwritableFolder:
             "フォルダーに書き込めませんでした。空き容量を確かめるか、別のフォルダーを選んでください。"
         case .unreadableDictionary:
@@ -136,6 +194,14 @@ private extension DictionarySyncManager.Problem {
             "同期の記録を保存できませんでした。端末の空き容量を確かめてください。"
         case .newerVersion:
             "新しい版の KuzuKey のデータがあり、読めません。KuzuKey を更新してください。"
+        case .signInRequired:
+            "Google ドライブを使う許可が切れました。もう一度ログインしてください。"
+        case .signInFailure:
+            "Google にログインできませんでした。通信の状態を確かめて、もう一度お試しください。"
+        case .driveUnavailable:
+            "Google ドライブにつながりませんでした。通信の状態を確かめて、もう一度同期してください。"
+        case .driveFull:
+            "Google ドライブの空き容量が足りません。空き容量を増やしてから、もう一度同期してください。"
         }
     }
 }

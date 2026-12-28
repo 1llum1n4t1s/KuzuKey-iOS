@@ -50,7 +50,7 @@ struct SettingsItemView: View {
             }
         case .dictionarySync:
             NavigationLink(value: SettingsRoute.dictionarySync) {
-                SettingLabel(title: item.title, explanation: "クラウドストレージのフォルダーを使って、ユーザ辞書をほかの端末とそろえます。")
+                SettingLabel(title: item.title, explanation: "Google ドライブか共有フォルダーを使って、ユーザ辞書をほかの端末とそろえます。")
             }
         case .osUserDictionary:
             BoolSettingView(.useOSUserDict)
