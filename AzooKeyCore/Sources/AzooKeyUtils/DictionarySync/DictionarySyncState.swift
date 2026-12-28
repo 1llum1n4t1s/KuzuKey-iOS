@@ -97,10 +97,6 @@ struct SyncState: Equatable, Sendable {
         entries.sorted { $0.key < $1.key }
     }
 
-    func isLive(_ key: SyncKey) -> Bool {
-        entries[key].map { !$0.deleted } ?? false
-    }
-
     /// 生きている語の品詞を、語ごとにまとめたもの
     var livePartsOfSpeech: [SyncKey: Set<String>] {
         entries.reduce(into: [:]) { result, item in

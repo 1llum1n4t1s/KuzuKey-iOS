@@ -260,7 +260,10 @@ final class DictionarySyncManager {
                   current.map({ $0.nextID == firstID }) ?? true else {
                 continue
             }
-            // 辞書を先に保存する。途中で止まっても、次の同期で記録から作り直せる
+            // 記録を先に保存する。途中で止まっても、次の同期で辞書を記録に合わせられる
+            if let record {
+                try Self.save(record)
+            }
             if result.entries != entries {
                 let shared = Dictionary(items.map { ($0.id, $0.shared) }) { first, _ in first }
                 let updated = result.entries.map { UserDictionaryData($0, shared: shared[$0.id] ?? false) }
@@ -268,9 +271,6 @@ final class DictionarySyncManager {
                 UserDictionary(items: updated).save()
                 // 失敗しても、次に起動したときに作り直す
                 AdditionalDictManager().userDictUpdate()
-            }
-            if let record {
-                try Self.save(record)
             }
             return result
         }

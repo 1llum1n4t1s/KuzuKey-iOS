@@ -53,6 +53,8 @@ public struct DictionarySyncFolder: Sendable {
                         try data.write(to: url)
                     }
                 }
+            } catch let error as CocoaError where error.isTemporary {
+                throw error
             } catch {
                 throw Failure.unwritable
             }
@@ -133,7 +135,14 @@ public struct DictionarySyncFolder: Sendable {
                     }
                     let session = Session(timeout: Self.timeout)
                     defer { session.finish() }
-                    guard (try? session.hasDirectory(base)) == true else {
+                    do {
+                        guard try session.hasDirectory(base) else {
+                            throw Failure.missing
+                        }
+                    } catch let error as CocoaError where error.isTemporary {
+                        // 応答を待ち切れなかっただけのフォルダーを、選び直させない
+                        throw error
+                    } catch {
                         throw Failure.missing
                     }
                     return try body(base, isStale ? try? base.bookmarkData() : nil, session)
@@ -207,5 +216,12 @@ public struct DictionarySyncFolder: Sendable {
             }
             return try result.get()
         }
+    }
+}
+
+private extension CocoaError {
+    /// 時間切れか、クラウドストレージにつながらないだけで、後で成功することがあるか
+    var isTemporary: Bool {
+        code == .userCancelled || code == .ubiquitousFileUbiquityServerNotAvailable
     }
 }

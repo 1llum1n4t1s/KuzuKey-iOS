@@ -57,7 +57,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         case unreadFile
     }
 
-    private static let maxPublished = 8
+    private static let maxPublished = 256
     /// ほかの端末から受け取る単語の上限。同じ読みの単語が65535語を超えると、変換用の辞書を作れない
     private static let maxEntries = 100_000
     private static let maxEntriesPerReading = 1_000
@@ -151,6 +151,21 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             }
             return parts
         }
+
+        /// この編集で外す品詞。編集の前から付いていなかった印の品詞は、ほかの端末から届いて辞書にまだ入っていないものなので残す
+        func removedParts(from old: Flags?) -> Set<String> {
+            var parts = unwantedParts
+            guard let old else {
+                return parts
+            }
+            if !old.person, !person {
+                parts.subtract(Self.personParts)
+            }
+            if !old.place, !place {
+                parts.remove("place")
+            }
+            return parts
+        }
     }
 
     /// ほかの端末と共有できる単語なら、その読みと語句。時刻・ランダム変換と、読みに英数字などを含む単語は共有できない
@@ -198,7 +213,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         if removed.count == 1, added.count == 1, let flags = new[added[0]] {
             // 読みか語句を直したとみなし、iPhone では選べない品詞とコメントを引き継ぐ
             renamed = (added[0], comment(of: removed[0], parts: live[removed[0]] ?? []))
-            for part in (live[removed[0]] ?? []).subtracting(flags.unwantedParts).sorted() {
+            for part in (live[removed[0]] ?? []).subtracting(flags.removedParts(from: old[removed[0]])).sorted() {
                 insert(added[0], part, comment: comment(of: removed[0], parts: [part]), now: now)
                 live[added[0], default: []].insert(part)
             }
@@ -212,7 +227,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
                 }
                 continue
             }
-            let unwanted = flags.unwantedParts
+            let unwanted = flags.removedParts(from: old[word] ?? (word == renamed?.to ? old[removed[0]] : nil))
             for part in parts.intersection(unwanted).sorted() {
                 delete(word, part, now: now)
             }
@@ -248,6 +263,12 @@ public struct DictionarySyncRecord: Equatable, Sendable {
 
     /// 足りない品詞だけを足す
     private mutating func add(_ word: SyncKey, _ flags: Flags, to parts: Set<String>, comment: String = "", now: UInt64) {
+        for part in Self.missingParts(of: flags, in: parts) {
+            insert(word, part, comment: comment, now: now)
+        }
+    }
+
+    private static func missingParts(of flags: Flags, in parts: Set<String>) -> [String] {
         var missing: [String] = []
         if flags.person, parts.isDisjoint(with: Flags.personParts) {
             missing.append("person")
@@ -258,9 +279,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         if parts.isEmpty, missing.isEmpty {
             missing.append("noun")
         }
-        for part in missing {
-            insert(word, part, comment: comment, now: now)
-        }
+        return missing
     }
 
     private mutating func insert(_ word: SyncKey, _ part: String, comment: String, now: UInt64) {
@@ -269,13 +288,33 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         state.merge(key, .init(comment: comment, deleted: false, stamp: stamp(for: key, now: now)))
     }
 
-    /// この端末にだけある単語を、この端末での追加とする
-    /// - Parameter keepsDeletions: 削除の印がある単語は足さない
-    private mutating func reconcile(_ entries: [UserDictionaryEntryCore], keepsDeletions: Bool = false, now: UInt64) {
+    /// 記録に足りない品詞がある、この端末の単語
+    private func unrecorded(in entries: [UserDictionaryEntryCore]) -> [SyncKey: Flags] {
         let live = state.livePartsOfSpeech
-        let deleted = keepsDeletions ? Set(state.entries.filter(\.value.deleted).keys.map(\.wordOnly)) : []
-        for (word, flags) in Self.flags(of: entries).sorted(by: { $0.key < $1.key }) where live[word] != nil || !deleted.contains(word) {
-            add(word, flags, to: live[word] ?? [], now: now)
+        return Self.flags(of: entries).filter { !Self.missingParts(of: $0.value, in: live[$0.key] ?? []).isEmpty }
+    }
+
+    /// 足りない品詞を、この端末での追加とする
+    /// - Parameter keepsDeletions: 削除の印がある単語と品詞は足さない
+    private mutating func reconcile(_ words: [SyncKey: Flags], keepsDeletions: Bool, now: UInt64) {
+        let live = state.livePartsOfSpeech
+        var deleted: [SyncKey: Set<String>] = [:]
+        if keepsDeletions {
+            for key in state.entries.filter(\.value.deleted).keys {
+                deleted[key.wordOnly, default: []].insert(key.pos)
+            }
+        }
+        for (word, flags) in words.sorted(by: { $0.key < $1.key }) {
+            let parts = live[word] ?? []
+            var flags = flags
+            if let deletedParts = deleted[word] {
+                guard !parts.isEmpty else {
+                    continue
+                }
+                flags.person = flags.person && deletedParts.isDisjoint(with: Flags.personParts)
+                flags.place = flags.place && !deletedParts.contains("place")
+            }
+            add(word, flags, to: parts, now: now)
         }
     }
 
@@ -304,9 +343,9 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             throw Failure.unreadFile
         }
         var merged = record ?? Self()
-        if record != nil {
-            merged.reconcile(entries, now: now)
-        }
+        // 前の同期が辞書と記録の一方だけを保存して止まっていても、ほかの端末のコメント・品詞・削除を
+        // 上書きしないように、記録に足りない単語だけを覚えておき、合わせた後もまだ足りなければ足す
+        let unrecorded = merged.unrecorded(in: entries)
         var devices: Set<String> = []
         var hasNewerVersion = false
         for file in files {
@@ -323,9 +362,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
                 break
             }
         }
-        if record == nil {
-            merged.reconcile(entries, keepsDeletions: isRecordDamaged, now: now)
-        }
+        merged.reconcile(unrecorded, keepsDeletions: record != nil || isRecordDamaged, now: now)
         merged.state.pruneTombstones()
 
         var ownDigest: String?
@@ -352,7 +389,9 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         var publication: (name: String, data: Data)?
         if canPublish, ownDigest != digest {
             // 途中で止まっても自分のファイルと分かるように、書く前に指紋を残す
-            merged.published = (merged.published.filter { $0 != digest } + [digest]).suffix(maxPublished)
+            // 今フォルダーにある内容の指紋は、書けないまま何度編集しても残す
+            let latest = [ownDigest, digest].compactMap(\.self)
+            merged.published = (merged.published.filter { !latest.contains($0) } + latest).suffix(maxPublished)
             publication = (
                 "\(merged.device).json",
                 try DictionarySyncFormat.deviceFile(device: merged.device, computer: computer, appVersion: appVersion, now: now, state: merged.state)
