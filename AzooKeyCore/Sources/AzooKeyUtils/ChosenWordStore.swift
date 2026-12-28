@@ -7,7 +7,7 @@ public final class ChosenWordStore {
     static let fileName = "chosenWords.json"
     private static let capacity = 1000
 
-    private struct Entry: Codable {
+    private struct Entry: Codable, Equatable {
         var reading: String
         var word: String
         var count: Int
@@ -120,8 +120,8 @@ public final class ChosenWordStore {
         var entries = stored ?? self.loadedEntries()
         body(&entries)
         self.cache = entries
-        // 一時的に読めないだけのファイルを、空の記録で上書きしない
-        guard stored != nil, let data = try? JSONEncoder().encode(entries) else {
+        // 一時的に読めないだけのファイルを、空の記録で上書きしない。変わらなければ書かない
+        guard let stored, entries != stored, let data = try? JSONEncoder().encode(entries) else {
             return
         }
         try? data.write(to: self.fileURL, options: .atomic)

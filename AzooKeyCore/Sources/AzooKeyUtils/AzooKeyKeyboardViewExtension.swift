@@ -159,7 +159,8 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
     }
 
     public static var canResetLearningForCandidate: Bool {
-        LearningTypeSetting.value.needUsingMemory
+        // 変換器は、覚える設定のときしか学習を消せない
+        LearningTypeSetting.value.needUpdateMemory
     }
 }
 
