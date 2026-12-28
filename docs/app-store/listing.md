@@ -62,20 +62,18 @@ KuzuKey は、オープンソースの azooKey（MIT License）をもとに開�
 | iPhone 6.9インチ（1320×2868） | [1](screenshots/iphone-1.png) [2](screenshots/iphone-2.png) [3](screenshots/iphone-3.png) [4](screenshots/iphone-4.png) [5](screenshots/iphone-5.png) [6](screenshots/iphone-6.png) |
 | iPad 13インチ（2064×2752） | [1](screenshots/ipad-1.png) [2](screenshots/ipad-2.png) [3](screenshots/ipad-3.png) [4](screenshots/ipad-4.png) [5](screenshots/ipad-5.png) [6](screenshots/ipad-6.png) |
 
-## 申告（2026-12-28 に App Store Connect へ入力）
+## 申告（App Store Connect へ入力済み）
 
-- App のプライバシー: データを収集しない（回答は保存済み。App Store Connect での「公開」はまだ）。
+- App のプライバシー: データを収集しない（公開済み）。
 - 年齢制限: 頻度の質問はすべて「なし」、はい・いいえの質問はすべて「いいえ」。
+- コンテンツ配信権: 第三者のコンテンツを含み、必要な権利がある。
 - 著作権: 2026 1llum1n4t1s
 - 価格: 無料。配信地域: 日本。
 - 公開の方法: 審査の通過後に手動で公開する。
 
-## 未入力
+## 提出
 
-- Google ドライブの同期を加えた説明文と審査メモ（App Store Connect には前の文が入っている）。
-- 審査の連絡先（名前、電話番号、メールアドレス）。
-- コンテンツ配信権（第三者のコンテンツの有無）。
-- ビルドの割り当て。
+- 2026-12-29 に、ビルド 12 で審査へ提出した。
 
 ## 審査メモ
 
