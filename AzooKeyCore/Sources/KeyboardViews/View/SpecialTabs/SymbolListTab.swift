@@ -65,11 +65,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                     symbolButton(symbol)
                 }
             }
-            if let next = selectedCategory.next {
-                PaletteNextButton<Extension>(title: next.title) {
-                    self.selectedCategory = next
-                }
-            }
         }
         // 分類を変えたときに、一覧の先頭から表示する
         .id(selectedCategory)
@@ -167,11 +162,6 @@ enum SymbolListCategory: CaseIterable {
         case .arrows: "→"
         case .domains: ".com"
         }
-    }
-
-    var next: Self? {
-        let all = Self.allCases
-        return all.firstIndex(of: self).flatMap { all.indices.contains($0 + 1) ? all[$0 + 1] : nil }
     }
 
     /// 全角と半角の組が横に並ぶように、列は偶数にする。長い文字列の分類は幅を広く取る。

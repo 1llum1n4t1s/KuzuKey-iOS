@@ -106,29 +106,6 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 return "履歴"
             }
         }
-
-        var next: Genre? {
-            switch self {
-            case .recent:
-                return .smileys
-            case .smileys:
-                return .natures
-            case .natures:
-                return .eats
-            case .eats:
-                return .activities
-            case .activities:
-                return .trips
-            case .trips:
-                return .items
-            case .items:
-                return .symbols
-            case .symbols:
-                return .flags
-            case .flags:
-                return nil
-            }
-        }
     }
 
     private var metrics: PaletteMetrics {
@@ -264,11 +241,6 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             ) {
                 ForEach(self.emojis[selectedGenre, default: []]) { data in
                     emojiButton(data)
-                }
-            }
-            if let next = selectedGenre.next {
-                PaletteNextButton<Extension>(title: next.title, systemImage: next.icon) {
-                    self.selectedGenre = next
                 }
             }
         }

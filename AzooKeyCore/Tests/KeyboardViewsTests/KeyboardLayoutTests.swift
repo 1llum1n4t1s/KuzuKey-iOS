@@ -4,20 +4,20 @@ import Testing
 
 struct KeyboardLayoutTests {
     /// iOS標準のキーボードと同じく、高さは幅に比例させない
-    @Test func phoneHeightMatchesSystemKeyboard() {
+    @Test func phoneHeightDoesNotScaleWithWidth() {
         func height(_ width: CGFloat, _ orientation: KeyboardOrientation) -> CGFloat {
             Design.keyboardScreenHeight(
                 context: KeyboardLayoutContext(containerWidth: width, orientation: orientation, idiom: .phone),
                 upsideComponent: nil
             )
         }
-        // iOS 26以降は、iOSが上に足す余白の分だけ低くする
-        let systemMargin: CGFloat = if #available(iOS 26, *) { 18 } else { 0 }
+        // iOS 26以降は、キーの下に余白を足さない
+        let bottomPadding: CGFloat = if #available(iOS 26, *) { 0 } else { 2 }
         for width: CGFloat in [320, 375, 390, 402] {
-            #expect(abs(height(width, .vertical) - (262 - systemMargin)) <= 0.001)
+            #expect(abs(height(width, .vertical) - (260 + bottomPadding)) <= 0.001)
         }
         for width: CGFloat in [414, 440] {
-            #expect(abs(height(width, .vertical) - (272 - systemMargin)) <= 0.001)
+            #expect(abs(height(width, .vertical) - (270 + bottomPadding)) <= 0.001)
         }
         for width: CGFloat in [568, 750] {
             #expect(abs(height(width, .horizontal) - 188) <= 0.001)

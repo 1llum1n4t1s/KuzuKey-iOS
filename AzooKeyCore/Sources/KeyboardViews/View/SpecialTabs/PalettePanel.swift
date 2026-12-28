@@ -74,38 +74,3 @@ struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
-
-/// 一覧の終わりから、続けて次の分類へ移るボタン。
-struct PaletteNextButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    let title: LocalizedStringKey
-    var systemImage: String?
-    let action: () -> Void
-
-    @Environment(Extension.Theme.self) private var theme
-
-    var body: some View {
-        Button {
-            KeyboardFeedback<Extension>.tabOrOtherKey()
-            action()
-        } label: {
-            HStack(spacing: 8) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                }
-                Text(title)
-                Image(systemName: "chevron.right")
-                    .font(.footnote)
-            }
-            .font(.subheadline)
-            .lineLimit(1)
-            .foregroundStyle(theme.textColor.color)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(PanelButtonBackground<Extension>(isSelected: false))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .padding(.horizontal, 7.5)
-        .padding(.vertical, 6)
-    }
-}

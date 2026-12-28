@@ -230,7 +230,7 @@ public enum Design {
     }
 
     /// iOS 26以降の縦向きのiPhoneでは、キーボードの表示域の上に、iOSが約18ptの余白を足す。
-    /// 標準のキーボードと全体の高さをそろえるため、その分だけバーのまわりを詰める。
+    /// 標準のキーボードとキーの位置をそろえるため、キーの下の余白を無くす。
     /// iPhone 17 Pro（幅402pt）の画面で測ったもの。横向きとiPadは測っていないので変えない。
     private static func isBelowSystemTopMargin(context: KeyboardLayoutContext) -> Bool {
         guard #available(iOS 26, *), context.idiom == .phone else {
@@ -244,10 +244,8 @@ public enum Design {
         isBelowSystemTopMargin(context: context) ? 0 : 2
     }
 
-    /// バーの上下に空ける余白の合計
-    private static func barVerticalMargin(context: KeyboardLayoutContext) -> CGFloat {
-        isBelowSystemTopMargin(context: context) ? 0 : 12
-    }
+    /// バーの上下に空ける余白の合計。候補とタブバーを押しやすいように、iOS 標準のバーに合わせて詰めない。
+    private static let barVerticalMargin: CGFloat = 12
 
     /// This property calculate suitable width for normal keyView.
     public static func keyboardScreenHeight(
@@ -281,7 +279,7 @@ public enum Design {
         case .padHorizontal: 5 / 18 * width
         }
         // 上に出す部品の高さは、数字の段で変えない
-        return contentHeight * (scale + numberRowScale(context: context) - 1) + barVerticalMargin(context: context)
+        return contentHeight * (scale + numberRowScale(context: context) - 1) + barVerticalMargin
     }
 
     /// 数字の段を出したときに、バーの上下の余白を除いた高さを何倍にするか。キーの並びだけを4段分から5段分に広げる。
@@ -291,26 +289,21 @@ public enum Design {
 
     /// 数字の段が無いときの高さを、今の表示での高さに直す。保存する高さは、数字の段が無いときの値にそろえる。
     public static func heightAddingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
-        let margin = barVerticalMargin(context: context)
-        return (height - margin) * numberRowScale(context: context) + margin
+        (height - barVerticalMargin) * numberRowScale(context: context) + barVerticalMargin
     }
 
     public static func heightRemovingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
-        let margin = barVerticalMargin(context: context)
-        return (height - margin) / numberRowScale(context: context) + margin
+        (height - barVerticalMargin) / numberRowScale(context: context) + barVerticalMargin
     }
 
-    /// 予測候補を出したiOS標準のキーボードと、下の地球儀の段までの高さをそろえる。
-    /// 幅402ptのiPhoneで測ると、キーの並びは209pt、このキーボードの表示域にあたる高さは262pt。
-    /// iOS 26以降は、iOSが上に足す余白の18ptを引いて244ptにする。
+    /// キーの並びの高さを、iOS標準のキーボードとそろえる。幅402ptのiPhoneで測ると209ptで、残りの39ptがバー。
     /// 標準の高さは幅に比例せず、幅414pt以上のiPhoneでだけ10pt高くなる。
     private static func phoneVerticalContentHeight(context: KeyboardLayoutContext) -> CGFloat {
         // iPadのフローティング表示は、標準のキーボードも幅に合わせて縮む
         if context.idiom == .pad {
             return 51 / 74 * max(0, context.containerWidth)
         }
-        let height: CGFloat = isBelowSystemTopMargin(context: context) ? 244 : 248
-        return context.containerWidth < 414 ? height : height + 10
+        return context.containerWidth < 414 ? 248 : 258
     }
 
     /// 横向きの標準の高さは、予測候補の段を含めて188pt。
@@ -348,7 +341,7 @@ public enum Design {
         interfaceHeight: CGFloat,
         context: KeyboardLayoutContext
     ) -> CGFloat {
-        (heightRemovingNumberRow(interfaceHeight, context: context) - barVerticalMargin(context: context)) * barHeightRatio(context: context)
+        (heightRemovingNumberRow(interfaceHeight, context: context) - barVerticalMargin) * barHeightRatio(context: context)
     }
 
     /// バーと、その上下の余白を合わせた高さ。この全体を、候補を押せる範囲にする。
@@ -356,20 +349,13 @@ public enum Design {
         interfaceHeight: CGFloat,
         context: KeyboardLayoutContext
     ) -> CGFloat {
-        keyboardBarHeight(interfaceHeight: interfaceHeight, context: context) + barVerticalMargin(context: context)
+        keyboardBarHeight(interfaceHeight: interfaceHeight, context: context) + barVerticalMargin
     }
 
     /// 数字の段が無いときの、バーの上下の余白を除いた高さに占めるバーの割合
     private static func barHeightRatio(context: KeyboardLayoutContext) -> CGFloat {
         switch layoutMode(context: context) {
-        case .phoneVertical:
-            if context.idiom == .pad {
-                37 / 204
-            } else if isBelowSystemTopMargin(context: context) {
-                35 / 244
-            } else {
-                39 / 248
-            }
+        case .phoneVertical: context.idiom == .pad ? 37 / 204 : 39 / 248
         case .padVertical: 31 / 180
         case .phoneHorizontal: 28 / 153
         case .padHorizontal: 9 / 55
