@@ -42,8 +42,8 @@ final class InputManager {
         var reading: String
         /// 先頭の表記。予測や誤字の訂正のこともある
         var top: String
-        /// 選び直しを反映する前に先頭だった表記
-        var converted: String
+        /// 選び直しを反映する前に、予測を除いて先頭だった表記
+        var converted: String?
         /// 打ったとおりに読む候補のうち、いちばん上のもの
         var first: Candidate?
     }
@@ -395,12 +395,12 @@ final class InputManager {
             return
         }
         if candidate.isSingleClause {
-            self.chosenWordStore.record(reading: shown.reading, shown: shown.top, converted: shown.converted, committed: candidate.text)
+            self.chosenWordStore.record(reading: shown.reading, shown: shown.top, converted: shown.converted ?? shown.top, committed: candidate.text)
         } else if candidate.text != shown.top, self.chosenWordStore.word(for: shown.reading) == shown.top {
             // 複数の文節に直したのに、前に選び直した表記が先頭に戻らないようにする
             self.chosenWordStore.forget(reading: shown.reading)
         }
-        guard var rejected = shown.first, candidate.text != rejected.text else {
+        guard candidate.text != shown.top, var rejected = shown.first, candidate.text != rejected.text else {
             return
         }
         let phrases = rejected.rejectedPhrases(committed: candidate.text)
@@ -456,9 +456,7 @@ final class InputManager {
             return candidates
         }
         var candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
-        guard let converted = candidates.first?.text else {
-            return candidates
-        }
+        let converted = candidates.first { self.reads($0, as: reading) }?.text
         @KeyboardSetting(.learningType) var learningType
         if learningType != .nothing, let word = self.chosenWordStore.word(for: reading),
            let index = candidates.firstIndex(where: { $0.text == word && $0.readsLoosely(as: reading) }) {
@@ -466,9 +464,12 @@ final class InputManager {
             // 「仕様」を選び直したことがあっても、「明日に」の後の「しよう」は動詞を先にする
             candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
         }
+        guard let top = candidates.first?.text else {
+            return candidates
+        }
         self.shownConversion = ShownConversion(
             reading: reading,
-            top: candidates.first?.text ?? converted,
+            top: top,
             converted: converted,
             first: candidates.first { $0.reads(as: reading) }
         )

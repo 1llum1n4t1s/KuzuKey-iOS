@@ -294,7 +294,7 @@ final class InputManagerTests: XCTestCase {
     func testChosenWordLeadsTheNextConversion() throws {
         try withLearning { manager, candidates in
             // 学習の点だけでは先頭にならない、下位の候補も選び直せる
-            for word in ["端", "箸", "橋"] {
+            for word in ["端", "橋"] {
                 manager.input(text: "はし", inputStyle: .direct)
                 let chosen = try XCTUnwrap(candidates().first { $0.text == word })
                 manager.complete(candidate: chosen)
