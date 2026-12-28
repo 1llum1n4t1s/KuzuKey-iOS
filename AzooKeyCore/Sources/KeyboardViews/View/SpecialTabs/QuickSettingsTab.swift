@@ -123,7 +123,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
             && toggles.contains { $0.section == section && $0.requiresFullAccess }
         return needsFullAccess
             ? appLink("アプリでフルアクセスを許可する", url: "kuzukey://settings/full-access")
-            : appLink("アプリですべて見る", url: "kuzukey://settings")
+            : appLink("アプリですべて見る", url: section == .input ? "kuzukey://settings/input-method" : "kuzukey://settings")
     }
 
     private func appLink(_ title: LocalizedStringKey, url: String) -> some View {

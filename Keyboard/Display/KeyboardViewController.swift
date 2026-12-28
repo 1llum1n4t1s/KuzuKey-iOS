@@ -261,7 +261,7 @@ final class KeyboardViewController: UIInputViewController {
             width: states.containerWidth,
             // 本体アプリで数字の段の設定を変えてもプレビューが合うように、段が無いときの高さを渡す
             height: Design.heightRemovingNumberRow(states.interfaceSize.height + states.interfaceBottomOffset, context: states.layoutContext)
-                + Design.keyboardScreenBottomPadding
+                + Design.keyboardScreenBottomPadding(context: states.layoutContext)
         )
         let orientation = states.keyboardOrientation
         if self.lastSharedKeyboardSize.map({ $0 != (size, orientation) }) ?? true {
@@ -282,7 +282,7 @@ final class KeyboardViewController: UIInputViewController {
         } else {
             self.currentBodyHeight
         }
-        return bodyHeight + componentHeight + Design.keyboardScreenBottomPadding
+        return bodyHeight + componentHeight + Design.keyboardScreenBottomPadding(context: states.layoutContext)
     }
 
     private var currentBodyHeight: CGFloat {

@@ -31,10 +31,10 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var hitHeight: CGFloat {
-        Design.keyboardBarHeight(
+        Design.keyboardBarAreaHeight(
             interfaceHeight: variableStates.interfaceSize.height,
             context: variableStates.layoutContext
-        ) + 12
+        )
     }
 
     init(isResultViewExpanded: Binding<Bool>) {

@@ -216,6 +216,10 @@ private struct NewerAdditionalDictManageViewMain: View {
             }
             .disabled(!setting.value[.emoji, query: .enabled])
         }
+        // ほかのタブで開いた同じ画面で、変えていることがある
+        .onAppear {
+            setting.reload()
+        }
         .onChange(of: self.setting.value) { (_, _) in
             isUpdateFailed = !AdditionalDictManager().userDictUpdate()
         }

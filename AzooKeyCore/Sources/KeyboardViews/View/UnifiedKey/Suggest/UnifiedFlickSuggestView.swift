@@ -11,11 +11,13 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
     private let suggestType: FlickSuggestType
     private let tabDesign: TabDependentDesign
     private let size: CGSize
+    private let keyMinY: CGFloat
 
-    init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, suggestType: FlickSuggestType) {
+    init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, keyMinY: CGFloat, suggestType: FlickSuggestType) {
         self.model = model
         self.tabDesign = tabDesign
         self.size = size
+        self.keyMinY = keyMinY
         self.suggestType = suggestType
     }
 
@@ -121,7 +123,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
     }
 
     @ViewBuilder
-    private func roundedRectangleForAllSuggest(cornerRadius: CGFloat, direction: FlickDirection, sizeDiff: CGFloat = 2) -> some View {
+    private func roundedRectangleForAllSuggest(cornerRadius: CGFloat, direction: FlickDirection, sizeDiff: CGFloat = 2, topInset: CGFloat = 0) -> some View {
         let defaultTheme = Extension.ThemeExtension.default
         let nativeTheme = Extension.ThemeExtension.native
         // ポインテッド時の色を定義
@@ -146,7 +148,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
         let isHidden = !isEnabled(direction)
         RoundedRectangle(cornerRadius: cornerRadius)
             .strokeAndFill(fillContent: color, strokeContent: theme.borderColor.color, lineWidth: theme.borderWidth)
-            .frame(width: size.width + widthDiff, height: size.height + heightDiff)
+            .frame(width: size.width + widthDiff, height: size.height + heightDiff - topInset)
             .overlay {
                 let offsetX: CGFloat = switch direction {
                 case .bottom, .top: 0
@@ -177,7 +179,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
         case .all:
             let cornerRadius = 5.0
             VStack(spacing: 0) {
-                roundedRectangleForAllSuggest(cornerRadius: cornerRadius, direction: .top)
+                roundedRectangleForAllSuggest(cornerRadius: cornerRadius, direction: .top, topInset: tabDesign.suggestInset(extent: size.height + tabDesign.verticalSpacing + 2, keyMinY: keyMinY))
                     .offset(y: cornerRadius)
                     .zIndex(1)
                 HStack(spacing: 0) {
@@ -218,7 +220,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
         case .flick(let targetDirection):
             VStack(spacing: tabDesign.verticalSpacing) {
                 self.getPointedSuggestViewIfNecessary(direction: .top, targetDirection: targetDirection)
-                    .offset(y: size.height / 2)
+                    .offset(y: size.height / 2 + tabDesign.suggestInset(extent: size.height + tabDesign.verticalSpacing, keyMinY: keyMinY))
                     .zIndex(1)
                 HStack(spacing: tabDesign.horizontalSpacing) {
                     self.getPointedSuggestViewIfNecessary(direction: .left, targetDirection: targetDirection)

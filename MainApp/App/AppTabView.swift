@@ -16,6 +16,16 @@ struct AppTabView: View {
                     Label("着せ替え", systemImage: "photo")
                 }
                 .tag(AppRouter.Tab.theme)
+            SettingsCategoryTabView(category: .inputMethod)
+                .tabItem {
+                    Label("入力方法", systemImage: "keyboard.fill")
+                }
+                .tag(AppRouter.Tab.inputMethod)
+            SettingsCategoryTabView(category: .dictionary)
+                .tabItem {
+                    Label("辞書", systemImage: "character.book.closed.fill")
+                }
+                .tag(AppRouter.Tab.dictionary)
             SettingsHomeView()
                 .tabItem {
                     Label("設定", systemImage: "gearshape.fill")

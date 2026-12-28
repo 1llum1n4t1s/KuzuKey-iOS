@@ -173,8 +173,8 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
                 .resizeAccessibility("キーボードの上下の位置", percent: Int((bottomOffset / defaultSize.height * 100).rounded())) { self.adjust(.body, wider: $0) }
             RoundedRectangle(cornerRadius: 10)
                 .strokeBorder(accentColor, lineWidth: 2)
-                // 一番下の段のキーに線を重ねない
-                .padding(.bottom, -Design.keyboardScreenBottomPadding)
+                // キーの下に余白があるときは、一番下の段のキーに線を重ねない
+                .padding(.bottom, -Design.keyboardScreenBottomPadding(context: variableStates.layoutContext))
                 .allowsHitTesting(false)
             grip(width: 6, height: 48)
                 .padding(.leading, leftOutside)

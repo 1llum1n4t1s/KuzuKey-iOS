@@ -103,7 +103,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             case .flags:
                 return "旗"
             case .recent:
-                return "よく使う絵文字"
+                return "履歴"
             }
         }
 
@@ -210,8 +210,11 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         return emojis.reduce(into: [:]) { result, element in
             // 同梱の一覧には同じ絵文字が二度載っている分類がある
             var seen: Set<String> = []
-            result[element.key] = element.value.filter { seen.insert($0).inserted }.map {
+            result[element.key] = element.value.map {
                 getEmojiDataItem(for: $0, genre: element.key, replacements: replacements)
+            }.filter {
+                // 履歴では、肌の色を変えた絵文字が、検索で選んだものと重なることがある
+                seen.insert(element.key == .recent ? $0.emoji : $0.base).inserted
             }
         }
     }
@@ -220,10 +223,15 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         VStack(spacing: 0) {
             emojiGrid
                 .frame(maxHeight: .infinity)
-            genreBar
-                .frame(height: metrics.categoryBarHeight)
-            footer
-                .frame(height: metrics.footerHeight)
+            // 続けて押す絵文字に重ならず、一覧の位置も動かないよう、肌の色などの候補は分類と入れ替えて出す
+            Group {
+                if variants.isEmpty {
+                    genreBar
+                } else {
+                    variantBar
+                }
+            }
+            .frame(height: metrics.categoryBarHeight)
         }
         .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
@@ -247,6 +255,9 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     private var emojiGrid: some View {
         ScrollView(.vertical) {
+            if selectedGenre == .recent, self.emojis[.recent, default: []].isEmpty {
+                PaletteEmptyHistory<Extension>(message: "使った絵文字がここに並びます")
+            }
             LazyVGrid(
                 columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
                 spacing: 0
@@ -282,15 +293,26 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .buttonStyle(EmojiButtonStyle<Extension>())
     }
 
+    /// 分類の左右に、検索と大きさのボタンを並べる。
     private var genreBar: some View {
         HStack(spacing: 0) {
+            searchButton
             ForEach(allGenre) { genre in
-                if !self.emojis[genre, default: []].isEmpty {
+                // 履歴は、まだ空でも場所が分かるように出しておく
+                if genre == .recent || !self.emojis[genre, default: []].isEmpty {
                     genreButton(genre)
                 }
             }
+            // 狭いときは、分類の幅を優先する
+            if variableStates.interfaceSize.width >= 200 {
+                expandButton
+            }
         }
         .padding(.horizontal, 7.5)
+    }
+
+    private var barIconSize: CGFloat {
+        min(18, gridWidth / CGFloat(Genre.allCases.count + 2) * 0.7)
     }
 
     private func genreButton(_ genre: Genre) -> some View {
@@ -299,7 +321,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             self.selectedGenre = genre
         } label: {
             Image(systemName: genre.icon)
-                .font(.system(size: min(18, gridWidth / CGFloat(Genre.allCases.count) * 0.7), weight: isSelected ? .semibold : .regular))
+                .font(.system(size: barIconSize, weight: isSelected ? .semibold : .regular))
         }
     }
 
@@ -308,60 +330,31 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         variableStates.isComposing ? [] : variableStates.resultModel.results
     }
 
-    private var footer: some View {
-        let isNarrow = variableStates.interfaceSize.width < 200
-        return HStack(spacing: metrics.footerSpacing) {
-            PaletteReturnKey<Extension>()
-            if !isNarrow || variants.isEmpty {
-                searchButton
-            }
-            if !variants.isEmpty {
-                variantList
-            }
-            // 狭いときと候補があるときは、検索と候補の幅を優先する
-            if !isNarrow, variants.isEmpty {
-                expandButton
-            }
-            PaletteDeleteKey<Extension>()
-        }
-        .padding(.horizontal, 7.5)
-    }
-
     private var searchButton: some View {
-        Button {
-            KeyboardFeedback<Extension>.tabOrOtherKey()
+        PaletteCategoryButton<Extension, _>(title: "絵文字を検索", isSelected: false) {
             self.action.finishComposition()
             self.action.registerActions([
                 .moveTab(.system(.user_japanese)),
                 .setUpsideComponent(.search([.emoji])),
             ], variableStates: variableStates)
         } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                if variants.isEmpty {
-                    // 文字が入らない幅では、虫眼鏡だけにする
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 0) {
-                            Text("検索")
-                            Spacer(minLength: 0)
-                        }
-                        Color.clear.frame(width: 0, height: 0)
-                    }
-                }
-            }
-            .font(.subheadline)
-            .lineLimit(1)
-            .foregroundStyle(theme.textColor.color)
-            .padding(.horizontal, variants.isEmpty ? min(10, gridWidth * 0.03) : 0)
-            // 候補を並べている間は、虫眼鏡だけに縮める
-            .frame(minWidth: 0, maxWidth: variants.isEmpty ? .infinity : metrics.footerButtonWidth(44))
-            .frame(height: metrics.footerButtonHeight)
-            .background(PanelButtonBackground<Extension>(isSelected: false))
-            .frame(height: metrics.footerHeight)
-            .contentShape(Rectangle())
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: barIconSize))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("絵文字を検索"))
+    }
+
+    private var variantBar: some View {
+        HStack(spacing: 0) {
+            variantList
+            PaletteCategoryButton<Extension, _>(title: "絵文字の分類に戻る", isSelected: false) {
+                self.clearReplacementCandidates()
+            } label: {
+                Image(systemName: "xmark.circle.fill")
+                    .font(.system(size: 18))
+            }
+            .frame(width: 44)
+        }
+        .padding(.horizontal, 7.5)
     }
 
     private var variantList: some View {
@@ -382,12 +375,12 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                     .accessibilityLabel(accessibilityLabel ?? name)
                             }
                         }
-                        .font(.system(size: metrics.footerButtonHeight * 0.7))
+                        .font(.system(size: metrics.categoryBarHeight * 0.6))
                         .foregroundStyle(theme.resultTextColor.color)
                         .frame(minWidth: 44)
-                        .frame(height: metrics.footerButtonHeight)
+                        .frame(height: metrics.categoryBarHeight)
                     }
-                    .buttonStyle(EmojiButtonStyle<Extension>(hitHeight: metrics.footerHeight))
+                    .buttonStyle(EmojiButtonStyle<Extension>())
                     .disabled(!data.candidate.inputable)
                     .contextMenu {
                         ResultContextMenuView(candidate: data.candidate, displayResetLearningButton: false)
@@ -396,12 +389,11 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: metrics.footerHeight)
+        .frame(height: metrics.categoryBarHeight)
     }
 
     private var expandButton: some View {
-        Button {
-            KeyboardFeedback<Extension>.tabOrOtherKey()
+        PaletteCategoryButton<Extension, _>(title: "絵文字の大きさを変える", isSelected: false) {
             let newValue = expandLevel.next()
             self.expandLevel = newValue
             variableStates.keyboardInternalSettingManager.update(\.emojiTabExpandModePreference) { value in
@@ -409,15 +401,8 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             }
         } label: {
             Image(systemName: expandLevel.icon)
-                .font(.system(size: 18))
-                .foregroundStyle(theme.textColor.color)
-                .frame(width: metrics.footerButtonWidth(44), height: metrics.footerButtonHeight)
-                .background(PanelButtonBackground<Extension>(isSelected: false))
-                .frame(height: metrics.footerHeight)
-                .contentShape(Rectangle())
+                .font(.system(size: barIconSize))
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("絵文字の大きさを変える"))
     }
 
     /// 絵文字の置き換え候補を消す。入力中は変換候補を表示しているので消さない。
@@ -466,8 +451,6 @@ private enum EmojiFileCache {
 
 private struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
     @Environment(Extension.Theme.self) private var theme
-    /// 見た目より広く反応させるときの、押せる高さ
-    var hitHeight: CGFloat?
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -475,7 +458,6 @@ private struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtens
                 configuration.isPressed ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
                 in: RoundedRectangle(cornerRadius: 8)
             )
-            .frame(height: hitHeight)
             .contentShape(Rectangle())
     }
 }

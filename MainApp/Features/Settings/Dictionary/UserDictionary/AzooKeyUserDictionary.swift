@@ -88,7 +88,10 @@ struct AzooKeyUserDictionaryView: View {
         UserDictionaryDataListView(variables: variables)
             .onAppear {
                 let sync = DictionarySyncManager.shared
-                if sync.openDictionary !== variables {
+                if let open = sync.openDictionary as? UserDictManagerVariables {
+                    // ほかのタブでも開いているときは、同じ一覧を使う。別々に持つと、片方の保存でもう片方の変更が消える
+                    variables = open
+                } else {
                     // 画面を作ってから開くまでに、同期で変わっていることがある
                     variables.reload()
                     sync.openDictionary = variables

@@ -20,7 +20,7 @@ public struct AdditionalSystemDictionarySetting: Codable {
 }
 ```
 
-設定変更は **メインアプリ → 設定 → 絵文字と顔文字** で行います。変更は即時キーボードに反映されます。
+設定変更は **メインアプリ → 辞書 → 絵文字と顔文字** で行います。変更は即時キーボードに反映されます。
 
 ## 絵文字変換
 
@@ -36,17 +36,17 @@ public struct AdditionalSystemDictionarySetting: Codable {
 絵文字辞書ファイルはバージョン毎の **プリビルドテキスト (`emoji_dict_E16.0.txt` など)** として **`EmojiDictionary`** に格納されます。作り方は [Tools/emoji-dictionary](../../Tools/emoji-dictionary/README.md) にあります。 絵文字データを有する`TextReplacer`をAzooKeyKanaKanjiConverterに渡すことで処理を実行します。
 
 ### 更新
-* 新しい iOS で絵文字が追加された場合、本体アプリ起動時に **MessageView** で更新ダイアログ（例: `iOS18_4_new_emoji`）を表示します。
-* 「更新」を押すと `AdditionalDictManager().userDictUpdate()` が走り、最新辞書を共有領域に配置します。
+* 本体アプリの起動時に `UserDictionaryUpdater.needsRebuild` を確かめ、必要なら変換用の辞書を自動で作り直して共有領域に置きます。確認の画面は出しません。
+* 辞書の中身を変えたら `UserDictionaryUpdater.buildSource` の番号を上げます。上げないと、既存の利用者の辞書が作り直されません。
 
-iOS / iPadOS のアップデート直後に新しい絵文字を使うには、一度本体アプリを開いて辞書更新を完了させる必要があります。
+iOS / iPadOS やアプリの更新の後に新しい絵文字を変換で使うには、一度本体アプリを開く必要があります。
 
 ## 絵文字タブ (Ver 2.1 導入)
 iOS 標準絵文字キーボードを模したタブを実装し、倍率変更など独自機能を提供しています。
 
 ### ユーザ設定による最適化
 1. **肌の色バリエーションの記憶**
-2. **よく使う絵文字**（単なる「最近」ではなく使用頻度でランキング）
+2. **履歴**（単なる「最近」ではなく使用頻度でランキング。検索から入れた絵文字も含む）
 3. **倍率の記録**
 
 最適化データはキーボード内部に保存され、コンテナアプリケーションからは不可視です。

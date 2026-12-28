@@ -121,6 +121,14 @@ public struct TabDependentDesign {
             .intersection(gridBounds)
     }
 
+    /// 押したキーの上に出す拡大表示を、キーボードの上端で切れないように下げる量。
+    /// - Parameters:
+    ///   - extent: 拡大表示が、キーの上端から上へ出る高さ
+    ///   - keyMinY: キーの並びの中での、キーの上端の位置
+    @MainActor func suggestInset(extent: CGFloat, keyMinY: CGFloat) -> CGFloat {
+        max(0, extent - (interfaceHeight - keysHeight) - keyMinY)
+    }
+
     /// キーの並びの左右に残る余白。
     var horizontalMargin: CGFloat {
         max(0, (interfaceWidth - keysWidth) / 2)
@@ -128,7 +136,7 @@ public struct TabDependentDesign {
 
     // resultViewの幅を全体から引いたもの。キーを配置して良い部分の高さ。
     @MainActor var keysHeight: CGFloat {
-        interfaceHeight - (Design.keyboardBarHeight(interfaceHeight: interfaceHeight, context: layoutContext) + 12)
+        interfaceHeight - Design.keyboardBarAreaHeight(interfaceHeight: interfaceHeight, context: layoutContext)
     }
 
     /// This property is equivarent to `CGSize(width: keyViewWidth, height: keyViewHeight)`. if you want to use only either of two, call `keyViewWidth` or `keyViewHeight` directly.
@@ -221,8 +229,24 @@ public enum Design {
         }
     }
 
-    public static var keyboardScreenBottomPadding: CGFloat {
-        2
+    /// iOS 26以降の縦向きのiPhoneでは、キーボードの表示域の上に、iOSが約18ptの余白を足す。
+    /// 標準のキーボードと全体の高さをそろえるため、その分だけバーのまわりを詰める。
+    /// iPhone 17 Pro（幅402pt）の画面で測ったもの。横向きとiPadは測っていないので変えない。
+    private static func isBelowSystemTopMargin(context: KeyboardLayoutContext) -> Bool {
+        guard #available(iOS 26, *), context.idiom == .phone else {
+            return false
+        }
+        return layoutMode(context: context) == .phoneVertical
+    }
+
+    /// 一番下の段のキーの下に空ける余白
+    public static func keyboardScreenBottomPadding(context: KeyboardLayoutContext) -> CGFloat {
+        isBelowSystemTopMargin(context: context) ? 0 : 2
+    }
+
+    /// バーの上下に空ける余白の合計
+    private static func barVerticalMargin(context: KeyboardLayoutContext) -> CGFloat {
+        isBelowSystemTopMargin(context: context) ? 0 : 12
     }
 
     /// This property calculate suitable width for normal keyView.
@@ -230,11 +254,10 @@ public enum Design {
         context: KeyboardLayoutContext,
         upsideComponent: UpsideComponent?
     ) -> CGFloat {
-        keyboardHeight(context: context, upsideComponent: upsideComponent) + keyboardScreenBottomPadding
+        keyboardHeight(context: context, upsideComponent: upsideComponent) + keyboardScreenBottomPadding(context: context)
     }
 
     /// screenWidthに依存して決定する
-    /// 12はresultViewのpadding
     public static func keyboardHeight(
         context: KeyboardLayoutContext,
         upsideComponent: UpsideComponent? = nil
@@ -258,32 +281,36 @@ public enum Design {
         case .padHorizontal: 5 / 18 * width
         }
         // 上に出す部品の高さは、数字の段で変えない
-        return contentHeight * (scale + numberRowScale(context: context) - 1) + 12
+        return contentHeight * (scale + numberRowScale(context: context) - 1) + barVerticalMargin(context: context)
     }
 
-    /// 数字の段を出したときに、12を除いた高さを何倍にするか。キーの並びだけを4段分から5段分に広げる。
+    /// 数字の段を出したときに、バーの上下の余白を除いた高さを何倍にするか。キーの並びだけを4段分から5段分に広げる。
     private static func numberRowScale(context: KeyboardLayoutContext) -> CGFloat {
         context.hasNumberRow ? 1 + (1 - barHeightRatio(context: context)) / 4 : 1
     }
 
     /// 数字の段が無いときの高さを、今の表示での高さに直す。保存する高さは、数字の段が無いときの値にそろえる。
     public static func heightAddingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
-        (height - 12) * numberRowScale(context: context) + 12
+        let margin = barVerticalMargin(context: context)
+        return (height - margin) * numberRowScale(context: context) + margin
     }
 
     public static func heightRemovingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
-        (height - 12) / numberRowScale(context: context) + 12
+        let margin = barVerticalMargin(context: context)
+        return (height - margin) / numberRowScale(context: context) + margin
     }
 
     /// 予測候補を出したiOS標準のキーボードと、下の地球儀の段までの高さをそろえる。
     /// 幅402ptのiPhoneで測ると、キーの並びは209pt、このキーボードの表示域にあたる高さは262pt。
+    /// iOS 26以降は、iOSが上に足す余白の18ptを引いて244ptにする。
     /// 標準の高さは幅に比例せず、幅414pt以上のiPhoneでだけ10pt高くなる。
     private static func phoneVerticalContentHeight(context: KeyboardLayoutContext) -> CGFloat {
         // iPadのフローティング表示は、標準のキーボードも幅に合わせて縮む
         if context.idiom == .pad {
             return 51 / 74 * max(0, context.containerWidth)
         }
-        return context.containerWidth < 414 ? 248 : 258
+        let height: CGFloat = isBelowSystemTopMargin(context: context) ? 244 : 248
+        return context.containerWidth < 414 ? height : height + 10
     }
 
     /// 横向きの標準の高さは、予測候補の段を含めて188pt。
@@ -321,13 +348,28 @@ public enum Design {
         interfaceHeight: CGFloat,
         context: KeyboardLayoutContext
     ) -> CGFloat {
-        (heightRemovingNumberRow(interfaceHeight, context: context) - 12) * barHeightRatio(context: context)
+        (heightRemovingNumberRow(interfaceHeight, context: context) - barVerticalMargin(context: context)) * barHeightRatio(context: context)
     }
 
-    /// 数字の段が無いときの、12を除いた高さに占めるバーの割合
+    /// バーと、その上下の余白を合わせた高さ。この全体を、候補を押せる範囲にする。
+    static func keyboardBarAreaHeight(
+        interfaceHeight: CGFloat,
+        context: KeyboardLayoutContext
+    ) -> CGFloat {
+        keyboardBarHeight(interfaceHeight: interfaceHeight, context: context) + barVerticalMargin(context: context)
+    }
+
+    /// 数字の段が無いときの、バーの上下の余白を除いた高さに占めるバーの割合
     private static func barHeightRatio(context: KeyboardLayoutContext) -> CGFloat {
         switch layoutMode(context: context) {
-        case .phoneVertical: context.idiom == .pad ? 37 / 204 : 39 / 248
+        case .phoneVertical:
+            if context.idiom == .pad {
+                37 / 204
+            } else if isBelowSystemTopMargin(context: context) {
+                35 / 244
+            } else {
+                39 / 248
+            }
         case .padVertical: 31 / 180
         case .phoneHorizontal: 28 / 153
         case .padHorizontal: 9 / 55

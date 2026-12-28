@@ -36,8 +36,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 .frame(maxHeight: .infinity)
             categoryBar
                 .frame(height: metrics.categoryBarHeight)
-            footer
-                .frame(height: metrics.footerHeight)
         }
         .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
@@ -56,6 +54,9 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
 
     private var symbolList: some View {
         ScrollView(.vertical) {
+            if symbols.isEmpty {
+                PaletteEmptyHistory<Extension>(message: "使った記号がここに並びます")
+            }
             LazyVGrid(
                 columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
                 spacing: 0
@@ -109,9 +110,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     private var categoryBar: some View {
         HStack(spacing: 0) {
             ForEach(SymbolListCategory.allCases, id: \.self) { category in
-                if category != .recent || !recentSymbols.isEmpty {
-                    categoryButton(category)
-                }
+                categoryButton(category)
             }
         }
         .padding(.horizontal, 7.5)
@@ -132,27 +131,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
             }
             .font(.system(size: min(17, metrics.gridWidth / CGFloat(SymbolListCategory.allCases.count) * 0.5), weight: isSelected ? .semibold : .regular))
         }
-    }
-
-    private var footer: some View {
-        HStack(spacing: metrics.footerSpacing) {
-            PaletteReturnKey<Extension>()
-            Button {
-                KeyboardFeedback<Extension>.click()
-                self.action.registerAction(.input(" "), variableStates: variableStates)
-            } label: {
-                Text("空白")
-                    .font(.subheadline)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.4)
-                    .foregroundStyle(theme.textColor.color)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: metrics.footerButtonHeight)
-            }
-            .buttonStyle(SymbolButtonStyle<Extension>(hitHeight: metrics.footerHeight))
-            PaletteDeleteKey<Extension>()
-        }
-        .padding(.horizontal, 7.5)
     }
 
     private func updateRecentSymbols() {
@@ -301,9 +279,6 @@ enum SymbolListCategory: CaseIterable {
 }
 
 private struct SymbolButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
-    /// 見た目より高くする場合の、押せる範囲の高さ
-    var hitHeight: CGFloat?
-
     @Environment(Extension.Theme.self) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
@@ -314,7 +289,6 @@ private struct SymbolButtonStyle<Extension: ApplicationSpecificKeyboardViewExten
                     .fill(color.color)
                     .blendMode(color.blendMode)
             }
-            .frame(height: hitHeight)
             .contentShape(Rectangle())
     }
 }

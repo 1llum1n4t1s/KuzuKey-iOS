@@ -134,6 +134,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     private let tabDesign: TabDependentDesign
     private let size: CGSize
     private let hitRect: CGRect?
+    /// キーの並びの中での上端の位置
+    private let minY: CGFloat
     @Binding private var isSuggesting: Bool
     // サジェストの種類（View側の表示用）
     @State private var flickSuggestType: FlickSuggestType?
@@ -143,11 +145,12 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
-    public init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, isSuggesting: Binding<Bool>, hitRect: CGRect? = nil) {
+    public init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, isSuggesting: Binding<Bool>, hitRect: CGRect? = nil, minY: CGFloat = .infinity) {
         self.model = model
         self.tabDesign = tabDesign
         self.size = size
         self.hitRect = hitRect
+        self.minY = minY
         self._isSuggesting = isSuggesting
     }
 
@@ -657,7 +660,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         .overlay { self.model.label(width: size.width, theme: theme, states: variableStates, color: nil) }
         .overlay(alignment: .center) {
             if let flickSuggestType, !self.flickMap().isEmpty {
-                UnifiedFlickSuggestView<Extension>(model: model, tabDesign: tabDesign, size: size, suggestType: flickSuggestType)
+                UnifiedFlickSuggestView<Extension>(model: model, tabDesign: tabDesign, size: size, keyMinY: minY, suggestType: flickSuggestType)
             }
         }
         .overlay(alignment: .bottom) {
@@ -665,7 +668,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 let (arr, direction) = linearVariations()
                 let variationsModel = QwertyVariationsModel(arr, direction: direction)
                 let baseLabel = self.model.label(width: size.width, theme: theme, states: variableStates, color: nil)
-                UnifiedQwertySuggestView<Extension>(baseLabel: baseLabel, variationsModel: variationsModel, tabDesign: tabDesign, size: size, suggestType: qwertySuggestType)
+                UnifiedQwertySuggestView<Extension>(baseLabel: baseLabel, variationsModel: variationsModel, tabDesign: tabDesign, size: size, keyMinY: minY, suggestType: qwertySuggestType)
             }
         }
     }

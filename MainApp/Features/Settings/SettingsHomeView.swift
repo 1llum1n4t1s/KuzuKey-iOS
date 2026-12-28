@@ -1,17 +1,13 @@
 import AzooKeyUtils
 import KeyboardViews
-import StoreKit
 import SwiftUI
 
 @MainActor
 struct SettingsHomeView: View {
-    @Environment(\.requestReview) private var requestReview
     @Environment(AppRouter.self) private var router
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
-    @Environment(RequestReviewManager.self) private var reviewPrompt
     @State private var searchQuery = ""
     @State private var zenzaiEnabled = EnableZenzai.value
-    @State private var userDictionaryCount = UserDictionary.get()?.items.count
 
     private var trimmedQuery: String {
         searchQuery.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -25,10 +21,15 @@ struct SettingsHomeView: View {
                     KeyboardActivationSection()
                     Section {
                         ForEach(SettingsCategory.allCases) { category in
-                            NavigationLink(value: SettingsRoute.category(category)) {
-                                categoryLabel(category)
+                            // 専用のタブがある分類は、ここには並べない
+                            if let summary = category.summary {
+                                NavigationLink(value: SettingsRoute.category(category)) {
+                                    IconSummaryRow(title: category.title, summary: summary, systemImage: category.systemImage) {
+                                        currentValue(of: category)
+                                    }
+                                }
+                                .accessibilityIdentifier("settings-category-\(category.rawValue)")
                             }
-                            .accessibilityIdentifier("settings-category-\(category.rawValue)")
                         }
                     }
                 } else {
@@ -43,17 +44,13 @@ struct SettingsHomeView: View {
             .navigationTitle("設定")
             .navigationBarTitleDisplayMode(.large)
             .searchable(text: $searchQuery, placement: .navigationBarDrawer(displayMode: .always), prompt: Text("設定を検索"))
-            .navigationDestination(for: SettingsRoute.self, destination: destination)
+            .navigationDestination(for: SettingsRoute.self) { $0.destination }
             .onChange(of: trimmedQuery.isEmpty) {
                 // 検索結果の中で設定を変えたときに、分類の現在値へ反映する
                 reloadCurrentValues()
             }
             .onReloadSettings(perform: reloadCurrentValues)
-            .onAppear {
-                if reviewPrompt.shouldTryRequestReview, reviewPrompt.shouldRequestReview() {
-                    requestReview()
-                }
-            }
+            .requestsReviewOnReturn()
         }
     }
 
@@ -61,31 +58,13 @@ struct SettingsHomeView: View {
         // アプリの検索欄などで開いたキーボードの中で、入力方法を変えていることがある
         keyboardConfiguration.reloadLayouts()
         zenzaiEnabled = EnableZenzai.value
-        userDictionaryCount = UserDictionary.get()?.items.count
-    }
-
-    private func categoryLabel(_ category: SettingsCategory) -> some View {
-        IconSummaryRow(title: category.title, summary: category.summary, systemImage: category.systemImage) {
-            currentValue(of: category)
-        }
     }
 
     @ViewBuilder
     private func currentValue(of category: SettingsCategory) -> some View {
-        switch category {
-        case .inputMethod:
-            CurrentInputMethodLabel()
-        case .conversion:
-            // フルアクセスがオフの間は、キーボードの中で変えた値を読めない
-            if keyboardConfiguration.hasFullAccess {
-                Text(zenzaiEnabled ? "Zenzai オン" : "Zenzai オフ")
-            }
-        case .dictionary:
-            if let userDictionaryCount {
-                Text("\(userDictionaryCount)語")
-            }
-        case .appearance, .support:
-            EmptyView()
+        // フルアクセスがオフの間は、キーボードの中で変えた値を読めない
+        if category == .conversion, keyboardConfiguration.hasFullAccess {
+            Text(zenzaiEnabled ? "Zenzai オン" : "Zenzai オフ")
         }
     }
 
@@ -115,30 +94,6 @@ struct SettingsHomeView: View {
                     HiddenKeyboardChangesNote()
                 }
             }
-        }
-    }
-
-    @ViewBuilder
-    private func destination(for route: SettingsRoute) -> some View {
-        switch route {
-        case let .category(category):
-            SettingsCategoryView(category: category)
-        case .zenzai:
-            ZenzaiSettingView()
-        case .userDictionary:
-            AzooKeyUserDictionaryView()
-        case .dictionarySync:
-            DictionarySyncView()
-        case .additionalDictionary:
-            AdditionalDictManageView()
-        case .pastePermission:
-            PasteFromOtherAppsPermissionTipsView()
-        case .contact:
-            ContactView()
-        case .updateHistory:
-            UpdateHistoryView()
-        case .licenses:
-            OpenSourceSoftwaresLicenseView()
         }
     }
 }

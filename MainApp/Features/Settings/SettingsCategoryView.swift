@@ -1,10 +1,24 @@
 import SwiftUI
 
+/// 1つの分類だけを開くタブ。
+struct SettingsCategoryTabView: View {
+    let category: SettingsCategory
+
+    var body: some View {
+        NavigationStack {
+            SettingsCategoryView(category: category, titleDisplayMode: .large)
+                .requestsReviewOnReturn()
+                .navigationDestination(for: SettingsRoute.self) { $0.destination }
+        }
+    }
+}
+
 @MainActor
 struct SettingsCategoryView: View {
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
 
     let category: SettingsCategory
+    var titleDisplayMode = NavigationBarItem.TitleDisplayMode.inline
 
     /// キーボードの中で変えられる項目がある、最後の見出し。注記は画面に1つだけ出す
     private var lastChangeableGroupID: SettingsCategory.Group.ID? {
@@ -34,6 +48,6 @@ struct SettingsCategoryView: View {
             }
         }
         .navigationTitle(Text(category.title))
-        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarTitleDisplayMode(titleDisplayMode)
     }
 }

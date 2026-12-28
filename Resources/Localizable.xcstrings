@@ -441,16 +441,6 @@
         }
       }
     },
-    "フリックとローマ字の切り替え、キーの動作" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch between flick and QWERTY, key behavior"
-          }
-        }
-      }
-    },
     "ライブ変換、Zenzai、変換候補、学習" : {
       "localizations" : {
         "en" : {
@@ -1685,6 +1675,28 @@
         }
       }
     },
+    "使った絵文字がここに並びます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Emoji you use appear here"
+          }
+        }
+      }
+    },
+    "使った記号がここに並びます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbols you use appear here"
+          }
+        }
+      }
+    },
     "保存" : {
       "localizations" : {
         "en" : {
@@ -1848,6 +1860,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choose another image, or try again when you’re online."
+          }
+        }
+      }
+    },
+    "同じボタンをもう一度押すと、元のキーボードに戻ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap the same button again to return to the keyboard."
           }
         }
       }
@@ -2878,6 +2901,17 @@
         }
       }
     },
+    "絵文字の分類に戻る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to emoji categories"
+          }
+        }
+      }
+    },
     "絵文字の大きさを変える" : {
       "localizations" : {
         "en" : {
@@ -2994,16 +3028,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flags"
-          }
-        }
-      }
-    },
-    "よく使う絵文字" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Frequently used emoji"
           }
         }
       }
@@ -4545,17 +4569,6 @@
         }
       }
     },
-    "文字のキーに戻ります" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Returns to the letter keys"
-          }
-        }
-      }
-    },
     "予測候補に戻る" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5069,17 +5082,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Above the keys, tap the smiley button for emoji or 記号 for symbols."
-          }
-        }
-      }
-    },
-    "左下の「あいう」などのキーで、元のキーボードに戻ります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tap the key at the bottom left, such as あいう, to return to the keyboard."
           }
         }
       }
@@ -6568,16 +6570,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "There is data from a newer version of KuzuKey that cannot be read. Update KuzuKey."
-          }
-        }
-      }
-    },
-    "単語の登録と同期、連絡先、絵文字と顔文字" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Word registration and sync, contacts, emoji and kaomoji"
           }
         }
       }

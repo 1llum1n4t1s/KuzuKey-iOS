@@ -7,6 +7,8 @@ final class AppRouter {
     enum Tab: Hashable {
         case tips
         case theme
+        case inputMethod
+        case dictionary
         case settings
     }
 
@@ -24,6 +26,8 @@ final class AppRouter {
             // フルアクセスが要る項目と「設定」アプリを開くボタンがある分類
             selectedTab = .settings
             settingsPath = [.category(.appearance)]
+        } else if url.host?.lowercased() == "settings", url.lastPathComponent.lowercased() == "input-method" {
+            selectedTab = .inputMethod
         } else if url.host?.lowercased() == "settings" {
             selectedTab = .settings
             settingsPath = []

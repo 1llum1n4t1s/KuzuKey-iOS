@@ -20,7 +20,7 @@ Except for "User dictionary sync" below, the following information is used only 
 | What the keyboard learns from the conversions you confirm | Ordering of conversion candidates | Stored. You can turn it off or reset it in the settings |
 | User dictionary, settings, and themes (including photos you choose) | Conversion and appearance | Stored. You can edit or delete them in the App |
 | Emoji and symbols you use often, and the skin tones you choose | Order and appearance of the lists | Stored |
-| Words that iOS provides to keyboards (such as your text replacements and the first and last names in your contacts) | Conversion candidates. Not used if you turn off the setting for the iOS user dictionary (on by default) | The list is not stored |
+| Words that iOS provides to keyboards (such as your text replacements and the first and last names in your contacts) | Conversion candidates. Not used if you turn off "Also use the iOS user dictionary" in the "Dictionaries" tab (on by default) | The list is not stored |
 | Names and organization names in your contacts, with their phonetic readings | Conversion candidates. The App reads your contacts directly only when you turn on the setting and allow access to contacts and full access | The list is not stored |
 | Copied text | Copy history of the keyboard. Used only when you turn on the setting and allow full access. In the App itself, copied text is read when you use a paste button | Only the copy history is stored. It is deleted when you turn the setting off |
 
@@ -28,7 +28,7 @@ If you confirm a word from iOS or a name from your contacts as a conversion cand
 
 ## User dictionary sync
 
-If you choose a folder in "Sync with Other Devices" in the settings, the App saves the contents of your user dictionary to a file in that folder and reads the files of your other devices in the same folder. This is off by default.
+If you choose a folder in "Sync with Other Devices" in the "Dictionaries" tab, the App saves the contents of your user dictionary to a file in that folder and reads the files of your other devices in the same folder. This is off by default.
 
 - The saved information is: the words you registered, their readings, their types (such as personal or place names), comments added on other devices, the time of each change, deleted words and their readings, a random device number created by the App, the kind of device (iPhone or iPad), and the version of the App. It does not include the text you type, what the keyboard learns, or your contacts.
 - The files are not encrypted. If you choose a cloud storage folder, that service sends the files to its servers and stores them. The policy of the service you choose applies.

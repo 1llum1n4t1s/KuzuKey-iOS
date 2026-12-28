@@ -51,7 +51,7 @@ public struct UnifiedKeysView<Extension: ApplicationSpecificKeyboardViewExtensio
                 let keyView = UnifiedGenericKeyView<Extension>(model: item.model, tabDesign: tabDesign, size: info.size, isSuggesting: Binding(
                     get: { activeSuggestKeys.contains(keyID) },
                     set: { newValue in if newValue { activeSuggestKeys.insert(keyID) } else { activeSuggestKeys.remove(keyID) } }
-                ), hitRect: info.hitRect)
+                ), hitRect: info.hitRect, minY: info.position.y - info.size.height / 2)
                 contentGenerator(keyView, item.position)
                     .zIndex(activeSuggestKeys.contains(keyID) ? 1 : 0)
                     .frame(width: info.contentSize.width, height: info.contentSize.height)

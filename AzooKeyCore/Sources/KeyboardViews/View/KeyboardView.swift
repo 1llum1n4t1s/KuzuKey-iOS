@@ -75,7 +75,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         } else {
             currentBodyHeight
         }
-        return bodyHeight + Design.keyboardScreenBottomPadding + componentOverlayHeight
+        return bodyHeight + Design.keyboardScreenBottomPadding(context: variableStates.layoutContext) + componentOverlayHeight
     }
 
     @ViewBuilder
@@ -92,7 +92,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             }
             .frame(
                 width: variableStates.containerWidth,
-                height: currentBodyHeight + Design.keyboardScreenBottomPadding
+                height: currentBodyHeight + Design.keyboardScreenBottomPadding(context: variableStates.layoutContext)
             )
     }
 
@@ -153,12 +153,12 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                                 .id(variableStates.settingsRevision)
                         }
                             .frame(
-                                height: Design.keyboardBarHeight(
+                                height: Design.keyboardBarAreaHeight(
                                     interfaceHeight: variableStates.interfaceSize.height,
                                     context: variableStates.layoutContext
-                                ) + 12
+                                )
                             )
-                            // 上下の余白もタップできるよう、6ptずつ候補バーに含めています。
+                            // 上下の余白もタップできるよう、候補バーに含めています。
                             .contentShape(Rectangle())
                         let tab = defaultTab ?? variableStates.tabManager.existentialTab()
                         keyboardView(tab: tab)
@@ -176,7 +176,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                     ),
                     extension: Extension.self
                 )
-                .padding(.bottom, Design.keyboardScreenBottomPadding)
+                .padding(.bottom, Design.keyboardScreenBottomPadding(context: variableStates.layoutContext))
                 .onChange(of: variableStates.resultModel.results.isEmpty) { (_, isEmpty) in
                     if isEmpty {
                         self.isResultViewExpanded = false
@@ -207,6 +207,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             }
         }
         .frame(height: totalBackgroundHeight)
+        .withoutScrollEdgeEffect()
         .onChange(of: variableStates.settingsRevision) {
             // 本体アプリで先に選んだときは、もう聞かない
             self.needsLayoutChoice = Extension.SettingProvider.needsLayoutChoice
@@ -262,5 +263,18 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             custard.interface = interface
         }
         return custard
+    }
+}
+
+private extension View {
+    /// iOS 26以降がスクロールの端に付けるぼかしを消す。
+    /// キーボードの中は一覧もバーも低いので、一番上の段や候補までぼけてしまう。
+    @ViewBuilder
+    func withoutScrollEdgeEffect() -> some View {
+        if #available(iOS 26, *) {
+            self.scrollEdgeEffectHidden()
+        } else {
+            self
+        }
     }
 }

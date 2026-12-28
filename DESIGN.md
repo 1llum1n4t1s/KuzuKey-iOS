@@ -12,12 +12,21 @@ colors:
   key-pressed-dark: "#2B2C2E"
   keyboard-dark: "#000000"
 typography:
-  key-single:
-    fontFamily: "SF Pro, Hiragino Sans"
+  key-kana:
+    fontFamily: "Hiragino Sans"
+    fontSize: "23pt"
+  key-lowercase:
+    fontFamily: "SF Pro"
     fontSize: "25pt"
-  key-multiple:
-    fontFamily: "SF Pro, Hiragino Sans"
+  key-uppercase:
+    fontFamily: "SF Pro"
     fontSize: "22pt"
+  key-label-ja:
+    fontFamily: "Hiragino Sans"
+    fontSize: "16pt"
+  key-label-latin:
+    fontFamily: "SF Pro"
+    fontSize: "17pt"
 rounded:
   key: "9pt"
   bar-item: "8pt"
@@ -91,7 +100,7 @@ components:
 ## Layout
 
 - キーボードの高さは iOS 標準に合わせ、配列を切り替えても変えない。移動するキーには押した先を書く。配列・キーの並び・高さ・バーを変える前に [docs/design/keyboard-layout.md](docs/design/keyboard-layout.md) を読む。
-- 設定は5つの分類のグループ化リスト。検索欄はいつも見せる。
+- 設定の5つの分類のうち、「入力方法」と「辞書」は専用のタブで直接開き、残りを「設定」タブに並べる。「設定」の検索欄はいつも見せ、専用のタブの項目も見つかるようにする。iPhone のタブは5つが上限なので、これ以上増やさない。
 
 ## Elevation & Depth
 

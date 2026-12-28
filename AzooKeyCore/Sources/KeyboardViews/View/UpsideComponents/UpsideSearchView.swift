@@ -103,6 +103,11 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     }
     private func pressed(candidate: any ResultViewItemData) {
         if case .text(let value) = candidate.label {
+            if target == [.emoji] {
+                variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) {
+                    $0.setUsed(base: value, for: .system(.emoji))
+                }
+            }
             self.action.registerAction(.insertMainDisplay(value), variableStates: variableStates)
         }
     }

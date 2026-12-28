@@ -1,4 +1,3 @@
-import CustardKit
 import KeyboardThemes
 import SwiftUI
 
@@ -7,11 +6,9 @@ import SwiftUI
 struct PaletteMetrics {
     let keysHeight: CGFloat
     let gridWidth: CGFloat
-    private let interfaceWidth: CGFloat
 
     init(_ variableStates: VariableStates) {
-        self.interfaceWidth = variableStates.interfaceSize.width
-        self.gridWidth = max(0, interfaceWidth - 15)
+        self.gridWidth = max(0, variableStates.interfaceSize.width - 15)
         self.keysHeight = max(0, TabDependentDesign(
             width: 1,
             height: 1,
@@ -24,67 +21,26 @@ struct PaletteMetrics {
         max(minimumBarHeight, min(48, keysHeight * 0.18))
     }
 
-    var footerHeight: CGFloat {
-        max(minimumBarHeight, min(56, keysHeight * 0.2))
-    }
-
     /// 押しやすい44ptを保つ。低い横向きでは、一覧が見えなくならないように縮める。
     private var minimumBarHeight: CGFloat {
         min(44, keysHeight * 0.22)
     }
-
-    var footerButtonHeight: CGFloat {
-        max(0, footerHeight - 6)
-    }
-
-    /// 下の段のボタンのすき間
-    var footerSpacing: CGFloat {
-        min(6, interfaceWidth * 0.02)
-    }
-
-    /// 下の段のボタンの幅。枠を狭くしたときは、はみ出さないように縮める。
-    func footerButtonWidth(_ width: CGFloat) -> CGFloat {
-        min(width, interfaceWidth * 0.14)
-    }
 }
 
-/// 下の段の左端に置く、文字のキーへ戻るキー。戻る先を「あいう」「ABC」「123」で示す。
-struct PaletteReturnKey<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @Environment(VariableStates.self) private var variableStates
+/// 履歴がまだ無いときに、一覧の代わりに出す案内。
+struct PaletteEmptyHistory<Extension: ApplicationSpecificKeyboardViewExtension>: View {
+    let message: LocalizedStringKey
+
+    @Environment(Extension.Theme.self) private var theme
 
     var body: some View {
-        let metrics = PaletteMetrics(variableStates)
-        SimpleKeyView<Extension>(
-            model: SimpleKeyModel<Extension>(
-                keyLabelType: .text(variableStates.tabManager.returnTabLabel),
-                unpressedKeyColorType: .special,
-                pressActions: [.moveTab(.system(.last_tab))]
-            ),
-            width: metrics.footerButtonWidth(48),
-            height: metrics.footerButtonHeight,
-            hitHeight: metrics.footerHeight
-        )
-        .accessibilityHint(Text("文字のキーに戻ります"))
-    }
-}
-
-/// 下の段の右端に置く削除キー。
-struct PaletteDeleteKey<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @Environment(VariableStates.self) private var variableStates
-
-    var body: some View {
-        let metrics = PaletteMetrics(variableStates)
-        SimpleKeyView<Extension>(
-            model: SimpleKeyModel<Extension>(
-                keyLabelType: .image("delete.left"),
-                unpressedKeyColorType: .special,
-                pressActions: [.delete(1)],
-                longPressActions: .init(repeat: [.delete(1)])
-            ),
-            width: metrics.footerButtonWidth(48),
-            height: metrics.footerButtonHeight,
-            hitHeight: metrics.footerHeight
-        )
+        Text(message)
+            .font(.subheadline)
+            .foregroundStyle(theme.resultTextColor.color)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 7.5)
+            .padding(.vertical, 16)
     }
 }
 

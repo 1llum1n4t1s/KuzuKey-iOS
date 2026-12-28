@@ -1,6 +1,6 @@
 import Foundation
 
-/// 設定画面の最初に並ぶ分類。
+/// 設定の分類。`summary`がある分類は設定画面に並び、無い分類は専用のタブで開く。
 enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case inputMethod
     case conversion
@@ -27,11 +27,10 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
-    var summary: LocalizedStringResource {
+    var summary: LocalizedStringResource? {
         switch self {
-        case .inputMethod: "フリックとローマ字の切り替え、キーの動作"
+        case .inputMethod, .dictionary: nil
         case .conversion: "ライブ変換、Zenzai、変換候補、学習"
-        case .dictionary: "単語の登録と同期、連絡先、絵文字と顔文字"
         case .appearance: "文字サイズ、音と振動、片手モード"
         case .support: "使い方、お問い合わせ、アプリの情報"
         }

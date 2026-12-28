@@ -66,8 +66,9 @@ enum KeyboardPreviewSizing: Equatable {
             orientation: orientation
         ) {
             let context = MainAppDesign.keyboardLayoutContext(containerWidth: size.width, orientation: orientation)
-            let height = Design.heightAddingNumberRow(size.height - Design.keyboardScreenBottomPadding, context: context)
-            return CGSize(width: size.width, height: height + Design.keyboardScreenBottomPadding)
+            let bottomPadding = Design.keyboardScreenBottomPadding(context: context)
+            let height = Design.heightAddingNumberRow(size.height - bottomPadding, context: context)
+            return CGSize(width: size.width, height: height + bottomPadding)
         }
         // キーボードを一度も開いていない間は保存したサイズがないので、画面の幅で組んでから縮めます。
         let width = MainAppDesign.screenWidth(orientation: orientation) ?? fallbackWidth
@@ -80,7 +81,7 @@ enum KeyboardPreviewSizing: Equatable {
                 context: context,
                 upsideComponent: nil
             ) * CGFloat(AzooKeySettingProvider.keyboardHeight)
-            + Design.keyboardScreenBottomPadding
+            + Design.keyboardScreenBottomPadding(context: context)
         )
     }
 
@@ -141,7 +142,7 @@ struct KeyboardPreview: View {
         if let resolvedHeight = sizing.initialResolvedSize?.height {
             variableStates.interfaceSize.height = max(
                 0,
-                resolvedHeight - Design.keyboardScreenBottomPadding
+                resolvedHeight - Design.keyboardScreenBottomPadding(context: variableStates.layoutContext)
             )
         }
         variableStates.resultModel.setResults([
@@ -229,7 +230,7 @@ struct KeyboardPreview: View {
     }
 
     private var keyboardHeight: CGFloat {
-        variableStates.interfaceSize.height + Design.keyboardScreenBottomPadding
+        variableStates.interfaceSize.height + Design.keyboardScreenBottomPadding(context: variableStates.layoutContext)
     }
 
     private var displaySize: CGSize {
@@ -289,7 +290,7 @@ struct KeyboardPreview: View {
         if let resolvedKeyboardHeight {
             variableStates.interfaceSize.height = max(
                 0,
-                resolvedKeyboardHeight - Design.keyboardScreenBottomPadding
+                resolvedKeyboardHeight - Design.keyboardScreenBottomPadding(context: variableStates.layoutContext)
             )
         }
     }
