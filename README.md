@@ -31,7 +31,7 @@ git clone https://github.com/1llum1n4t1s/KuzuKey-iOS --recursive
 
 本家の変更を取り込みやすくするため、プロジェクト・ターゲット・モジュール・型の名前は azooKey のままにしています。
 
-構成は [docs/design/architecture.md](docs/design/architecture.md)、テストの方法は [docs/tests.md](docs/tests.md) にあります。絵文字の辞書の作り方は [Tools/emoji-dictionary](Tools/emoji-dictionary/README.md) にあります。`docs` のうち `design` と規約・プライバシーポリシー以外は、本家から取り込んだ文書です。
+構成は [docs/design/architecture.md](docs/design/architecture.md)、テストの方法は [docs/tests.md](docs/tests.md) にあります。絵文字の辞書の作り方は [Tools/emoji-dictionary](Tools/emoji-dictionary/README.md) にあります。`docs` のうち `design`、`app-store`（App Store の掲載情報）、規約・プライバシーポリシー以外は、本家から取り込んだ文書です。
 
 ## 規約とプライバシー
 
