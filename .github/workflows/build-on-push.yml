@@ -9,6 +9,7 @@ on:
     paths-ignore:
       - '**/*.md'
       - 'docs/**'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,12 +19,131 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# 無料枠で同時に動くmacOSのジョブは5つまでです。1回のpushのジョブをこれ以下に保つと、待ち時間が出ません。
-
 jobs:
-  build:
-    name: Xcode Build
-    runs-on: macos-15
+  # 公開リポジトリなので、mainへのpushだけを自前のMacで動かし、PRはGitHubの環境で確かめます。
+  # Mac側でも、mainへのpushとmainでの手動実行のほかは、ジョブの開始前に断ります。
+  mac:
+    name: Build and Test (Mac)
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, macOS, kuzukey-ios]
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      # チェックアウト先の外に置いて、次の実行でも差分だけをビルドします。
+      DERIVED_DATA: ${{ github.workspace }}/../DerivedData
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          submodules: true
+          persist-credentials: false
+
+      # @Test を付け忘れたテストは、実行されないままビルドもテストも成功する
+      - name: Check for tests without @Test
+        run: |
+          if grep -rnE 'func test' AzooKeyCore/Tests azooKeyTests | grep -v '@Test'; then
+            exit 1
+          fi
+
+      - name: Create simulators
+        run: |
+          rm -rf TestResults && mkdir -p TestResults
+          xcodebuild -version
+          xcrun simctl list devices | sed -nE 's/^ +kuzukey-ci-(iphone|ipad) \(([0-9A-F-]{36})\).*/\2/p' | while read -r id; do
+            xcrun simctl shutdown "$id" || true
+            xcrun simctl delete "$id"
+          done
+          iphone=$(xcrun simctl create kuzukey-ci-iphone 'iPhone 18 Pro')
+          ipad=$(xcrun simctl create kuzukey-ci-ipad 'iPad mini (A17 Pro)')
+          echo "IPHONE_ID=$iphone" >> "$GITHUB_ENV"
+          echo "IPAD_ID=$ipad" >> "$GITHUB_ENV"
+          # 起動はビルドの間に済ませる
+          xcrun simctl boot "$iphone"
+          xcrun simctl boot "$ipad"
+
+      - name: Release build
+        run: |
+          xcodebuild build -project azooKey.xcodeproj \
+            -scheme MainApp -sdk iphoneos -configuration Release \
+            -derivedDataPath "$DERIVED_DATA/app" \
+            CODE_SIGNING_ALLOWED=NO > TestResults/build.log || { tail -n 200 TestResults/build.log; exit 1; }
+
+      - name: Build packages for macOS
+        if: ${{ !cancelled() }}
+        # TODO: add KeyboardViews
+        run: |
+          for target in CustardKit SwiftUIUtils KeyboardThemes; do
+            swift build --package-path AzooKeyCore --scratch-path "$DERIVED_DATA/packages" --target "$target"
+          done
+
+      - name: Run CustardKit tests
+        if: ${{ !cancelled() }}
+        working-directory: AzooKeyCore
+        run: |
+          xcodebuild test -scheme CustardKitTests -destination 'platform=macOS' \
+            -derivedDataPath "$DERIVED_DATA/custard" | tee ../TestResults/custard.log
+
+      - name: Run keyboard regression tests
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild test -project azooKey.xcodeproj -scheme KeyboardLayoutTests \
+            -destination "platform=iOS Simulator,id=$IPHONE_ID" \
+            -derivedDataPath "$DERIVED_DATA/keyboard" \
+            -resultBundlePath TestResults/keyboard.xcresult \
+            -collect-test-diagnostics never \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO | tee TestResults/keyboard.log
+
+      # 上のテストの生成物を使い回すとパッケージのリンクに失敗するので、置き場所を分ける
+      - name: Run keyboard extension tests
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild test -project azooKey.xcodeproj -scheme azooKeyTests \
+            -destination "platform=iOS Simulator,id=$IPHONE_ID" \
+            -derivedDataPath "$DERIVED_DATA/extension" \
+            -resultBundlePath TestResults/azooKeyTests.xcresult \
+            -collect-test-diagnostics never \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee TestResults/azooKeyTests.log
+
+      - name: Run app UI tests
+        if: ${{ !cancelled() }}
+        run: |
+          xcodebuild test -project azooKey.xcodeproj -scheme AppUITests \
+            -destination "platform=iOS Simulator,id=$IPHONE_ID" \
+            -destination "platform=iOS Simulator,id=$IPAD_ID" \
+            -derivedDataPath "$DERIVED_DATA/ui" \
+            -resultBundlePath TestResults/app.xcresult \
+            -only-testing:azooKeyUITests/LayoutAdaptationUITests \
+            -collect-test-diagnostics never \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee TestResults/app.log
+
+      - name: Delete simulators
+        if: always()
+        run: |
+          for id in ${IPHONE_ID:-} ${IPAD_ID:-}; do
+            xcrun simctl shutdown "$id" || true
+            xcrun simctl delete "$id"
+          done
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: mac-results
+          path: TestResults
+          if-no-files-found: warn
+          retention-days: 14
+
+  pull_request:
+    name: Build (pull request)
+    if: github.event_name == 'pull_request'
+    # iOS 27.1 SDKが入っているGitHub公式のプレビューイメージを使っています。
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
@@ -32,7 +152,6 @@ jobs:
         with:
           submodules: true
 
-      # @Test を付け忘れたテストは、実行されないままビルドもテストも成功する
       - name: Check for tests without @Test
         run: |
           if grep -rnE 'func test' AzooKeyCore/Tests azooKeyTests | grep -v '@Test'; then
@@ -42,17 +161,7 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.3"
-
-      - name: Cache DerivedData
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/Library/Developer/Xcode/DerivedData
-            AzooKeyCore/.build
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-build-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-build-
+          xcode-version: "27.1"
 
       - name: Build Project
         run: |
@@ -63,7 +172,6 @@ jobs:
                      CODE_SIGNING_ALLOWED=NO
 
       - name: Build packages for macOS
-        # TODO: add KeyboardViews
         run: |
           swift build --package-path AzooKeyCore --target CustardKit
           swift build --package-path AzooKeyCore --target SwiftUIUtils
@@ -76,92 +184,11 @@ jobs:
             -scheme CustardKitTests \
             -destination 'platform=macOS'
 
-  xcode_27:
-    name: ${{ matrix.name }} (Xcode 27.1)
-    # 時間のかかるビルド・回帰・UIテストはmainへのマージ後に実行します。
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    # iOS 27.1 SDKが入っているGitHub公式のプレビューイメージを使っています。
-    runs-on: xcode-27
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Release Build
-            id: build
-          - name: Layout Tests
-            id: layout-tests
-    defaults:
-      run:
-        shell: bash
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          submodules: true
-
-      - name: Set up Xcode
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: "27.1"
-
-      - name: Cache DerivedData
-        uses: actions/cache@v6
-        with:
-          path: ~/Library/Developer/Xcode/DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-${{ matrix.id }}-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-${{ matrix.id }}-
-
-      - name: Build with Xcode 27.1
-        if: matrix.id == 'build'
-        run: |
-          mkdir -p TestResults
-          xcodebuild build -project azooKey.xcodeproj \
-            -scheme MainApp -sdk iphoneos -configuration Release \
-            CODE_SIGNING_ALLOWED=NO | tee TestResults/build.log
-
-      - name: Run keyboard regression tests
-        if: matrix.id == 'layout-tests'
-        run: |
-          mkdir -p TestResults
-          xcodebuild test -project azooKey.xcodeproj -scheme KeyboardLayoutTests \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
-            -resultBundlePath TestResults/keyboard.xcresult \
-            -collect-test-diagnostics never \
-            -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=NO | tee TestResults/keyboard.log
-
-      # 上のテストの生成物を使い回すとパッケージのリンクに失敗するので、置き場所を分ける（キャッシュの範囲には入れる）
-      - name: Run keyboard extension tests
-        if: matrix.id == 'layout-tests' && !cancelled()
-        run: |
-          mkdir -p TestResults
-          xcodebuild test -project azooKey.xcodeproj -scheme azooKeyTests \
-            -derivedDataPath ~/Library/Developer/Xcode/DerivedData/azooKeyTests \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
-            -resultBundlePath TestResults/azooKeyTests.xcresult \
-            -collect-test-diagnostics never \
-            -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
-            | tee TestResults/azooKeyTests.log
-
-      - name: Upload build and test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: xcode-27-${{ matrix.id }}-results
-          path: TestResults
-          if-no-files-found: warn
-          retention-days: 14
-
   app_ui_tests:
-    name: App UI Tests (${{ matrix.name }})
-    # 端末ごとに実行環境を分け、ビルドを終えてからシミュレータを起動します。
-    # Xcode 27のプレビューイメージでは、アプリの操作中に止まることがよくあるので、
-    # 対応する最小のiOS 18系で動かします。iOS 27はLayout Testsで確かめます。
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    name: App UI Tests (iOS 18, ${{ matrix.name }})
+    # 対応する最小のiOS 18系で動かします。Macには iOS 18のシミュレータを入れられないので、GitHubの環境を使います。
+    # iOS 27は上のMacのジョブで確かめます。
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: macos-15
     timeout-minutes: 40
     strategy:
