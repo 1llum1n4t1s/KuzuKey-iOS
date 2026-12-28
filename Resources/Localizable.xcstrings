@@ -6304,32 +6304,12 @@
         }
       }
     },
-    "同じ Google アカウントか、同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keeps the words in \"KuzuKey User Dictionary\" the same on every device that uses the same Google Account or the same folder. Works with KuzuKey on iPhone, iPad, and Windows."
-          }
-        }
-      }
-    },
     "Google ドライブで同期を始める" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Start Syncing with Google Drive"
-          }
-        }
-      }
-    },
-    "Google にログインします。KuzuKey が読み書きするのは、自分で作った同期用のファイルだけです。ほかの端末でも、同じ Google アカウントを選びます。パソコンの Google ドライブのフォルダーを選んだ Windows 版とは、そろいません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Signs in to Google. KuzuKey reads and writes only the sync files it created. Choose the same Google Account on your other devices. KuzuKey for Windows does not sync with this if it uses a folder from Google Drive for desktop."
           }
         }
       }
@@ -6474,82 +6454,12 @@
         }
       }
     },
-    "iCloud Drive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。選ぶ画面で灰色になるサービスは、フォルダーを選ぶ操作に対応していません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose a folder you share with your other devices, such as one in iCloud Drive. On Windows, choose the same folder in \"ほかの PC との同期\". Services that appear dimmed in the picker do not support choosing folders."
-          }
-        }
-      }
-    },
-    "同期の内容" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What Is Synced"
-          }
-        }
-      }
-    },
-    "始めるときに、それぞれの端末の単語を合わせます。その後は、追加、変更、削除をほかの端末にも反映します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "When you start, the words on each device are combined. After that, words you add, change, or delete are updated on the other devices too."
-          }
-        }
-      }
-    },
-    "この端末では、KuzuKey のアプリを開いたときと、単語を編集したときに同期します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This device syncs when you open the KuzuKey app and when you edit words."
-          }
-        }
-      }
-    },
-    "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は、この端末だけで使います。「言える」にした活用も、この端末だけの設定です。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time and random conversions, words whose reading contains letters or numbers, and very long words stay on this device only. Verb conjugation settings also stay on this device."
-          }
-        }
-      }
-    },
     "この端末だけで使う単語" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Words on This Device Only"
-          }
-        }
-      }
-    },
-    "同期用のファイルに保存する情報" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "What Is Saved in the Sync Files"
-          }
-        }
-      }
-    },
-    "単語と読みを、KuzuKey では暗号化せずに保存します。自分だけが使うアカウントやフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "KuzuKey saves words and readings without encrypting them. Choose an account or folder that only you use. The service you choose determines how the saved files are handled."
           }
         }
       }
@@ -6710,6 +6620,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check the available storage on your device, sync on the “Sync with Other Devices” screen, and then try again."
+          }
+        }
+      }
+    },
+    "ほかの iPhone、iPad、Windows 版でも、同じ Google アカウントかフォルダーを選んでください。単語は暗号化せずに保存します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the same Google Account or folder on your other iPhone, iPad, or Windows devices. Words are saved without encryption."
+          }
+        }
+      }
+    },
+    "KuzuKey のキーボードを開いてから、このアプリに戻ると同期します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To sync, open the KuzuKey keyboard, then return to this app."
+          }
+        }
+      }
+    },
+    "使うには、「設定」アプリで連絡先へのアクセスを許可してください。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To use this, allow access to contacts in the Settings app."
+          }
+        }
+      }
+    },
+    "一緒に同期する単語" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Also Sync"
+          }
+        }
+      }
+    },
+    "ほかの端末のユーザ辞書に加わり、オフにすると消えます。暗号化せずに保存します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added to the user dictionary on your other devices, and removed when you turn this off. Saved without encryption."
+          }
+        }
+      }
+    },
+    "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は同期しません。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Time and random conversions, words whose reading contains letters or numbers, and very long words are not synced."
+          }
+        }
+      }
+    },
+    "このアプリを開いたときと、単語を編集したときに同期します。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Syncs when you open this app and when you edit words."
+          }
+        }
+      }
+    },
+    "連絡先の名前" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contact Names"
+          }
+        }
+      }
+    },
+    "ふりがなのある氏名と会社名" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personal and company names that have a phonetic reading"
+          }
+        }
+      }
+    },
+    "iOSのユーザ辞書" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS User Dictionary"
+          }
+        }
+      }
+    },
+    "「設定」アプリで登録した単語。iOSが加える連絡先の名前も含みます" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Words you added in the Settings app. Includes the contact names that iOS adds"
           }
         }
       }

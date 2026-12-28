@@ -118,6 +118,14 @@ struct SyncState: Equatable, Sendable {
         }
     }
 
+    /// 置き場に書く内容。流すのをやめた名前の削除の印は、置き場のどのファイルにも無ければ書かない。
+    ///
+    /// 前の置き場の名前を、新しい置き場に書かないようにする。印は端末の記録に残すので、後からその名前が現れたら書く
+    func published(knownKeys: Set<SyncKey>) -> Self {
+        // 時刻が0の刻印は、流した単語だけが持つ
+        .init(entries: entries.filter { !$0.value.deleted || $0.value.stamp.at > 0 || knownKeys.contains($0.key) })
+    }
+
     mutating func pruneTombstones() {
         let tombstones = entries.filter(\.value.deleted)
         guard tombstones.count > Self.maxTombstones else {

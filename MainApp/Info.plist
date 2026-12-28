@@ -48,7 +48,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSContactsUsageDescription</key>
-	<string>Use contacts to better conversion using name data</string>
+	<string>KuzuKey uses the names in your contacts as conversion candidates. If you turn on syncing contact names, they are also saved to the folder or Google Drive you chose.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

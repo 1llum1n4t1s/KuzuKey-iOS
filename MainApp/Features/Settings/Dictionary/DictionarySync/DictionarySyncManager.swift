@@ -1,6 +1,8 @@
 import AuthenticationServices
 import AzooKeyUtils
+import Contacts
 import Foundation
+import KeyboardViews
 import SwiftUI
 import UIKit
 
@@ -153,8 +155,13 @@ final class DictionarySyncManager {
     /// 同期をやめる。記録は残し、また始めたときに、その間に消した単語が戻らないようにする
     ///
     /// Google の許可は取り消さない。取り消すと、同じアカウントのほかの端末の同期も止まる
+    ///
+    /// 流す設定もオフにする。次に別の置き場を選んだとき、確かめないまま連絡先の名前を書かないようにする
     func stop() {
         disconnect()
+        SyncsContacts.value = false
+        SyncsSystemDictionary.value = false
+        SystemLexiconFile.remove()
         saveSettings()
     }
 
@@ -346,6 +353,8 @@ final class DictionarySyncManager {
     /// - returns: 計算の間に、置き場を変えたか、同期をやめたときは`nil`
     private func merge(_ files: [DictionarySyncFile], destination: Destination) async throws -> DictionarySyncResult? {
         while self.destination == destination {
+            // 待つ間の編集を見落とさないように、一覧より先に読む
+            let imports = await Self.imports()
             let stored = UserDictionary.get()
             if stored == nil, UserDefaults.standard.data(forKey: "user_dict") != nil {
                 // 壊れた辞書を空とみなして上書きしない
@@ -368,6 +377,7 @@ final class DictionarySyncManager {
                     isRecordDamaged: stored == .damaged,
                     files: files,
                     entries: entries,
+                    imports: imports,
                     computer: computer,
                     appVersion: appVersion,
                     now: Self.now
@@ -403,6 +413,28 @@ final class DictionarySyncManager {
             return result
         }
         return nil
+    }
+
+    static var canReadContacts: Bool {
+        [.authorized, .limited].contains(CNContactStore.authorizationStatus(for: .contacts))
+    }
+
+    private static func imports() async -> [DictionarySyncSource: DictionarySyncSource.Content] {
+        // 許可を取り消されたときも、流した単語を消す
+        let syncsSystemDictionary = SyncsSystemDictionary.value && SemiStaticStates.shared.hasFullAccess
+        let syncsContacts = SyncsContacts.value && canReadContacts
+        return await Task.detached(priority: .userInitiated) {
+            var imports: [DictionarySyncSource: DictionarySyncSource.Content] = [:]
+            if syncsSystemDictionary {
+                imports[.systemDictionary] = SystemLexiconFile.load().map { .words($0) } ?? .unavailable
+            } else {
+                SystemLexiconFile.remove()
+            }
+            if syncsContacts {
+                imports[.contacts] = (try? ContactNames.load()).map { .words(Array($0)) } ?? .unavailable
+            }
+            return imports
+        }.value
     }
 
     private nonisolated static var now: UInt64 {

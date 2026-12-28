@@ -49,69 +49,25 @@ extension UIKeyboardType: @retroactive CustomDebugStringConvertible {
 
 /// 連絡先の氏名から変換の辞書を作る。読み出せないときは空を返す
 private func loadContactDictionary() -> [DicdataElement] {
-    let keys = [
-        CNContactFamilyNameKey,
-        CNContactPhoneticFamilyNameKey,
-        CNContactMiddleNameKey,
-        CNContactPhoneticMiddleNameKey,
-        CNContactGivenNameKey,
-        CNContactPhoneticGivenNameKey,
-        CNContactOrganizationNameKey,
-        CNContactPhoneticOrganizationNameKey,
-    ] as [NSString]
-
-    struct NamePair: Hashable {
-        var name: String
-        var phoneticName: String
-        var isValid: Bool {
-            !name.isEmpty && !phoneticName.isEmpty
-        }
-    }
-
-    var familyNames: Set<NamePair> = []
-    var middleNames: Set<NamePair> = []
-    var givenNames: Set<NamePair> = []
-    var orgNames: Set<NamePair> = []
-    var fullNames: Set<NamePair> = []
-
+    let names: Set<ImportedWord>
     do {
-        try CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
-            familyNames.update(with: NamePair(name: contact.familyName, phoneticName: contact.phoneticFamilyName))
-            middleNames.update(with: NamePair(name: contact.middleName, phoneticName: contact.phoneticMiddleName))
-            givenNames.update(with: NamePair(name: contact.givenName, phoneticName: contact.phoneticGivenName))
-            orgNames.update(with: NamePair(name: contact.organizationName, phoneticName: contact.phoneticOrganizationName))
-            fullNames.update(with: NamePair(
-                name: contact.familyName + contact.middleName + contact.givenName,
-                phoneticName: contact.phoneticFamilyName + contact.phoneticMiddleName + contact.phoneticGivenName
-            ))
-        }
+        names = try ContactNames.load()
     } catch {
         debug("連絡先を読み込めません", error)
         return []
     }
-
-    // 変換器はカタカナの読みで照合する
-    func element(_ item: NamePair, cid: Int, mid: Int, value: PValue) -> DicdataElement {
-        DicdataElement(word: item.name, ruby: item.phoneticName.toKatakana(), cid: cid, mid: mid, value: value)
+    return names.map { item in
+        let (cid, mid, value): (Int, Int, PValue) = switch item.kind {
+        case .surname: (CIDData.人名姓.cid, MIDData.人名姓.mid, -6)
+        case .middleName: (CIDData.人名一般.cid, MIDData.一般.mid, -6)
+        case .givenName: (CIDData.人名名.cid, MIDData.人名名.mid, -6)
+        case .fullName: (CIDData.人名一般.cid, MIDData.一般.mid, -10)
+        case .organization: (CIDData.固有名詞組織.cid, MIDData.組織.mid, -7)
+        case .systemDictionary: (CIDData.固有名詞.cid, MIDData.一般.mid, -6)
+        }
+        // 変換器はカタカナの読みで照合する
+        return DicdataElement(word: item.word, ruby: item.reading.toKatakana(), cid: cid, mid: mid, value: value)
     }
-
-    var dict: [DicdataElement] = []
-    for item in familyNames where item.isValid {
-        dict.append(element(item, cid: CIDData.人名姓.cid, mid: MIDData.人名姓.mid, value: -6))
-    }
-    for item in middleNames where item.isValid {
-        dict.append(element(item, cid: CIDData.人名一般.cid, mid: MIDData.一般.mid, value: -6))
-    }
-    for item in givenNames where item.isValid {
-        dict.append(element(item, cid: CIDData.人名名.cid, mid: MIDData.人名名.mid, value: -6))
-    }
-    for item in fullNames where item.isValid {
-        dict.append(element(item, cid: CIDData.人名一般.cid, mid: MIDData.一般.mid, value: -10))
-    }
-    for item in orgNames where item.isValid {
-        dict.append(element(item, cid: CIDData.固有名詞組織.cid, mid: MIDData.組織.mid, value: -7))
-    }
-    return dict
 }
 
 final class KeyboardViewController: UIInputViewController {
@@ -452,10 +408,19 @@ final class KeyboardViewController: UIInputViewController {
         self.dictionaryImportTask = Task { [weak self] in
             guard let self else { return }
             @KeyboardSetting(.useOSUserDict) var useOSUserDict
+            @KeyboardSetting(.syncsSystemDictionary) var syncsSystemDictionary
             var dict: [DicdataElement] = []
-            if useOSUserDict {
+            if useOSUserDict || (syncsSystemDictionary && self.hasFullAccess) {
                 let lexicon = await self.requestSupplementaryLexicon()
-                dict = lexicon.entries.map {entry in DicdataElement(word: entry.documentText, ruby: entry.userInput.toKatakana(), cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -6)}
+                if useOSUserDict {
+                    dict = lexicon.entries.map {entry in DicdataElement(word: entry.documentText, ruby: entry.userInput.toKatakana(), cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -6)}
+                }
+                if syncsSystemDictionary, self.hasFullAccess {
+                    let words = Set(lexicon.entries.map { ImportedWord(reading: $0.userInput, word: $0.documentText, kind: .systemDictionary) })
+                    Task.detached(priority: .utility) {
+                        SystemLexiconFile.save(words)
+                    }
+                }
             }
             @KeyboardSetting(.enableContactImport) var enableContactImport
             if enableContactImport && self.hasFullAccess && CNContactStore.authorizationStatus(for: .contacts) == .authorized {

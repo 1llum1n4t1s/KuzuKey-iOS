@@ -67,6 +67,10 @@ public struct DictionarySyncRecord: Equatable, Sendable {
     /// 自分が書いた（書こうとした）内容の指紋。新しいものほど後ろ
     private(set) var published: [String] = []
     private(set) var state = SyncState()
+    /// 連絡先や iOS のユーザ辞書から流した単語。この端末の一覧には出さない
+    private(set) var imported: [SyncKey: DictionarySyncSource] = [:]
+    /// 前の同期で流していた出どころ
+    private(set) var sources: Set<DictionarySyncSource> = []
 
     init() {}
 
@@ -79,6 +83,8 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         var clock: SyncClock
         var published: [String]
         var records: [DictionarySyncFormat.Line]
+        var imported: [ImportedKey]
+        var sources: [String]
     }
 
     private struct Loaded: Decodable {
@@ -86,6 +92,15 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         var clock: SyncClock
         var published: [String]
         var records: [DictionarySyncFormat.MaybeLine]
+        var imported: [ImportedKey]?
+        var sources: [String]?
+    }
+
+    private struct ImportedKey: Codable {
+        var reading: String
+        var word: String
+        var pos: String
+        var source: String
     }
 
     /// - Returns: 壊れていれば`nil`
@@ -106,6 +121,10 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         record.clock = loaded.clock
         record.published = loaded.published
         record.state = DictionarySyncFormat.state(from: loaded.records)
+        for item in loaded.imported ?? [] {
+            record.imported[.init(reading: item.reading, word: item.word, pos: item.pos)] = .init(rawValue: item.source)
+        }
+        record.sources = Set((loaded.sources ?? []).compactMap(DictionarySyncSource.init))
         return record
     }
 
@@ -114,7 +133,11 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             device: device,
             clock: clock,
             published: published,
-            records: state.sorted.map { DictionarySyncFormat.line($0.key, $0.value) }
+            records: state.sorted.map { DictionarySyncFormat.line($0.key, $0.value) },
+            imported: imported.sorted { $0.key < $1.key }.map { key, source in
+                .init(reading: key.reading, word: key.word, pos: key.pos, source: source.rawValue)
+            },
+            sources: sources.map(\.rawValue).sorted()
         ))
     }
 
@@ -196,13 +219,24 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
     }
 
+    private static func counts(of entries: [UserDictionaryEntryCore]) -> [SyncKey: Int] {
+        entries.reduce(into: [:]) { result, entry in
+            if let key = sharedKey(of: entry) {
+                result[key, default: 0] += 1
+            }
+        }
+    }
+
     // MARK: 編集
 
     /// 一覧での追加・変更・削除を記録する
     public mutating func recordEdit(from old: [UserDictionaryEntryCore], to new: [UserDictionaryEntryCore], now: UInt64) {
+        let oldCounts = Self.counts(of: old)
+        let newCounts = Self.counts(of: new)
         let old = Self.flags(of: old)
         let new = Self.flags(of: new)
-        let changed = Set(old.keys).union(new.keys).filter { old[$0] != new[$0] }
+        // ほかの端末から届いた単語と同じものを登録したときも、利用者の単語にする
+        let changed = Set(old.keys).union(new.keys).filter { old[$0] != new[$0] || newCounts[$0, default: 0] > oldCounts[$0, default: 0] }
         guard !changed.isEmpty else {
             return
         }
@@ -231,7 +265,20 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             for part in parts.intersection(unwanted).sorted() {
                 delete(word, part, now: now)
             }
-            add(word, flags, to: parts.subtracting(unwanted), comment: comment, now: now)
+            takeOver(word, parts.subtracting(unwanted), now: now)
+            add(word, flags, to: parts.subtracting(unwanted), comment: DictionarySyncSource.comments.contains(comment) ? "" : comment, now: now)
+        }
+    }
+
+    /// 流した単語と同じ単語を利用者が登録したら、利用者のものにする。流すのをやめても消えないように、印のコメントを外す
+    private mutating func takeOver(_ word: SyncKey, _ parts: Set<String>, now: UInt64) {
+        for part in parts.sorted() {
+            var key = word
+            key.pos = part
+            if let comment = state.entries[key]?.comment, DictionarySyncSource.comments.contains(comment) {
+                insert(word, part, comment: "", now: now)
+                imported[key] = nil
+            }
         }
     }
 
@@ -295,8 +342,10 @@ public struct DictionarySyncRecord: Equatable, Sendable {
     }
 
     /// 足りない品詞を、この端末での追加とする
-    /// - Parameter keepsDeletions: 削除の印がある単語と品詞は足さない
-    private mutating func reconcile(_ words: [SyncKey: Flags], keepsDeletions: Bool, now: UInt64) {
+    /// - Parameters:
+    ///   - keepsDeletions: 削除の印がある単語と品詞は足さない
+    ///   - takesOver: ほかの端末が流した単語と同じなら、利用者のものにする
+    private mutating func reconcile(_ words: [SyncKey: Flags], keepsDeletions: Bool, takesOver: Bool, now: UInt64) {
         let live = state.livePartsOfSpeech
         var deleted: [SyncKey: Set<String>] = [:]
         if keepsDeletions {
@@ -314,8 +363,84 @@ public struct DictionarySyncRecord: Equatable, Sendable {
                 flags.person = flags.person && deletedParts.isDisjoint(with: Flags.personParts)
                 flags.place = flags.place && !deletedParts.contains("place")
             }
+            // 品詞だけが変わった単語と、記録が壊れて出どころが分からない単語は、流した端末のものとして残す
+            if takesOver, deleted[word] == nil {
+                takeOver(word, parts, now: now)
+            }
             add(word, flags, to: parts, now: now)
         }
+    }
+
+    // MARK: ユーザ辞書の外の単語
+
+    /// 連絡先と iOS のユーザ辞書の単語を記録に足し、無くなったものを消す
+    private mutating func applyImports(_ contents: [DictionarySyncSource: DictionarySyncSource.Content]) {
+        // 流した後に、ほかの端末で消したかコメントを変えた単語は、利用者に任せる
+        imported = imported.filter { key, source in
+            state.entries[key].map { !$0.deleted && $0.comment == source.comment } ?? false
+        }
+        var wanted: [SyncKey: (key: SyncKey, source: DictionarySyncSource)] = [:]
+        for source in DictionarySyncSource.allCases {
+            guard case let .words(words) = contents[source] else {
+                continue
+            }
+            for item in words.sorted(by: { $0.kind.rawValue < $1.kind.rawValue }) {
+                guard let word = DictionarySyncFormat.key(reading: item.reading, word: item.word), !Self.looksLikeTemplate(word), wanted[word] == nil else {
+                    continue
+                }
+                var key = word
+                key.pos = item.partOfSpeech
+                wanted[word] = (key, source)
+            }
+        }
+        for (key, source) in imported.sorted(by: { $0.key < $1.key }) {
+            if case .unavailable = contents[source] {
+                continue
+            }
+            if wanted[key.wordOnly]?.key != key {
+                imported[key] = nil
+                state.merge(key, .init(comment: "", deleted: true, stamp: importStamp(for: key)))
+            }
+        }
+        let live = state.livePartsOfSpeech
+        // 別の品詞で消した単語も、同じ名前なら戻さない
+        let deletedElsewhere = Set(state.entries.filter { $0.value.deleted && $0.value.stamp.by != device }.map(\.key.wordOnly))
+        for (word, item) in wanted.sorted(by: { $0.key < $1.key }) {
+            if live[word] != nil {
+                // 同じ連絡先を使う別の端末か、入れ直す前のこの端末が流した単語
+                if let old = state.entries[item.key], !old.deleted, old.comment == item.source.comment {
+                    imported[item.key] = item.source
+                }
+                continue
+            }
+            // ほかの端末で消した単語は、流す設定を入れ直すまで戻さない
+            if deletedElsewhere.contains(word), sources.contains(item.source) {
+                continue
+            }
+            state.merge(item.key, .init(comment: item.source.comment, deleted: false, stamp: importStamp(for: item.key)))
+            imported[item.key] = item.source
+        }
+        for source in DictionarySyncSource.allCases {
+            switch contents[source] ?? .off {
+            case .off: sources.remove(source)
+            case .unavailable: break
+            case .words: sources.insert(source)
+            }
+        }
+    }
+
+    /// 流した単語の刻印。今ある記録をやっと上書きできるだけの古いものにして、まだ届いていない利用者の登録や編集が、いつ届いても勝つようにする
+    private func importStamp(for key: SyncKey) -> SyncStamp {
+        guard let old = state.entries[key]?.stamp else {
+            return .init(at: 0, seq: 0, by: device)
+        }
+        var clock = SyncClock(at: old.at, seq: old.seq)
+        return clock.next(now: 0, by: device)
+    }
+
+    /// 流した単語としてだけ記録にあるか
+    private func isOnlyImported(_ word: SyncKey, _ parts: Set<String>) -> Bool {
+        !parts.isEmpty && parts.allSatisfy { imported[.init(reading: word.reading, word: word.word, pos: $0)] != nil }
     }
 
     // MARK: 同期
@@ -324,12 +449,14 @@ public struct DictionarySyncRecord: Equatable, Sendable {
     /// - Parameters:
     ///   - record: 前の記録。初めて同期するときと、壊れているときは`nil`
     ///   - isRecordDamaged: 前の記録が壊れているか。前の同期の後にほかの端末で消した単語を、足し直さないようにする
+    ///   - imports: 連絡先と iOS のユーザ辞書の単語。無いものは流さない
     ///   - makeID: 新しい単語に付ける、重ならない番号
     public static func merge(
         record: Self?,
         isRecordDamaged: Bool = false,
         files: [DictionarySyncFile],
         entries: [UserDictionaryEntryCore],
+        imports: [DictionarySyncSource: DictionarySyncSource.Content] = [:],
         computer: String,
         appVersion: String,
         now: UInt64,
@@ -347,6 +474,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         // 上書きしないように、記録に足りない単語だけを覚えておき、合わせた後もまだ足りなければ足す
         let unrecorded = merged.unrecorded(in: entries)
         var devices: Set<String> = []
+        var knownKeys: Set<SyncKey> = []
         var hasNewerVersion = false
         for file in files {
             switch file.content {
@@ -356,13 +484,15 @@ public struct DictionarySyncRecord: Equatable, Sendable {
                     merged.clock.observe(newest)
                 }
                 merged.state.merge(state)
+                knownKeys.formUnion(state.entries.keys)
             case .newerVersion:
                 hasNewerVersion = true
             case .unusable, .unread:
                 break
             }
         }
-        merged.reconcile(unrecorded, keepsDeletions: record != nil || isRecordDamaged, now: now)
+        merged.reconcile(unrecorded, keepsDeletions: record != nil || isRecordDamaged, takesOver: !isRecordDamaged, now: now)
+        merged.applyImports(imports)
         merged.state.pruneTombstones()
 
         var ownDigest: String?
@@ -385,7 +515,8 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             }
         }
         devices.insert(merged.device)
-        let digest = try DictionarySyncFormat.digest(device: merged.device, state: merged.state)
+        let published = merged.state.published(knownKeys: knownKeys)
+        let digest = try DictionarySyncFormat.digest(device: merged.device, state: published)
         var publication: (name: String, data: Data)?
         if canPublish, ownDigest != digest {
             // 途中で止まっても自分のファイルと分かるように、書く前に指紋を残す
@@ -394,7 +525,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             merged.published = (merged.published.filter { !latest.contains($0) } + latest).suffix(maxPublished)
             publication = (
                 "\(merged.device).json",
-                try DictionarySyncFormat.deviceFile(device: merged.device, computer: computer, appVersion: appVersion, now: now, state: merged.state)
+                try DictionarySyncFormat.deviceFile(device: merged.device, computer: computer, appVersion: appVersion, now: now, state: published)
             )
         }
         return .init(
@@ -409,7 +540,7 @@ public struct DictionarySyncRecord: Equatable, Sendable {
 
     /// 記録に合わせた単語の一覧。共有できない単語と、動詞の印は、この端末のものを残す
     private func applied(to entries: [UserDictionaryEntryCore], makeID: () -> Int) -> [UserDictionaryEntryCore] {
-        let live = state.livePartsOfSpeech.mapValues(Flags.init)
+        let live = state.livePartsOfSpeech.filter { !isOnlyImported($0.key, $0.value) }.mapValues(Flags.init)
         let current = Self.flags(of: entries)
         var rewritten: Set<SyncKey> = []
         var result: [UserDictionaryEntryCore] = []

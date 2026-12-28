@@ -220,6 +220,32 @@ public extension KeyboardSettingKey where Self == EnableContactImport {
     static var enableContactImport: Self { .init() }
 }
 
+/// 連絡先の氏名を、ユーザ辞書の同期でほかの端末に流す設定
+public struct SyncsContacts: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "連絡先の名前"
+    public static let explanation: LocalizedStringResource = "ふりがなのある氏名と会社名"
+    public static let defaultValue = false
+    public static let key: String = "dictionary_sync_contacts"
+}
+
+public extension KeyboardSettingKey where Self == SyncsContacts {
+    static var syncsContacts: Self { .init() }
+}
+
+/// iOS のユーザ辞書の単語を、ユーザ辞書の同期でほかの端末に流す設定
+/// - note: 単語はキーボードが受け取り、App Group に書くので、フルアクセスがないと実現できない
+public struct SyncsSystemDictionary: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "iOSのユーザ辞書"
+    public static let explanation: LocalizedStringResource = "「設定」アプリで登録した単語。iOSが加える連絡先の名前も含みます"
+    public static let defaultValue = false
+    public static let key: String = "dictionary_sync_system_dictionary"
+    public static let requireFullAccess: Bool = true
+}
+
+public extension KeyboardSettingKey where Self == SyncsSystemDictionary {
+    static var syncsSystemDictionary: Self { .init() }
+}
+
 /// クリップボード履歴マネージャを有効化する設定
 /// - note: この機能はフルアクセスがないと実現できない
 public struct EnableClipboardHistoryManagerTab: BoolKeyboardSettingKey {

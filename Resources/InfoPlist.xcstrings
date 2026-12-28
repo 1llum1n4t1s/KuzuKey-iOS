@@ -29,13 +29,13 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Using name data in 'Contacts' app, KuzuKey can perform more accurate conversion."
+            "value" : "KuzuKey uses the names in your contacts as conversion candidates. If you turn on syncing contact names, they are also saved to the folder or Google Drive you chose."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "「連絡先」の氏名の情報を利用してより精度の高い変換を行うことができます。"
+            "value" : "連絡先の名前を変換候補に出します。「連絡先の名前」の同期をオンにすると、選んだフォルダーか Google ドライブにも保存します。"
           }
         }
       }

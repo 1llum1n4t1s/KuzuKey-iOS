@@ -12,6 +12,7 @@ struct DictionarySyncTests {
         var isRecordDamaged = false
         var entries: [Entry] = []
         var nextID = 0
+        var imports: [DictionarySyncSource: DictionarySyncSource.Content] = [:]
 
         var words: [String] {
             entries.map { "\($0.ruby)/\($0.word)" + ($0.isPersonName ? "/人" : "") + ($0.isPlaceName ? "/地" : "") + ($0.isVerb ? "/動" : "") }.sorted()
@@ -28,7 +29,7 @@ struct DictionarySyncTests {
             let files = folder.sorted { $0.key < $1.key }.map { DictionarySyncFile(name: $0.key, data: $0.value) }
             var id = nextID
             let result = try DictionarySyncRecord.merge(
-                record: record, isRecordDamaged: isRecordDamaged, files: files, entries: entries, computer: "iPhone", appVersion: "1.0.0", now: now
+                record: record, isRecordDamaged: isRecordDamaged, files: files, entries: entries, imports: imports, computer: "iPhone", appVersion: "1.0.0", now: now
             ) {
                 id += 1
                 return 1000 + id
@@ -108,6 +109,234 @@ struct DictionarySyncTests {
         phone.edit(now: 21) { $0.removeAll { $0.word == "会議室A" } }
         try phone.sync(&folder, now: 22)
         #expect(phone.words == ["やまだ/山田/人"])
+    }
+
+    private let contacts: [ImportedWord] = [
+        .init(reading: "ヤマダ", word: "山田", kind: .surname),
+        .init(reading: "やまだたろう", word: "山田太郎", kind: .fullName),
+        .init(reading: "Smith", word: "Smith", kind: .surname)
+    ]
+
+    @Test func importedWordsReachOnlyTheOtherDevices() throws {
+        var folder: [String: Data] = [:]
+        var phone = Device(entries: [entry("くずきー", "KuzuKey")])
+        var tablet = Device()
+        phone.imports = [
+            .contacts: .words(contacts),
+            .systemDictionary: .words([
+                .init(reading: "やまだ", word: "山田", kind: .systemDictionary),
+                .init(reading: "よろ", word: "よろしく", kind: .systemDictionary)
+            ])
+        ]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        #expect(phone.words == ["くずきー/KuzuKey"])
+        #expect(tablet.words == ["くずきー/KuzuKey", "やまだ/山田/人", "やまだたろう/山田太郎/人", "よろ/よろしく"])
+        try phone.sync(&folder, now: 3)
+        try #expect(phone.sync(&folder, now: 4).publication == nil)
+
+        // 読めないときは残し、連絡先から消えた名前と、流すのをやめた単語は消す
+        phone.imports = [.contacts: .words([contacts[0]]), .systemDictionary: .unavailable]
+        try phone.sync(&folder, now: 5)
+        try tablet.sync(&folder, now: 6)
+        #expect(tablet.words == ["くずきー/KuzuKey", "やまだ/山田/人", "よろ/よろしく"])
+        phone.imports = [:]
+        try phone.sync(&folder, now: 7)
+        try tablet.sync(&folder, now: 8)
+        #expect(tablet.words == ["くずきー/KuzuKey"])
+
+        // もう一度流すと戻る
+        phone.imports = [.contacts: .words([contacts[0]])]
+        try phone.sync(&folder, now: 9)
+        try tablet.sync(&folder, now: 10)
+        #expect(tablet.words == ["くずきー/KuzuKey", "やまだ/山田/人"])
+    }
+
+    @Test func importedWordDeletedOnAnotherDeviceStaysDeleted() throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device()
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        tablet.edit(now: 3) { $0.removeAll { $0.word == "山田" } }
+        try tablet.sync(&folder, now: 4)
+        try phone.sync(&folder, now: 5)
+        try phone.sync(&folder, now: 6)
+        try tablet.sync(&folder, now: 7)
+        #expect(tablet.words == ["やまだたろう/山田太郎/人"])
+        #expect(phone.words.isEmpty)
+
+        // 流す設定を入れ直すと戻る
+        phone.imports = [:]
+        try phone.sync(&folder, now: 8)
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 9)
+        try tablet.sync(&folder, now: 10)
+        #expect(tablet.words == ["やまだ/山田/人", "やまだたろう/山田太郎/人"])
+    }
+
+    /// 流した単語と同じ単語を登録したら、流すのをやめても残す
+    @Test(arguments: [false, true]) func registeredWordsSurviveTurningOffImports(isPerson: Bool) throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device(entries: [entry("やまだたろう", "山田太郎", person: true)])
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        phone.edit(now: 3) { $0.append(entry("やまだ", "山田", person: isPerson)) }
+        try phone.sync(&folder, now: 4)
+        let expected = [isPerson ? "やまだ/山田/人" : "やまだ/山田", "やまだたろう/山田太郎/人"]
+        #expect(phone.words == expected)
+        phone.imports = [:]
+        try phone.sync(&folder, now: 5)
+        try tablet.sync(&folder, now: 6)
+        #expect(phone.words == expected)
+        #expect(tablet.words == expected)
+    }
+
+    /// アプリを入れ直すか、同じ連絡先を使う端末が増えても、流した単語を消せる
+    @Test func importedWordsCanBeWithdrawnAfterReinstalling() throws {
+        var folder: [String: Data] = [:]
+        var old = Device()
+        old.imports = [.contacts: .words(contacts)]
+        try old.sync(&folder, now: 1)
+        var new = Device()
+        try new.sync(&folder, now: 2)
+        #expect(new.words.count == 2)
+        new.imports = old.imports
+        try new.sync(&folder, now: 3)
+        #expect(new.words.isEmpty)
+        new.imports = [:]
+        try new.sync(&folder, now: 4)
+        var tablet = Device()
+        try tablet.sync(&folder, now: 5)
+        #expect(tablet.words.isEmpty)
+    }
+
+    /// まだ届いていない登録は、後から流した同じ単語に負けない
+    @Test func unsharedRegistrationWinsOverLaterImport() throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device()
+        try tablet.sync(&folder, now: 1)
+        tablet.edit(now: 2) { $0.append(entry("やまだたろう", "山田太郎", person: true)) }
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 10)
+        try tablet.sync(&folder, now: 11)
+        #expect(tablet.words == ["やまだ/山田/人", "やまだたろう/山田太郎/人"])
+        try phone.sync(&folder, now: 12)
+        #expect(phone.words == ["やまだたろう/山田太郎/人"])
+        phone.imports = [:]
+        try phone.sync(&folder, now: 13)
+        try tablet.sync(&folder, now: 14)
+        #expect(tablet.words == ["やまだたろう/山田太郎/人"])
+        #expect(phone.words == tablet.words)
+    }
+
+    /// 届いた単語と同じものを登録したか、届いた単語を直したら、流した端末がやめても残す
+    @Test(arguments: [false, true]) func editedReceivedWordsSurvive(isDuplicate: Bool) throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device()
+        phone.imports = [.contacts: .words([contacts[0]])]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        tablet.edit(now: 3) { entries in
+            if isDuplicate {
+                entries.append(entry("やまだ", "山田", person: true))
+            } else {
+                entries[0].isPlaceName = true
+            }
+        }
+        let expected = tablet.words
+        phone.imports = [:]
+        try phone.sync(&folder, now: 4)
+        try tablet.sync(&folder, now: 5)
+        try phone.sync(&folder, now: 6)
+        #expect(tablet.words == expected)
+        #expect(!phone.words.isEmpty)
+    }
+
+    @Test func deletedNameDoesNotReturnFromAnotherSource() throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device()
+        let lexicon = DictionarySyncSource.Content.words([.init(reading: "やまだ", word: "山田", kind: .systemDictionary)])
+        phone.imports = [.contacts: .words([contacts[0]]), .systemDictionary: lexicon]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        tablet.edit(now: 3) { $0.removeAll() }
+        try tablet.sync(&folder, now: 4)
+        phone.imports = [.systemDictionary: lexicon]
+        try phone.sync(&folder, now: 5)
+        try tablet.sync(&folder, now: 6)
+        #expect(tablet.words.isEmpty)
+    }
+
+    @Test func receivedNamesCanBeWithdrawnAfterTheRecordIsDamaged() throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device()
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        tablet.record = nil
+        tablet.isRecordDamaged = true
+        try tablet.sync(&folder, now: 3)
+        phone.imports = [:]
+        try phone.sync(&folder, now: 4)
+        try tablet.sync(&folder, now: 5)
+        #expect(tablet.words.isEmpty)
+        #expect(phone.words.isEmpty)
+    }
+
+    @Test func withdrawnNamesAreNotWrittenToANewDestination() throws {
+        var folder: [String: Data] = [:]
+        var phone = Device(entries: [entry("くずきー", "KuzuKey")])
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 1)
+        phone.imports = [:]
+
+        // 同じ置き場に戻ったときは、ほかの端末に削除を伝える
+        var samePlace = phone
+        try samePlace.sync(&folder, now: 2)
+        var tablet = Device()
+        try tablet.sync(&folder, now: 3)
+        #expect(tablet.words == ["くずきー/KuzuKey"])
+
+        var newFolder: [String: Data] = [:]
+        try phone.sync(&newFolder, now: 2)
+        let text = String(decoding: try #require(newFolder.values.first), as: UTF8.self)
+        #expect(text.contains("KuzuKey"))
+        #expect(!text.contains("山田"))
+
+        // 前の置き場で受け取った端末が後から移ってきたら、名前を取り下げる
+        var moved = Device()
+        phone.imports = [.contacts: .words(contacts)]
+        var oldFolder: [String: Data] = [:]
+        try phone.sync(&oldFolder, now: 4)
+        try moved.sync(&oldFolder, now: 5)
+        #expect(moved.words.count == 3)
+        phone.imports = [:]
+        var emptyFolder: [String: Data] = [:]
+        try phone.sync(&emptyFolder, now: 6)
+        try moved.sync(&emptyFolder, now: 7)
+        try phone.sync(&emptyFolder, now: 8)
+        try moved.sync(&emptyFolder, now: 9)
+        #expect(moved.words == ["くずきー/KuzuKey"])
+        #expect(phone.words == moved.words)
+        try #expect(phone.sync(&emptyFolder, now: 10).publication == nil)
+    }
+
+    @Test func emptyLexiconKeepsTheSavedWords() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        #expect(SystemLexiconFile.load(from: url) == nil)
+        let word = ImportedWord(reading: "よろ", word: "よろしく", kind: .systemDictionary)
+        SystemLexiconFile.save([word], to: url)
+        SystemLexiconFile.save([], to: url)
+        #expect(SystemLexiconFile.load(from: url) == [word])
     }
 
     @Test func interruptedSyncKeepsTheOtherDevicesRecords() throws {

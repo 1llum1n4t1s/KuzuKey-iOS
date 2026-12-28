@@ -23,7 +23,7 @@ KuzuKey は、文の流れから漢字を選ぶ、iPhone と iPad の日本語�
 
 ■ 入力した文字を外へ送らない
 ・文字の入力と変換は、フルアクセスを許可しなくても使えます。
-・入力した文字、コピーした内容、連絡先を、開発者や外部のサーバーへ送りません。
+・入力した文字とコピーした内容を、外部へ送りません。連絡先の名前を保存するのは、ほかの端末との同期で選んだときだけです。保存先は、自分の Google ドライブか、選んだフォルダーです。
 ・広告も、利用状況の解析もありません。
 
 ■ 手になじむ入力
@@ -43,10 +43,10 @@ KuzuKey は、文の流れから漢字を選ぶ、iPhone と iPad の日本語�
 
 ■ 辞書
 ・よく使う単語や名前を登録できます。
-・Google ドライブにつなぐか、iCloud Drive などのフォルダーを選ぶと、登録した単語をほかの iPhone や iPad とそろえられます。同期は最初はオフです。
+・Google ドライブにつなぐか、iCloud Drive などのフォルダーを選ぶと、登録した単語をほかの iPhone や iPad とそろえられます。iOS のユーザ辞書と連絡先の名前も、選ぶと一緒に同期できます。同期は最初はオフです。
 
 ■ フルアクセスが必要な機能
-キーの振動、コピーの履歴、連絡先の名前を変換に使う機能は、フルアクセスを許可すると使えます。
+キーの振動、コピーの履歴、連絡先の名前を変換に使う機能、iOS のユーザ辞書の同期は、フルアクセスを許可すると使えます。
 
 ■ 使い始めかた
 アプリを開き、画面の案内に沿って「設定」でキーボードを追加してください。文字を打つ画面で地球儀のキーを長押しすると、KuzuKey に切り替わります。
@@ -87,8 +87,8 @@ How to test:
 3. Type "あついひはあついおちゃ". The text is converted to "暑い日は熱いお茶" as you type.
 
 - No account is required.
-- Typing and conversion work without Full Access and without a network connection. The app does not send typed text, clipboard content or contacts to us or any server.
-- Dictionary sync is optional and off by default. If the user signs in to Google, the app saves the user's registered words to the user's own Google Drive (drive.file scope, only files created by the app). We do not receive them.
-- Full Access is optional. It is used only for key haptics, clipboard history and using contact names as conversion candidates. Contacts and clipboard history are off by default.
+- Typing and conversion work without Full Access and without a network connection. The app does not send typed text or clipboard content to anyone. We never receive contacts.
+- Dictionary sync is optional and off by default. If the user signs in to Google, the app saves the user's registered words to the user's own Google Drive (drive.file scope, only files created by the app). We do not receive them. If the user also turns on "iOS User Dictionary" or "Contact Names" (both off by default), those words and names, with their readings, are saved to the same file.
+- Full Access is optional. It is used only for key haptics, clipboard history, using contact names as conversion candidates and syncing the iOS user dictionary. Contacts and clipboard history are off by default.
 - Some buttons in the keyboard's settings panel open our own container app (kuzukey://) so that the user can change settings. The keyboard does not open any other app.
 - KuzuKey is based on the open source project azooKey (MIT License). The license is shown in the app.

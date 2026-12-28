@@ -1,6 +1,8 @@
 import AuthenticationServices
 import AzooKeyUtils
+import Contacts
 import SwiftUI
+import SwiftUIUtils
 import UniformTypeIdentifiers
 
 /// ユーザ辞書を、選んだフォルダーか Google ドライブを通してほかの端末とそろえる設定
@@ -11,14 +13,19 @@ struct DictionarySyncView: View {
     @State private var isChoosingFolder = false
     @State private var isConfirmingStop = false
     @State private var unsharedCount = 0
+    @State private var systemDictionary = SettingUpdater<SyncsSystemDictionary>()
+    @State private var contacts = SettingUpdater<SyncsContacts>()
+    @State private var contactAuthorization = CNContactStore.authorizationStatus(for: .contacts)
+    /// キーボードがまだ iOS の単語を渡していない
+    @State private var isWaitingForKeyboard = false
+    @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         Form {
-            Section {
-                Text("同じ Google アカウントか、同じフォルダーを選んだ端末の間で、「KuzuKeyのユーザ辞書」の単語をそろえます。iPhone、iPad と、Windows 版の KuzuKey で使えます。")
-            }
             if sync.isEnabled {
                 statusSection
+                sourceSection
                 Section {
                     if sync.driveAccount != nil {
                         driveButton("Google アカウントを変更")
@@ -56,30 +63,13 @@ struct DictionarySyncView: View {
                         }
                     }
                     .disabled(sync.isSigningIn)
-                } footer: {
-                    Text("Google にログインします。KuzuKey が読み書きするのは、自分で作った同期用のファイルだけです。ほかの端末でも、同じ Google アカウントを選びます。パソコンの Google ドライブのフォルダーを選んだ Windows 版とは、そろいません。")
-                }
-                Section {
                     Button("フォルダーを選んで同期を始める", systemImage: "folder") {
                         isChoosingFolder = true
                     }
                     problemLabel
                 } footer: {
-                    Text("iCloud Drive などの、ほかの端末と共有しているフォルダーを選びます。Windows 版では、「ほかの PC との同期」で同じフォルダーを選びます。選ぶ画面で灰色になるサービスは、フォルダーを選ぶ操作に対応していません。")
+                    Text("ほかの iPhone、iPad、Windows 版でも、同じ Google アカウントかフォルダーを選んでください。単語は暗号化せずに保存します。")
                 }
-            }
-            Section("同期の内容") {
-                Text("始めるときに、それぞれの端末の単語を合わせます。その後は、追加、変更、削除をほかの端末にも反映します。")
-                Text("この端末では、KuzuKey のアプリを開いたときと、単語を編集したときに同期します。")
-                Text("時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は、この端末だけで使います。「言える」にした活用も、この端末だけの設定です。")
-                if unsharedCount > 0 {
-                    LabeledContent("この端末だけで使う単語") {
-                        Text("\(unsharedCount)語")
-                    }
-                }
-            }
-            Section("同期用のファイルに保存する情報") {
-                Text("単語と読みを、KuzuKey では暗号化せずに保存します。自分だけが使うアカウントやフォルダーを選んでください。保存したファイルの扱いは、選んだサービスに従います。")
             }
         }
         .navigationTitle(Text(SettingsItem.dictionarySync.title))
@@ -94,6 +84,58 @@ struct DictionarySyncView: View {
             sync.sync()
         }
         .onChange(of: sync.isSyncing, reload)
+        .onChange(of: scenePhase, reload)
+        .onChange(of: sync.isEnabled, reload)
+    }
+
+    private var sourceSection: some View {
+        Section {
+            if keyboardConfiguration.hasFullAccess {
+                Toggle(isOn: Binding(get: { systemDictionary.value }, set: { newValue in
+                    systemDictionary.value = newValue
+                    sync.sync(force: true)
+                })) {
+                    SettingLabel(title: SyncsSystemDictionary.title, explanation: SyncsSystemDictionary.explanation)
+                }
+                if isWaitingForKeyboard {
+                    Label("KuzuKey のキーボードを開いてから、このアプリに戻ると同期します。", systemImage: "keyboard")
+                        .font(.footnote)
+                }
+            } else {
+                PermissionRequiredSettingView(
+                    title: SyncsSystemDictionary.title,
+                    explanation: SyncsSystemDictionary.explanation,
+                    requirement: "使うには、「設定」アプリの「キーボード」でフルアクセスを許可してください。"
+                )
+            }
+            if contactAuthorization == .denied || contactAuthorization == .restricted {
+                PermissionRequiredSettingView(
+                    title: SyncsContacts.title,
+                    explanation: SyncsContacts.explanation,
+                    requirement: contactAuthorization == .denied ? "使うには、「設定」アプリで連絡先へのアクセスを許可してください。" : "この端末では、連絡先の利用が制限されています。",
+                    canOpenSettings: contactAuthorization == .denied
+                )
+            } else {
+                Toggle(isOn: Binding(get: { contacts.value && contactAuthorization != .notDetermined }, set: setSyncsContacts)) {
+                    SettingLabel(title: SyncsContacts.title, explanation: SyncsContacts.explanation)
+                }
+            }
+        } header: {
+            Text("一緒に同期する単語")
+        } footer: {
+            Text("ほかの端末のユーザ辞書に加わり、オフにすると消えます。暗号化せずに保存します。")
+        }
+    }
+
+    private func setSyncsContacts(_ newValue: Bool) {
+        Task {
+            if newValue, contactAuthorization == .notDetermined {
+                _ = try? await CNContactStore().requestAccess(for: .contacts)
+            }
+            contacts.value = newValue && DictionarySyncManager.canReadContacts
+            reload()
+            sync.sync(force: true)
+        }
     }
 
     private func driveButton(_ title: LocalizedStringKey) -> some View {
@@ -116,7 +158,7 @@ struct DictionarySyncView: View {
     }
 
     private var statusSection: some View {
-        Section("同期の状態") {
+        Section {
             if let account = sync.driveAccount {
                 LabeledContent("Google ドライブ") {
                     if account.isEmpty {
@@ -158,6 +200,23 @@ struct DictionarySyncView: View {
                 }
             }
             .disabled(sync.isSyncing)
+            if unsharedCount > 0 {
+                LabeledContent {
+                    Text("\(unsharedCount)語")
+                } label: {
+                    HStack {
+                        Text("この端末だけで使う単語")
+                        HelpAlertButton(
+                            title: "この端末だけで使う単語",
+                            explanation: "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は同期しません。"
+                        )
+                    }
+                }
+            }
+        } header: {
+            Text("同期の状態")
+        } footer: {
+            Text("このアプリを開いたときと、単語を編集したときに同期します。")
         }
     }
 
@@ -175,6 +234,14 @@ struct DictionarySyncView: View {
     }
 
     private func reload() {
+        systemDictionary.reload()
+        contacts.reload()
+        contactAuthorization = CNContactStore.authorizationStatus(for: .contacts)
+        let wasWaiting = isWaitingForKeyboard
+        isWaitingForKeyboard = systemDictionary.value && SystemLexiconFile.load() == nil
+        if wasWaiting, systemDictionary.value, !isWaitingForKeyboard {
+            sync.sync(force: true)
+        }
         unsharedCount = DictionarySyncRecord.unsharedCount(in: (UserDictionary.get()?.items ?? []).map(\.core))
     }
 }
