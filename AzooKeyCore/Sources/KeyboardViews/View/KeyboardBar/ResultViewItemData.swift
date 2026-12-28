@@ -34,6 +34,8 @@ public extension ResultViewItemData {
 }
 
 public struct ResultModel {
+    public init() {}
+
     private(set) var results: [ResultData] = []
     private var predictionResults: [ResultData] = []
     private(set) var searchResults: [ResultData] = []

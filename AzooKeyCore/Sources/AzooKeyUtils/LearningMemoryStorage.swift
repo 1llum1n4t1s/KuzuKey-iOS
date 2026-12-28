@@ -1,10 +1,10 @@
 import Foundation
 
-/// 変換器が学習を保存したファイル
+/// 変換器と`ChosenWordStore`が学習を保存したファイル
 public enum LearningMemoryStorage {
-    /// 変換器の消去と同じ対象
+    /// 変換器の消去と同じ対象と、選び直した表記
     private static let suffixes = [".loudstxt3", ".loudschars2", ".memorymetadata", ".louds"].flatMap { [$0, $0 + ".2"] }
-        + [".pause", "learningMemory.txt"]
+        + [".pause", "learningMemory.txt", ChosenWordStore.fileName]
 
     /// 残っている学習のファイルを消す。変換器の消去は、1つでも失敗すると残りを消さず、失敗も知らせない。
     /// - Returns: 何も残っていないと確かめられたかどうか

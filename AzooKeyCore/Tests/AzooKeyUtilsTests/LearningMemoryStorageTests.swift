@@ -16,7 +16,7 @@ final class LearningMemoryStorageTests: XCTestCase {
     }
 
     func test_removesOnlyLearningFiles() throws {
-        let directory = try makeDirectory(files: ["memory.louds", "memory.loudschars2", "memory0.loudstxt3", "memory.memorymetadata.2", ".pause", "Preferences.plist"])
+        let directory = try makeDirectory(files: ["memory.louds", "memory.loudschars2", "memory0.loudstxt3", "memory.memorymetadata.2", ".pause", "chosenWords.json", "Preferences.plist"])
         XCTAssertTrue(LearningMemoryStorage.removeAll(in: directory))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: directory.path), ["Preferences.plist"])
     }

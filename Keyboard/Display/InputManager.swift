@@ -30,10 +30,24 @@ final class InputManager {
     // セレクトされているか否か、現在入力中の文字全体がセレクトされているかどうかである。
     // TODO: isSelectedはdisplayedTextManagerが持っているべき
     var isSelected = false
+    /// 変換器と、付属の辞書だけを引く処理で共有する
+    @MainActor private lazy var dicdataStore = DicdataStore.withDefaultDictionary()
     /// かな漢字変換を受け持つ変換器。
-    @MainActor private lazy var kanaKanjiConverter = KanaKanjiConverter.withDefaultDictionary()
+    @MainActor private lazy var kanaKanjiConverter = KanaKanjiConverter(dicdataStore: self.dicdataStore)
+    @MainActor private var dynamicUserDictionary: [DicdataElement] = []
 
-    init() {
+    private let chosenWordStore: ChosenWordStore
+    /// 画面に出している、読み全体の変換
+    private struct ShownConversion {
+        var reading: String
+        var first: Candidate
+        /// 選び直しを反映する前に先頭だった表記
+        var converted: String
+    }
+    private var shownConversion: ShownConversion?
+
+    init(chosenWordStore: ChosenWordStore = ChosenWordStore(directory: InputManager.memoryDirectoryURL)) {
+        self.chosenWordStore = chosenWordStore
         @KeyboardSetting(.liveConversion) var liveConversion
         @KeyboardSetting(.markedTextSetting) var markedTextSetting
 
@@ -106,7 +120,7 @@ final class InputManager {
         return .init(text: text, value: 0, composingCount: .surfaceCount(self.composingText.convertTargetCursorPosition), lastMid: MIDData.一般.mid, data: [])
     }
 
-    private static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
+    static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
     private static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
     private static let zenzSmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-small-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
     private static let zenzXsmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-xsmall-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
@@ -356,7 +370,11 @@ final class InputManager {
         self.updatePostCompositionPredictionCandidates(candidate: candidate)
     }
 
-    @MainActor private func updateLearningData(_ candidate: Candidate) {
+    /// - Parameter isWhole: 入力中の文字を残さずに確定したかどうか
+    @MainActor private func updateLearningData(_ candidate: Candidate, isWhole: Bool) {
+        if isWhole {
+            self.learnCorrection(candidate)
+        }
         var candidate = candidate
         // 学習しない候補も「直前の語」として残り、次の確定で一緒に覚えられてしまう
         if !candidate.isLearningTarget {
@@ -365,12 +383,89 @@ final class InputManager {
         self.kanaKanjiConverter.updateLearningData(candidate)
     }
 
+    /// 先頭の候補から選び直した表記を覚え、直された句を忘れる
+    @MainActor private func learnCorrection(_ candidate: Candidate) {
+        @KeyboardSetting(.learningType) var learningType
+        // 選択した文章の再変換では、読みが推定なので使わない
+        guard learningType == .inputAndOutput, !self.isSelected, candidate.isLearningTarget,
+              let shown = self.shownConversion, candidate.reads(as: shown.reading) else {
+            return
+        }
+        if candidate.isSingleClause {
+            self.chosenWordStore.record(reading: shown.reading, shown: shown.first.text, converted: shown.converted, committed: candidate.text)
+        }
+        guard candidate.text != shown.first.text else {
+            return
+        }
+        if !candidate.isSingleClause, self.chosenWordStore.word(for: shown.reading) == shown.first.text {
+            // 複数の文節に直したのに、前に選び直した表記が先頭に戻らないようにする
+            self.chosenWordStore.forget(reading: shown.reading)
+        }
+        let phrases = shown.first.rejectedPhrases(committed: candidate.text)
+        guard !phrases.isEmpty else {
+            return
+        }
+        var rejected = shown.first
+        rejected.data = self.excludingDictionaryWords(phrases)
+        if !rejected.data.isEmpty {
+            self.kanaKanjiConverter.forgetMemory(rejected)
+        }
+    }
+
+    /// 付属の辞書とユーザ辞書にある語を除く
+    @MainActor private func excludingDictionaryWords(_ elements: [DicdataElement]) -> [DicdataElement] {
+        // 学習を混ぜずに引くため、変換中の変換器とは状態を分ける
+        let converter = KanaKanjiConverter(dicdataStore: self.dicdataStore)
+        converter.importDynamicUserDictionary(self.dynamicUserDictionary)
+        var options = self.getConvertRequestOptions()
+        options.learningType = .nothing
+        options.zenzaiMode = .off
+        options.requireJapanesePrediction = .disabled
+        options.requireEnglishPrediction = .disabled
+        options.typoCorrectionMode = .disabled
+        options.specialCandidateProviders = []
+        return elements.filter { element in
+            var composingText = ComposingText()
+            composingText.insertAtCursorPosition(element.ruby.toHiragana(), inputStyle: .direct)
+            converter.stopComposition()
+            return !converter.requestCandidates(composingText, options: options).mainResults.contains {
+                $0.data.count == 1 && $0.data[0].word == element.word && $0.data[0].ruby == element.ruby
+            }
+        }
+    }
+
+    /// 「〜にしよう」と、前に選び直した表記を先頭に出す
+    @MainActor private func reorder(_ candidates: [Candidate], inputData: ComposingText) -> [Candidate] {
+        self.shownConversion = nil
+        let reading = RelativeDateExpression.completingLastN(inputData.convertTarget)
+        // 英単語は、文頭かどうかで大文字と小文字が変わるので固定しない
+        guard !self.isSelected, self.keyboardLanguage == .ja_JP, !reading.contains(where: { $0.isASCII && $0.isLetter }) else {
+            return candidates
+        }
+        var candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
+        guard let converted = candidates.first(where: { $0.reads(as: reading) }) else {
+            return candidates
+        }
+        var first = converted
+        @KeyboardSetting(.learningType) var learningType
+        if learningType != .nothing, let word = self.chosenWordStore.word(for: reading),
+           let index = candidates.firstIndex(where: { $0.text == word && $0.reads(as: reading) }) {
+            first = candidates.remove(at: index)
+            candidates.insert(first, at: 0)
+            // 「仕様」を選び直したことがあっても、「明日に」の後の「しよう」は動詞を先にする
+            candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
+            first = candidates.first ?? first
+        }
+        self.shownConversion = ShownConversion(reading: reading, first: first, converted: converted.text)
+        return candidates
+    }
+
     /// 変換を選択した場合に呼ばれる
     @MainActor func complete(candidate: Candidate) {
         self.updateLog(candidate: candidate)
         self.composingText.prefixComplete(composingCount: candidate.composingCount)
         self.displayedTextManager.updateComposingText(composingText: self.composingText, completedPrefix: candidate.text, isSelected: self.isSelected)
-        self.updateLearningData(candidate)
+        self.updateLearningData(candidate, isWhole: self.composingText.isEmpty)
         guard !self.composingText.isEmpty else {
             // ここで入力を停止する
             self.stopComposition()
@@ -395,7 +490,7 @@ final class InputManager {
         self.updateLog(candidate: candidate)
         var composingText = self.composingText
         composingText.prefixComplete(composingCount: candidate.composingCount)
-        self.updateLearningData(candidate)
+        self.updateLearningData(candidate, isWhole: composingText.isEmpty)
 
         if composingText.isEmpty {
             self.liveConversionManager.stopComposition()
@@ -418,6 +513,7 @@ final class InputManager {
 
     /// 入力を停止する。DisplayedTextには特に何もしない。
     @MainActor func stopComposition() {
+        self.shownConversion = nil
         self.composingText.stopComposition()
         self.displayedTextManager.stopComposition()
         self.liveConversionManager.stopComposition()
@@ -441,6 +537,8 @@ final class InputManager {
         debug("closeKeyboard: キーボードが閉じます")
         self.failedResetIdentifier = nil
         self.kanaKanjiConverter.commitUpdateLearningData()
+        // 開いていない間に、別のアプリで開いたキーボードが変えることがある
+        self.chosenWordStore.discardCache()
         self.kanaKanjiConverter.updateUserDictionaryURL(Self.sharedContainerURL, forceReload: true)
         // 検索欄の未確定は、proxyを外すと本文へ向かうので先に終える
         if self.displayedTextManager.isEditingInKeyboardTextField {
@@ -1014,9 +1112,11 @@ final class InputManager {
 
     @MainActor func forgetMemory(_ candidate: Candidate) {
         self.kanaKanjiConverter.forgetMemory(candidate)
+        self.chosenWordStore.forget(word: candidate.text)
     }
 
     @MainActor func importDynamicUserDictionary(_ userDictionary: [DicdataElement]) {
+        self.dynamicUserDictionary = userDictionary
         self.kanaKanjiConverter.importDynamicUserDictionary(userDictionary)
     }
 
@@ -1098,6 +1198,7 @@ final class InputManager {
             self.failedResetIdentifier = identifier
             self.notifyLearningResetFailure?()
         }
+        self.chosenWordStore.discardCache()
         // 消去前の学習を含む途中結果を捨てる
         self.kanaKanjiConverter.stopComposition()
         return self.kanaKanjiConverter.requestCandidates(inputData, options: options)
@@ -1109,7 +1210,8 @@ final class InputManager {
         debug("InputManager.setResult: value to be input", inputData)
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
         debug("InputManager.setResult: options", options)
-        let results = self.requestCandidatesResettingMemoryIfNeeded(inputData, options: options)
+        var results = self.requestCandidatesResettingMemoryIfNeeded(inputData, options: options)
+        results.mainResults = self.reorder(results.mainResults, inputData: inputData)
 
         // 表示を更新する
         if !self.isSelected {

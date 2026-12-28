@@ -42,7 +42,7 @@ public enum RelativeDateExpression {
     }
 
     /// ローマ字入力では、最後の「ん」が決まる前は「n」のまま残る
-    private static func completingLastN(_ reading: String) -> String {
+    public static func completingLastN(_ reading: String) -> String {
         reading.hasSuffix("n") ? reading.dropLast() + "ん" : reading
     }
 

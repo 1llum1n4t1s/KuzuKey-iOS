@@ -1,5 +1,8 @@
 import AzooKeyUtils
 import KanaKanjiConverterModuleWithDefaultDictionary
+import KeyboardExtensionUtils
+import KeyboardViews
+import SwiftUtils
 import UIKit
 import XCTest
 
@@ -254,6 +257,86 @@ final class InputManagerTests: XCTestCase {
         XCTAssertEqual(proxy.documentContextBeforeInput, "今日は")
         proxy.refusesDeletion = true
         XCTAssertEqual(manager.deleteBunsetsu().text, "")
+    }
+
+    /// `body`の間だけ、空の保存先で学習を使う
+    private func withLearning(_ body: (InputManager, () -> [Candidate]) throws -> Void) throws {
+        @KeyboardSetting(.learningType) var learningType
+        @KeyboardSetting(.liveConversion) var liveConversion
+        @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
+        let previous = (learningType, liveConversion, zenzaiEnable)
+        (learningType, liveConversion, zenzaiEnable) = (.inputAndOutput, false, false)
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        XCTAssertTrue(LearningMemoryStorage.removeAll(in: InputManager.memoryDirectoryURL))
+        defer {
+            (learningType, liveConversion, zenzaiEnable) = previous
+            try? FileManager.default.removeItem(at: directory)
+            _ = LearningMemoryStorage.removeAll(in: InputManager.memoryDirectoryURL)
+        }
+        let manager = InputManager(chosenWordStore: ChosenWordStore(directory: directory))
+        manager.setTextDocumentProxy(.mainProxy(TextDocumentProxy()))
+        var model = ResultModel()
+        manager.setUpdateResult { $0(&model) }
+        try body(manager) {
+            var candidates: [Candidate] = []
+            for index in 0..<1000 {
+                model.setSelectionRequest(.exact(index))
+                guard let candidate = model.getSelectedCandidate() as? Candidate, candidates.last != candidate else {
+                    break
+                }
+                candidates.append(candidate)
+            }
+            return candidates
+        }
+    }
+
+    func testChosenWordLeadsTheNextConversion() throws {
+        try withLearning { manager, candidates in
+            // 学習の点だけでは先頭にならない、下位の候補も選び直せる
+            for word in ["端", "箸", "橋"] {
+                manager.input(text: "はし", inputStyle: .direct)
+                let chosen = try XCTUnwrap(candidates().first { $0.text == word })
+                manager.complete(candidate: chosen)
+
+                manager.input(text: "はし", inputStyle: .direct)
+                XCTAssertEqual(candidates().first?.text, word)
+                manager.stopComposition()
+            }
+        }
+    }
+
+    func testCorrectedPhraseIsForgotten() throws {
+        try withLearning { manager, candidates in
+            let reading = "これでないようにしてください"
+            manager.input(text: reading, inputStyle: .direct)
+            manager.complete(candidate: Candidate(
+                text: "これで内容にしてください",
+                value: -10,
+                composingCount: .surfaceCount(reading.count),
+                lastMid: MIDData.一般.mid,
+                data: [.init(word: "これで内容にしてください", ruby: reading.toKatakana(), cid: CIDData.一般名詞.cid, mid: MIDData.一般.mid, value: -10)]
+            ))
+            manager.input(text: reading, inputStyle: .direct)
+            XCTAssertEqual(candidates().first?.text, "これで内容にしてください")
+            XCTAssertTrue(candidates().contains { candidate in
+                candidate.data.contains { $0.word == "これで内容にしてください" && $0.metadata.contains(.isLearned) }
+            })
+            let corrected = try XCTUnwrap(candidates().first { $0.reads(as: reading) && $0.text.contains("ないように") })
+            manager.complete(candidate: corrected)
+
+            manager.input(text: reading, inputStyle: .direct)
+            XCTAssertFalse(candidates().contains { candidate in
+                candidate.data.contains { $0.word == "これで内容にしてください" && $0.metadata.contains(.isLearned) }
+            })
+        }
+    }
+
+    func testVolitionalFormLeads() throws {
+        try withLearning { manager, candidates in
+            manager.input(text: "りょこうとしよう", inputStyle: .direct)
+            XCTAssertEqual(candidates().first?.text, "旅行としよう")
+        }
     }
 
     private final class TextDocumentProxy: NSObject, UITextDocumentProxy {
