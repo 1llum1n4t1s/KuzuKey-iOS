@@ -1,8 +1,9 @@
 @testable import CustardKit
-import XCTest
+import Foundation
+import Testing
 
-final class CustardInterfaceTest: XCTestCase {
-    func testDecode() {
+struct CustardInterfaceTest {
+    @Test func decode() {
         do {
             let target = """
             {
@@ -32,9 +33,8 @@ final class CustardInterfaceTest: XCTestCase {
                 }
             }]}
             """
-            XCTAssertEqual(
-                CustardInterface.quickDecode(target: target),
-                .init(
+            #expect(
+                CustardInterface.quickDecode(target: target) == .init(
                     keyStyle: .tenkeyStyle,
                     keyLayout: .gridFit(.init(rowCount: 3, columnCount: 2)),
                     keys: [
@@ -66,9 +66,8 @@ final class CustardInterfaceTest: XCTestCase {
                 }
             }]}
             """
-            XCTAssertEqual(
-                CustardInterface.quickDecode(target: target),
-                .init(
+            #expect(
+                CustardInterface.quickDecode(target: target) == .init(
                     keyStyle: .pcStyle,
                     keyLayout: .gridFit(
                         .init(rowCount: 10, columnCount: 4)
@@ -101,9 +100,8 @@ final class CustardInterfaceTest: XCTestCase {
                 }
             }]}
             """
-            XCTAssertEqual(
-                CustardInterface.quickDecode(target: target),
-                .init(
+            #expect(
+                CustardInterface.quickDecode(target: target) == .init(
                     keyStyle: .pcStyle,
                     keyLayout: .gridScroll(.init(direction: .horizontal, rowCount: 7.5, columnCount: 3.3)),
                     keys: [
@@ -115,7 +113,7 @@ final class CustardInterfaceTest: XCTestCase {
 
     }
 
-    func testEncode() {
+    @Test func testEncode() {
         do {
             let target = CustardInterface(
                 keyStyle: .pcStyle,
@@ -131,7 +129,7 @@ final class CustardInterfaceTest: XCTestCase {
                     .gridScroll(1): .custom(.flickSpace()),
                 ]
             )
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterface(
@@ -145,11 +143,11 @@ final class CustardInterfaceTest: XCTestCase {
                     ): .custom(.flickSpace()),
                 ]
             )
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 
-    func testQwertySystemKeysRequirePCStyleGridFit() throws {
+    @Test func qwertySystemKeysRequirePCStyleGridFit() throws {
         let qwertyKeys: [CustardInterfaceSystemKey] = [
             .qwertyLanguageSwitch,
             .qwertyShift,
@@ -167,7 +165,7 @@ final class CustardInterfaceTest: XCTestCase {
                     .gridFit(.init(x: 0, y: 0)): .system(key),
                 ]
             )
-            XCTAssertNoThrow(try valid.validate())
+            #expect(throws: Never.self) { try valid.validate() }
 
             let invalidScroll = CustardInterface(
                 keyStyle: .pcStyle,
@@ -182,13 +180,8 @@ final class CustardInterfaceTest: XCTestCase {
                     .gridScroll(0): .system(key),
                 ]
             )
-            XCTAssertThrowsError(try invalidScroll.validate()) { error in
-                XCTAssertEqual(
-                    error as? CustardInterfaceValidationError,
-                    .qwertySystemKeyRequiresPCStyleGridFit
-                )
-            }
-            XCTAssertThrowsError(try JSONEncoder().encode(invalidScroll))
+            #expect(throws: CustardInterfaceValidationError.qwertySystemKeyRequiresPCStyleGridFit) { try invalidScroll.validate() }
+            #expect(throws: (any Error).self) { try JSONEncoder().encode(invalidScroll) }
         }
 
         let invalidTenkey = CustardInterface(
@@ -199,10 +192,10 @@ final class CustardInterfaceTest: XCTestCase {
                     .system(.qwertyLanguageSwitch),
             ]
         )
-        XCTAssertThrowsError(try invalidTenkey.validate())
+        #expect(throws: (any Error).self) { try invalidTenkey.validate() }
     }
 
-    func testDecodeRejectsQwertySystemKeyInGridScroll() {
+    @Test func decodeRejectsQwertySystemKeyInGridScroll() {
         let target = """
         {
           "key_layout": {
@@ -221,6 +214,6 @@ final class CustardInterfaceTest: XCTestCase {
         }
         """
 
-        XCTAssertNil(CustardInterface.quickDecode(target: target))
+        #expect(CustardInterface.quickDecode(target: target) == nil)
     }
 }

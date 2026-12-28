@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardMetadataTest: XCTestCase {
-    func testDecode() {
+struct CustardMetadataTest {
+    @Test func decode() {
         do {
             let target = """
             {
@@ -10,18 +10,18 @@ final class CustardMetadataTest: XCTestCase {
                 "display_name": "٩(๑`^´๑)۶",
             }
             """
-            XCTAssertEqual(CustardMetadata.quickDecode(target: target), .init(custard_version: .v1_0, display_name: "٩(๑`^´๑)۶"))
+            #expect(CustardMetadata.quickDecode(target: target) == .init(custard_version: .v1_0, display_name: "٩(๑`^´๑)۶"))
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let target = CustardMetadata(custard_version: .v1_0, display_name: "unknown")
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardMetadata(custard_version: .v1_0, display_name: "unhappy")
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 

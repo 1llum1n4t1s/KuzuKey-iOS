@@ -1,7 +1,8 @@
+import Foundation
 @testable import KeyboardViews
-import XCTest
+import Testing
 
-final class TabDependentDesignTests: XCTestCase {
+struct TabDependentDesignTests {
     private let interfaceSize = CGSize(width: 1_000, height: 300)
 
     private func design(
@@ -23,26 +24,22 @@ final class TabDependentDesignTests: XCTestCase {
         )
     }
 
-    func test_horizontalSizingKeepsTenKeyRatiosForLargerLayouts() {
+    @Test func horizontalSizingKeepsTenKeyRatiosForLargerLayouts() {
         for orientation in [KeyboardOrientation.vertical, .horizontal] {
             let tenKeyDesign = design(horizontalKeyCount: 10, orientation: orientation)
             let twentyKeyDesign = design(horizontalKeyCount: 20, orientation: orientation)
 
-            XCTAssertEqual(
-                tenKeyDesign.keyViewWidth * 10,
-                twentyKeyDesign.keyViewWidth * 20,
-                accuracy: 0.001
+            #expect(
+                abs(tenKeyDesign.keyViewWidth * 10 - twentyKeyDesign.keyViewWidth * 20) <= 0.001
             )
-            XCTAssertEqual(
-                tenKeyDesign.horizontalSpacing * 9,
-                twentyKeyDesign.horizontalSpacing * 19,
-                accuracy: 0.001
+            #expect(
+                abs(tenKeyDesign.horizontalSpacing * 9 - twentyKeyDesign.horizontalSpacing * 19) <= 0.001
             )
-            XCTAssertEqual(tenKeyDesign.keysWidth, twentyKeyDesign.keysWidth, accuracy: 0.001)
+            #expect(abs(tenKeyDesign.keysWidth - twentyKeyDesign.keysWidth) <= 0.001)
         }
     }
 
-    func test_horizontalSizingPreservesExistingFormulaBelowTenKeysOnPad() {
+    @Test func horizontalSizingPreservesExistingFormulaBelowTenKeysOnPad() {
         let verticalDesign = design(horizontalKeyCount: 5, orientation: .vertical, idiom: .pad)
         let horizontalDesign = design(horizontalKeyCount: 5, orientation: .horizontal, idiom: .pad)
         let keyCount: CGFloat = 5
@@ -53,59 +50,56 @@ final class TabDependentDesignTests: XCTestCase {
         let horizontalSpacing = (interfaceSize.width - horizontalKeyWidth * keyCount) / (keyCount - 1)
             * ((8 + keyCount) / (10 + keyCount * 1.3))
 
-        XCTAssertEqual(verticalDesign.keyViewWidth, verticalKeyWidth, accuracy: 0.001)
-        XCTAssertEqual(verticalDesign.horizontalSpacing, verticalSpacing, accuracy: 0.001)
-        XCTAssertEqual(horizontalDesign.keyViewWidth, horizontalKeyWidth, accuracy: 0.001)
-        XCTAssertEqual(horizontalDesign.horizontalSpacing, horizontalSpacing, accuracy: 0.001)
+        #expect(abs(verticalDesign.keyViewWidth - verticalKeyWidth) <= 0.001)
+        #expect(abs(verticalDesign.horizontalSpacing - verticalSpacing) <= 0.001)
+        #expect(abs(horizontalDesign.keyViewWidth - horizontalKeyWidth) <= 0.001)
+        #expect(abs(horizontalDesign.horizontalSpacing - horizontalSpacing) <= 0.001)
     }
 
-    @MainActor func test_verticalSizingKeepsFourKeyRatiosForLargerLayouts() {
+    @MainActor @Test func verticalSizingKeepsFourKeyRatiosForLargerLayouts() {
         for orientation in [KeyboardOrientation.vertical, .horizontal] {
             let fourKeyDesign = design(verticalKeyCount: 4, orientation: orientation)
             let eightKeyDesign = design(verticalKeyCount: 8, orientation: orientation)
 
-            XCTAssertEqual(
-                fourKeyDesign.keyViewHeight * 4,
-                eightKeyDesign.keyViewHeight * 8,
-                accuracy: 0.001
+            #expect(
+                abs(fourKeyDesign.keyViewHeight * 4 - eightKeyDesign.keyViewHeight * 8) <= 0.001
             )
-            XCTAssertEqual(
-                fourKeyDesign.verticalSpacing * 3,
-                eightKeyDesign.verticalSpacing * 7,
-                accuracy: 0.001
+            #expect(
+                abs(fourKeyDesign.verticalSpacing * 3 - eightKeyDesign.verticalSpacing * 7) <= 0.001
             )
         }
     }
 
-    func test_verticalSpacingPreservesExistingFormulaUpToFourKeysOnPad() {
+    @Test func verticalSpacingPreservesExistingFormulaUpToFourKeysOnPad() {
         let verticalDesign = design(verticalKeyCount: 3, orientation: .vertical, idiom: .pad)
         let horizontalDesign = design(verticalKeyCount: 3, orientation: .horizontal, idiom: .pad)
 
-        XCTAssertEqual(verticalDesign.verticalSpacing, interfaceSize.width / 50, accuracy: 0.001)
-        XCTAssertEqual(horizontalDesign.verticalSpacing, interfaceSize.width / 107, accuracy: 0.001)
+        #expect(abs(verticalDesign.verticalSpacing - interfaceSize.width / 50) <= 0.001)
+        #expect(abs(horizontalDesign.verticalSpacing - interfaceSize.width / 107) <= 0.001)
     }
 
     /// iPhone 17 Pro（幅402pt）で測ったiOS標準のキーボードの寸法と一致すること
-    @MainActor func test_phoneSpacingMatchesSystemKeyboard() {
-        let size = CGSize(width: 402, height: 260)
+    @MainActor @Test func phoneSpacingMatchesSystemKeyboard() {
+        let context = KeyboardLayoutContext(containerWidth: 402, orientation: .vertical, idiom: .phone)
+        let size = CGSize(width: 402, height: Design.keyboardHeight(context: context))
         let flick = design(horizontalKeyCount: 5, orientation: .vertical, size: size)
-        XCTAssertEqual(flick.horizontalSpacing, 6, accuracy: 0.001)
-        XCTAssertEqual(flick.verticalSpacing, 7, accuracy: 0.001)
-        XCTAssertEqual(flick.keyViewWidth, 72.6, accuracy: 0.1)
-        XCTAssertEqual(flick.keyViewHeight, 47, accuracy: 0.1)
-        XCTAssertEqual(flick.keysHeight, 209, accuracy: 0.1)
+        #expect(abs(flick.horizontalSpacing - 6) <= 0.001)
+        #expect(abs(flick.verticalSpacing - 7) <= 0.001)
+        #expect(abs(flick.keyViewWidth - 72.6) <= 0.1)
+        #expect(abs(flick.keyViewHeight - 47) <= 0.1)
+        #expect(abs(flick.keysHeight - 209) <= 0.1)
 
         let qwerty = design(horizontalKeyCount: 10, orientation: .vertical, size: size)
-        XCTAssertEqual(qwerty.horizontalSpacing, 6, accuracy: 0.001)
-        XCTAssertEqual(qwerty.verticalSpacing, 11, accuracy: 0.001)
-        XCTAssertEqual(qwerty.keyViewWidth, 33.5, accuracy: 0.1)
+        #expect(abs(qwerty.horizontalSpacing - 6) <= 0.001)
+        #expect(abs(qwerty.verticalSpacing - 11) <= 0.001)
+        #expect(abs(qwerty.keyViewWidth - 33.5) <= 0.1)
 
         let landscape = design(horizontalKeyCount: 10, orientation: .horizontal, size: CGSize(width: 874, height: 186))
-        XCTAssertEqual(landscape.horizontalSpacing, 6, accuracy: 0.001)
-        XCTAssertEqual(landscape.verticalSpacing, 7, accuracy: 0.001)
+        #expect(abs(landscape.horizontalSpacing - 6) <= 0.001)
+        #expect(abs(landscape.verticalSpacing - 7) <= 0.001)
     }
 
-    @MainActor func test_hitFramesCoverMarginsAndGaps() throws {
+    @MainActor @Test func hitFramesCoverMarginsAndGaps() throws {
         for columns in [CGFloat(5), 10] {
             let tabDesign = design(horizontalKeyCount: columns, orientation: .vertical, size: CGSize(width: 402, height: 260))
             var edge = -(402 - tabDesign.keysWidth) / 2
@@ -118,40 +112,59 @@ final class TabDependentDesignTests: XCTestCase {
                     height: tabDesign.keyViewHeight
                 )
                 let hitFrame = tabDesign.hitFrame(keyFrame: frame, position: .init(x: x, y: 0))
-                XCTAssertEqual(hitFrame.minX, edge, accuracy: 0.001)
-                XCTAssertEqual(hitFrame.minY, 0, accuracy: 0.001)
-                XCTAssertEqual(hitFrame.maxY, frame.maxY + tabDesign.verticalSpacing / 2, accuracy: 0.001)
+                #expect(abs(hitFrame.minX - edge) <= 0.001)
+                #expect(abs(hitFrame.minY - 0) <= 0.001)
+                #expect(abs(hitFrame.maxY - (frame.maxY + tabDesign.verticalSpacing / 2)) <= 0.001)
                 edge = hitFrame.maxX
             }
-            XCTAssertEqual(edge, tabDesign.keysWidth + (402 - tabDesign.keysWidth) / 2, accuracy: 0.001)
+            #expect(abs(edge - (tabDesign.keysWidth + (402 - tabDesign.keysWidth) / 2)) <= 0.001)
         }
     }
 
-    func test_variationSelectionFollowsFinger() {
+    /// 一番上の段を押したときの拡大表示が、キーボードの上端からはみ出さず、下の段では下がらないこと
+    @MainActor @Test func suggestionsStayInsideTheKeyboard() {
+        for hasNumberRow in [false, true] {
+            for columns in [CGFloat(5), 10] {
+                let context = KeyboardLayoutContext(containerWidth: 402, orientation: .vertical, idiom: .phone, hasNumberRow: hasNumberRow)
+                let height = Design.keyboardHeight(context: context)
+                let tabDesign = TabDependentDesign(width: columns, height: hasNumberRow && columns == 10 ? 5 : 4, interfaceSize: CGSize(width: 402, height: height), layoutContext: context)
+                let extent = tabDesign.keyViewHeight + tabDesign.verticalSpacing
+                let barHeight = height - tabDesign.keysHeight
+                let inset = tabDesign.suggestInset(extent: extent, keyMinY: 0)
+                #expect(extent - inset <= barHeight + 0.001)
+                #expect(inset < tabDesign.keyViewHeight)
+                #expect(tabDesign.suggestInset(extent: extent, keyMinY: extent) == 0)
+            }
+        }
+        let landscape = design(orientation: .horizontal, size: CGSize(width: 874, height: 186))
+        #expect(landscape.suggestInset(extent: landscape.keyViewHeight + landscape.verticalSpacing, keyMinY: 0) == 0)
+    }
+
+    @Test func variationSelectionFollowsFinger() {
         let tabDesign = design(orientation: .vertical, size: CGSize(width: 402, height: 260))
         let pitch = tabDesign.keyViewWidth + tabDesign.horizontalSpacing
         let variations = (0 ..< 5).map { QwertyVariationsModel.VariationElement(label: .text("\($0)"), actions: []) }
         for (direction, keyIndex) in [(VariationsViewDirection.left, 4), (.center, 2), (.right, 0)] {
             let model = QwertyVariationsModel(variations, direction: direction)
             for index in 0 ..< 5 {
-                XCTAssertEqual(model.getSelection(dx: pitch * CGFloat(index - keyIndex), tabDesign: tabDesign), index)
+                #expect(model.getSelection(dx: pitch * CGFloat(index - keyIndex), tabDesign: tabDesign) == index)
             }
         }
     }
 
-    func test_keyFontSizeMatchesSystemKeyboard() {
+    @Test func keyFontSizeMatchesSystemKeyboard() {
         func size(_ text: String, _ strategy: Design.Fonts.LabelFontSizeStrategy = .large, _ orientation: KeyboardOrientation = .vertical) -> CGFloat {
             Design.fonts.standardKeyFontSize(for: text, strategy: strategy, orientation: orientation)
         }
-        XCTAssertEqual(size("あ"), 23)
-        XCTAssertEqual(size("、。?!"), 23)
-        XCTAssertEqual(size("空白"), 16)
-        XCTAssertEqual(size("ABC"), 17)
-        XCTAssertEqual(size("q"), 25)
-        XCTAssertEqual(size("Q"), 22)
-        XCTAssertEqual(size("1"), 22)
-        XCTAssertEqual(size("1", .medium), 20)
-        XCTAssertEqual(size("q", .large, .horizontal), 22)
-        XCTAssertEqual(size("Q", .large, .horizontal), 19)
+        #expect(size("あ") == 23)
+        #expect(size("、。?!") == 23)
+        #expect(size("空白") == 16)
+        #expect(size("ABC") == 17)
+        #expect(size("q") == 25)
+        #expect(size("Q") == 22)
+        #expect(size("1") == 22)
+        #expect(size("1", .medium) == 20)
+        #expect(size("q", .large, .horizontal) == 22)
+        #expect(size("Q", .large, .horizontal) == 19)
     }
 }

@@ -1,78 +1,71 @@
 @testable import KeyboardViews
-import XCTest
+import Testing
 
-final class VariationsViewDirectionTests: XCTestCase {
-    func test_automaticUsesRightAtLeadingEdge() {
-        XCTAssertEqual(
+struct VariationsViewDirectionTests {
+    @Test func automaticUsesRightAtLeadingEdge() {
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 0, y: 0),
                 variationCount: 4,
                 horizontalKeyCount: 10
-            ),
-            .right
+            ) == .right
         )
     }
 
-    func test_automaticUsesLeftAtTrailingEdge() {
-        XCTAssertEqual(
+    @Test func automaticUsesLeftAtTrailingEdge() {
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 9, y: 0),
                 variationCount: 4,
                 horizontalKeyCount: 10
-            ),
-            .left
+            ) == .left
         )
     }
 
-    func test_automaticCentersThreeVariationsAtSampleKeyPosition() {
-        XCTAssertEqual(
+    @Test func automaticCentersThreeVariationsAtSampleKeyPosition() {
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 8, y: 0),
                 variationCount: 3,
                 horizontalKeyCount: 10
-            ),
-            .center
+            ) == .center
         )
     }
 
-    func test_automaticUsesCenterWhenVariationsFit() {
-        XCTAssertEqual(
+    @Test func automaticUsesCenterWhenVariationsFit() {
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 4, y: 0),
                 variationCount: 4,
                 horizontalKeyCount: 10
-            ),
-            .center
+            ) == .center
         )
     }
 
-    func test_automaticAccountsForWideKeys() {
-        XCTAssertEqual(
+    @Test func automaticAccountsForWideKeys() {
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 7.2, y: 0, width: 2.8),
                 variationCount: 6,
                 horizontalKeyCount: 10
-            ),
-            .left
+            ) == .left
         )
     }
 
-    func test_automaticMinimizesOverflowWhenNoDirectionFits() {
-        XCTAssertEqual(
+    @Test func automaticMinimizesOverflowWhenNoDirectionFits() {
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 0, y: 0),
                 variationCount: 12,
                 horizontalKeyCount: 10
-            ),
-            .right
+            ) == .right
         )
-        XCTAssertEqual(
+        #expect(
             VariationsViewDirection.automatic(
                 position: .init(x: 4.5, y: 0),
                 variationCount: 12,
                 horizontalKeyCount: 10
-            ),
-            .center
+            ) == .center
         )
     }
 }

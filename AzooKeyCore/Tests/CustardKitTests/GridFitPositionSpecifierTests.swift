@@ -1,7 +1,7 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class GridFitPositionSpecifierTests: XCTestCase {
+struct GridFitPositionSpecifierTests {
     private let bounds = GridFitPositionSpecifier(
         x: 0,
         y: 0,
@@ -9,14 +9,14 @@ final class GridFitPositionSpecifierTests: XCTestCase {
         height: 4
     )
 
-    func testIntersectsWhenFullyInsideBounds() {
-        XCTAssertTrue(
+    @Test func intersectsWhenFullyInsideBounds() {
+        #expect(
             GridFitPositionSpecifier(x: 1, y: 1).intersects(bounds)
         )
     }
 
-    func testIntersectsWhenPartiallyOutsideBounds() {
-        XCTAssertTrue(
+    @Test func intersectsWhenPartiallyOutsideBounds() {
+        #expect(
             GridFitPositionSpecifier(
                 x: -0.5,
                 y: 3.5,
@@ -26,18 +26,18 @@ final class GridFitPositionSpecifierTests: XCTestCase {
         )
     }
 
-    func testDoesNotIntersectWhenFullyOutsideBounds() {
-        XCTAssertFalse(
-            GridFitPositionSpecifier(x: 5, y: 0).intersects(bounds)
+    @Test func doesNotIntersectWhenFullyOutsideBounds() {
+        #expect(
+            !GridFitPositionSpecifier(x: 5, y: 0).intersects(bounds)
         )
-        XCTAssertFalse(
-            GridFitPositionSpecifier(x: -1, y: 0).intersects(bounds)
+        #expect(
+            !GridFitPositionSpecifier(x: -1, y: 0).intersects(bounds)
         )
-        XCTAssertFalse(
-            GridFitPositionSpecifier(x: 0, y: 4).intersects(bounds)
+        #expect(
+            !GridFitPositionSpecifier(x: 0, y: 4).intersects(bounds)
         )
-        XCTAssertFalse(
-            GridFitPositionSpecifier(x: 0, y: -1).intersects(bounds)
+        #expect(
+            !GridFitPositionSpecifier(x: 0, y: -1).intersects(bounds)
         )
     }
 }

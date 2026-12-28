@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardInterfaceVariationTest: XCTestCase {
-    func testDecode() {
+struct CustardInterfaceVariationTest {
+    @Test func decode() {
         do {
             let target = """
             {
@@ -18,7 +18,7 @@ final class CustardInterfaceVariationTest: XCTestCase {
                 }
             }
             """
-            XCTAssertEqual(CustardInterfaceVariation.quickDecode(target: target), .init(type: .flickVariation(.left), key: .init(design: .init(label: .systemImage("instagram")), press_actions: [], longpress_actions: .none)))
+            #expect(CustardInterfaceVariation.quickDecode(target: target) == .init(type: .flickVariation(.left), key: .init(design: .init(label: .systemImage("instagram")), press_actions: [], longpress_actions: .none)))
         }
         do {
             let target = """
@@ -34,18 +34,18 @@ final class CustardInterfaceVariationTest: XCTestCase {
                 }
             }
             """
-            XCTAssertEqual(CustardInterfaceVariation.quickDecode(target: target), .init(type: .longpressVariation, key: .init(design: .init(label: .systemImage("qiita")), press_actions: [], longpress_actions: .none)))
+            #expect(CustardInterfaceVariation.quickDecode(target: target) == .init(type: .longpressVariation, key: .init(design: .init(label: .systemImage("qiita")), press_actions: [], longpress_actions: .none)))
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let target = CustardInterfaceVariation(type: .flickVariation(.bottom), key: .init(design: .init(label: .text("facebook")), press_actions: [], longpress_actions: .none))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterfaceVariation(type: .longpressVariation, key: .init(design: .init(label: .systemImage("twitter")), press_actions: [], longpress_actions: .none))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 

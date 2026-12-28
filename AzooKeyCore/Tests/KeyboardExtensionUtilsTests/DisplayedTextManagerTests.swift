@@ -1,27 +1,28 @@
+import Foundation
 import KanaKanjiConverterModule
 @testable import KeyboardExtensionUtils
-import XCTest
+import Testing
 
-final class DisplayedTextManagerTests: XCTestCase {
+struct DisplayedTextManagerTests {
     private func makeObservedState(_ left: String, center: String = "", right: String = "") -> ObservedTextState {
         .init(left: left, center: center, right: right)
     }
 
     @MainActor
-    func testRecordsOnlyTheTextThatWasActuallyDeleted() {
+    @Test func recordsOnlyTheTextThatWasActuallyDeleted() {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         let mockProxy = MockTextDocumentProxy()
         mockProxy.insertText("今日は\n晴れ")
         manager.setTextDocumentProxy(.mainProxy(mockProxy))
 
-        XCTAssertEqual(manager.deleteBackwardRecordingText(count: 3), "\n晴れ")
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "今日は")
-        XCTAssertEqual(manager.deleteBackwardRecordingText(count: 10), "今日は")
-        XCTAssertEqual(manager.deleteBackwardRecordingText(count: 1), "")
+        #expect(manager.deleteBackwardRecordingText(count: 3) == "\n晴れ")
+        #expect(mockProxy.documentContextBeforeInput == "今日は")
+        #expect(manager.deleteBackwardRecordingText(count: 10) == "今日は")
+        #expect(manager.deleteBackwardRecordingText(count: 1) == "")
     }
 
     @MainActor
-    func testOperation() throws {
+    @Test func operation() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         var composingText = ComposingText()
 
@@ -30,32 +31,32 @@ final class DisplayedTextManagerTests: XCTestCase {
 
         composingText.insertAtCursorPosition("a", inputStyle: .direct)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(manager.composingText, composingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "a")
+        #expect(manager.composingText == composingText)
+        #expect(mockProxy.documentContextBeforeInput == "a")
         composingText.insertAtCursorPosition("b", inputStyle: .direct)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(manager.composingText, composingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "ab")
+        #expect(manager.composingText == composingText)
+        #expect(mockProxy.documentContextBeforeInput == "ab")
         _ = composingText.moveCursorFromCursorPosition(count: -1)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(manager.composingText, composingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "a")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "b")
+        #expect(manager.composingText == composingText)
+        #expect(mockProxy.documentContextBeforeInput == "a")
+        #expect(mockProxy.documentContextAfterInput == "b")
         composingText.deleteBackwardFromCursorPosition(count: 1)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(manager.composingText, composingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "b")
+        #expect(manager.composingText == composingText)
+        #expect(mockProxy.documentContextBeforeInput == "")
+        #expect(mockProxy.documentContextAfterInput == "b")
 
         _ = composingText.moveCursorFromCursorPosition(count: 1)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(manager.composingText, composingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "b")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "")
+        #expect(manager.composingText == composingText)
+        #expect(mockProxy.documentContextBeforeInput == "b")
+        #expect(mockProxy.documentContextAfterInput == "")
     }
 
     @MainActor
-    func testPartialCompletionOfSelectionKeepsTheRemainder() throws {
+    @Test func partialCompletionOfSelectionKeepsTheRemainder() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         let mockProxy = MockTextDocumentProxy()
         mockProxy.insertText("今日は晴れ")
@@ -66,12 +67,12 @@ final class DisplayedTextManagerTests: XCTestCase {
         remaining.insertAtCursorPosition("はれ", inputStyle: .direct)
         manager.updateComposingText(composingText: remaining, completedPrefix: "今日は", isSelected: true)
 
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "今日ははれ")
-        XCTAssertEqual(manager.composingText, remaining)
+        #expect(mockProxy.documentContextBeforeInput == "今日ははれ")
+        #expect(manager.composingText == remaining)
     }
 
     @MainActor
-    func testCompleteAndContinueInputWithoutMarkedText() throws {
+    @Test func completeAndContinueInputWithoutMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         var composingText = ComposingText()
 
@@ -86,13 +87,13 @@ final class DisplayedTextManagerTests: XCTestCase {
 
         manager.updateComposingText(completedPrefix: "あいうえお順", composingText: nextComposingText, newLiveConversionText: nil)
 
-        XCTAssertEqual(manager.composingText, nextComposingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "あいうえお順さ")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "")
+        #expect(manager.composingText == nextComposingText)
+        #expect(mockProxy.documentContextBeforeInput == "あいうえお順さ")
+        #expect(mockProxy.documentContextAfterInput == "")
     }
 
     @MainActor
-    func testCompleteAndContinueInputConsumesCombinedExpectedEditWithoutMarkedText() throws {
+    @Test func completeAndContinueInputConsumesCombinedExpectedEditWithoutMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         var composingText = ComposingText()
 
@@ -101,29 +102,27 @@ final class DisplayedTextManagerTests: XCTestCase {
 
         composingText.insertAtCursorPosition("あいうえお", inputStyle: .direct)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(
+        #expect(
             manager.consumeExpectedEdit(
                 before: makeObservedState(""),
                 after: makeObservedState("あいうえお")
-            ),
-            .matched(hasMoreEdits: false)
+            ) == .matched(hasMoreEdits: false)
         )
 
         var nextComposingText = ComposingText()
         nextComposingText.insertAtCursorPosition("さ", inputStyle: .direct)
         manager.updateComposingText(completedPrefix: "あいうえお順", composingText: nextComposingText, newLiveConversionText: nil)
 
-        XCTAssertEqual(
+        #expect(
             manager.consumeExpectedEdit(
                 before: makeObservedState("あいうえお"),
                 after: makeObservedState("あいうえお順さ")
-            ),
-            .matched(hasMoreEdits: false)
+            ) == .matched(hasMoreEdits: false)
         )
     }
 
     @MainActor
-    func testCompleteAndContinueInputWithMarkedText() throws {
+    @Test func completeAndContinueInputWithMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: true)
         var composingText = ComposingText()
 
@@ -138,14 +137,14 @@ final class DisplayedTextManagerTests: XCTestCase {
 
         manager.updateComposingText(completedPrefix: "あいうえお順", composingText: nextComposingText, newLiveConversionText: nil)
 
-        XCTAssertEqual(manager.composingText, nextComposingText)
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "あいうえお順さ")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "")
-        XCTAssertEqual(mockProxy.utf16MarkedRange, NSRange(location: NSString(string: "あいうえお順").length, length: NSString(string: "さ").length))
+        #expect(manager.composingText == nextComposingText)
+        #expect(mockProxy.documentContextBeforeInput == "あいうえお順さ")
+        #expect(mockProxy.documentContextAfterInput == "")
+        #expect(mockProxy.utf16MarkedRange == NSRange(location: NSString(string: "あいうえお順").length, length: NSString(string: "さ").length))
     }
 
     @MainActor
-    func testCompleteAndContinueInputConsumesCombinedExpectedEditWithMarkedText() throws {
+    @Test func completeAndContinueInputConsumesCombinedExpectedEditWithMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: true)
         var composingText = ComposingText()
 
@@ -154,29 +153,27 @@ final class DisplayedTextManagerTests: XCTestCase {
 
         composingText.insertAtCursorPosition("あいうえお", inputStyle: .direct)
         manager.updateComposingText(composingText: composingText, newLiveConversionText: nil)
-        XCTAssertEqual(
+        #expect(
             manager.consumeExpectedEdit(
                 before: makeObservedState(""),
                 after: makeObservedState("あいうえお")
-            ),
-            .matched(hasMoreEdits: false)
+            ) == .matched(hasMoreEdits: false)
         )
 
         var nextComposingText = ComposingText()
         nextComposingText.insertAtCursorPosition("さ", inputStyle: .direct)
         manager.updateComposingText(completedPrefix: "あいうえお順", composingText: nextComposingText, newLiveConversionText: nil)
 
-        XCTAssertEqual(
+        #expect(
             manager.consumeExpectedEdit(
                 before: makeObservedState("あいうえお"),
                 after: makeObservedState("あいうえお順さ")
-            ),
-            .matched(hasMoreEdits: false)
+            ) == .matched(hasMoreEdits: false)
         )
     }
 
     @MainActor
-    func testCompleteAndContinueInputWithLiveConversionTextWithoutMarkedText() throws {
+    @Test func completeAndContinueInputWithLiveConversionTextWithoutMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: true, isMarkedTextEnabled: false)
         var composingText = ComposingText()
 
@@ -191,14 +188,14 @@ final class DisplayedTextManagerTests: XCTestCase {
         nextComposingText.insertAtCursorPosition("さ", inputStyle: .direct)
         manager.updateComposingText(completedPrefix: "あいうえお順", composingText: nextComposingText, newLiveConversionText: "差")
 
-        XCTAssertEqual(manager.composingText, nextComposingText)
-        XCTAssertEqual(manager.displayedLiveConversionText, "差")
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "あいうえお順差")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "")
+        #expect(manager.composingText == nextComposingText)
+        #expect(manager.displayedLiveConversionText == "差")
+        #expect(mockProxy.documentContextBeforeInput == "あいうえお順差")
+        #expect(mockProxy.documentContextAfterInput == "")
     }
 
     @MainActor
-    func testCompleteAndContinueInputWithLiveConversionTextWithMarkedText() throws {
+    @Test func completeAndContinueInputWithLiveConversionTextWithMarkedText() throws {
         let manager = DisplayedTextManager(isLiveConversionEnabled: true, isMarkedTextEnabled: true)
         var composingText = ComposingText()
 
@@ -213,25 +210,25 @@ final class DisplayedTextManagerTests: XCTestCase {
         nextComposingText.insertAtCursorPosition("さ", inputStyle: .direct)
         manager.updateComposingText(completedPrefix: "あいうえお順", composingText: nextComposingText, newLiveConversionText: "差")
 
-        XCTAssertEqual(manager.composingText, nextComposingText)
-        XCTAssertEqual(manager.displayedLiveConversionText, "差")
-        XCTAssertEqual(mockProxy.documentContextBeforeInput, "あいうえお順差")
-        XCTAssertEqual(mockProxy.documentContextAfterInput, "")
-        XCTAssertEqual(mockProxy.utf16MarkedRange, NSRange(location: NSString(string: "あいうえお順").length, length: NSString(string: "差").length))
+        #expect(manager.composingText == nextComposingText)
+        #expect(manager.displayedLiveConversionText == "差")
+        #expect(mockProxy.documentContextBeforeInput == "あいうえお順差")
+        #expect(mockProxy.documentContextAfterInput == "")
+        #expect(mockProxy.utf16MarkedRange == NSRange(location: NSString(string: "あいうえお順").length, length: NSString(string: "差").length))
     }
 
     /// 閉じた後に届く入力欄の通知で、次に開いた入力欄を最初から編集先にしない
-    @MainActor func testPrefersKeyboardTextFieldOnlyWhileRegistered() {
+    @MainActor @Test func prefersKeyboardTextFieldOnlyWhileRegistered() {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         let mockProxy = MockTextDocumentProxy()
         let id = UUID()
         manager.setTextDocumentProxy(.preference(.ikTextField))
         manager.setTextDocumentProxy(.ikTextFieldProxy(id, mockProxy))
-        XCTAssertFalse(manager.isEditingInKeyboardTextField)
+        #expect(!manager.isEditingInKeyboardTextField)
         manager.setTextDocumentProxy(.preference(.ikTextField))
-        XCTAssertTrue(manager.isEditingInKeyboardTextField)
+        #expect(manager.isEditingInKeyboardTextField)
         manager.closeKeyboard()
         manager.setTextDocumentProxy(.ikTextFieldProxy(id, mockProxy))
-        XCTAssertFalse(manager.isEditingInKeyboardTextField)
+        #expect(!manager.isEditingInKeyboardTextField)
     }
 }

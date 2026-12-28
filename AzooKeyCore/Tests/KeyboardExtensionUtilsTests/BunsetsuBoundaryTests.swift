@@ -1,12 +1,12 @@
 import KeyboardExtensionUtils
-import XCTest
+import Testing
 
-final class BunsetsuBoundaryTests: XCTestCase {
+struct BunsetsuBoundaryTests {
     private func deleting(_ text: String) -> String {
         String(text.dropLast(BunsetsuBoundary.trailingCount(in: text)))
     }
 
-    func test_deletesOneBunsetsuWithItsParticlesAndPunctuation() {
+    @Test func deletesOneBunsetsuWithItsParticlesAndPunctuation() {
         for (text, expected) in [
             ("今日は天気がいい", "今日は天気が"),
             ("今日は天気が", "今日は"),
@@ -19,24 +19,24 @@ final class BunsetsuBoundaryTests: XCTestCase {
             ("hello world", "hello "),
             ("hello ", ""),
         ] {
-            XCTAssertEqual(deleting(text), expected, text)
+            #expect(deleting(text) == expected, Comment(rawValue: text))
         }
     }
 
-    func test_stopsAtLineBreaksAndSymbols() {
-        XCTAssertEqual(deleting("一行目\n二行目"), "一行目\n")
-        XCTAssertEqual(deleting("一行目\n"), "一行目")
-        XCTAssertEqual(deleting("今日は👨‍👩‍👧"), "今日は")
-        XCTAssertEqual(deleting("今日は、"), "")
-        XCTAssertEqual(deleting(""), "")
+    @Test func stopsAtLineBreaksAndSymbols() {
+        #expect(deleting("一行目\n二行目") == "一行目\n")
+        #expect(deleting("一行目\n") == "一行目")
+        #expect(deleting("今日は👨‍👩‍👧") == "今日は")
+        #expect(deleting("今日は、") == "")
+        #expect(deleting("") == "")
     }
 
     /// 繰り返すと必ず空になり、途中で止まらないこと
-    func test_alwaysMakesProgress() {
+    @Test func alwaysMakesProgress() {
         var text = "お茶を3杯、ｶﾞｷﾞ🇯🇵と〜〜\r\n　(笑) e\u{301}!!ー"
         while !text.isEmpty {
             let next = deleting(text)
-            XCTAssertLessThan(next.count, text.count)
+            #expect(next.count < text.count)
             text = next
         }
     }

@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CodableLongpressActionTest: XCTestCase {
-    func testDecodeLongpressAction() {
+struct CodableLongpressActionTest {
+    @Test func decodeLongpressAction() {
         let target = """
             {
                 "start": [{
@@ -17,10 +17,10 @@ final class CodableLongpressActionTest: XCTestCase {
             """
         let decoded = CodableLongpressActionData.quickDecode(target: target)
         // `duration: .normal`は省略可能
-        XCTAssertEqual(decoded, .init(duration: .normal, start: [.input("ブルーホール")], repeat: [.input("青")]))
+        #expect(decoded == .init(duration: .normal, start: [.input("ブルーホール")], repeat: [.input("青")]))
     }
 
-    func testDecodeLongpressActionWithDurationSpec() {
+    @Test func decodeLongpressActionWithDurationSpec() {
         let target = """
             {
                 "duration": "light",
@@ -36,17 +36,17 @@ final class CodableLongpressActionTest: XCTestCase {
             """
         let decoded = CodableLongpressActionData.quickDecode(target: target)
         // `duration: .normal`は省略可能
-        XCTAssertEqual(decoded, .init(duration: .light, start: [.input("藍色空間")], repeat: [.input("自然選択")]))
+        #expect(decoded == .init(duration: .light, start: [.input("藍色空間")], repeat: [.input("自然選択")]))
     }
 
-    func testEncodeLongpressAction() {
+    @Test func encodeLongpressAction() {
         let target = CodableLongpressActionData(start: [.complete, .dismissKeyboard, .moveCursor(-1)], repeat: [.moveCursor(-1)])
-        XCTAssertEqual(target.quickEncodeDecode(), target)
+        #expect(target.quickEncodeDecode() == target)
     }
 
-    func testStaticValue() {
+    @Test func staticValue() {
         let target = CodableLongpressActionData.none
-        XCTAssertEqual(target, CodableLongpressActionData(start: [], repeat: []))
+        #expect(target == CodableLongpressActionData(start: [], repeat: []))
     }
 
 }

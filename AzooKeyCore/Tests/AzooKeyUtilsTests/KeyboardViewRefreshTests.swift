@@ -1,109 +1,111 @@
 @testable import AzooKeyUtils
 @testable import KeyboardViews
 import SwiftUI
+import Testing
 import UIKit
-import XCTest
 
-/// 状態や設定が変わったときに、表示中のキーボードが描き直されることを確かめる
-@MainActor
-final class KeyboardViewRefreshTests: XCTestCase {
-    private struct CandidateMock: ResultViewItemData {
-        let inputable = true
-        let text: String
-        var label: ResultViewItemLabelStyle { .text(text) }
-        #if DEBUG
-        func getDebugInformation() -> String { text }
-        #endif
-    }
-
-    private final class Screen {
-        let states: VariableStates
-        private let window: UIWindow
-        private let controller: UIViewController
-
-        @MainActor init(tab: KeyboardTab.ExistentialTab) {
-            self.states = VariableStates(
-                interfaceWidth: 402,
-                orientation: .vertical,
-                clipboardHistoryManagerConfig: ClipboardHistoryManagerConfig(),
-                tabManagerConfig: TabManagerConfig(),
-                userDefaults: UserDefaults(suiteName: "KeyboardViewRefreshTests.\(UUID().uuidString)")!,
-                layoutIdiom: .phone
-            )
-            self.states.setTabForPreview(tab)
-            self.controller = UIHostingController(
-                rootView: KeyboardView<AzooKeyKeyboardViewExtension>()
-                    .environment(self.states)
-                    .environment(\.showMessage, false)
-                    .themeEnvironment(AzooKeyTheme.base)
-            )
-            self.window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 400))
-            self.window.rootViewController = self.controller
-            self.window.isHidden = false
+extension KeyboardSceneTests {
+    /// 状態や設定が変わったときに、表示中のキーボードが描き直されることを確かめる
+    @MainActor
+    struct KeyboardViewRefreshTests {
+        private struct CandidateMock: ResultViewItemData {
+            let inputable = true
+            let text: String
+            var label: ResultViewItemLabelStyle { .text(text) }
+            #if DEBUG
+            func getDebugInformation() -> String { text }
+            #endif
         }
 
-        @MainActor func image() async throws -> Data {
-            for _ in 0..<5 {
-                self.controller.view.setNeedsLayout()
-                self.controller.view.layoutIfNeeded()
-                try await Task.sleep(for: .milliseconds(100))
+        private final class Screen {
+            let states: VariableStates
+            private let window: UIWindow
+            private let controller: UIViewController
+
+            @MainActor init(tab: KeyboardTab.ExistentialTab) {
+                self.states = VariableStates(
+                    interfaceWidth: 402,
+                    orientation: .vertical,
+                    clipboardHistoryManagerConfig: ClipboardHistoryManagerConfig(),
+                    tabManagerConfig: TabManagerConfig(),
+                    userDefaults: UserDefaults(suiteName: "KeyboardViewRefreshTests.\(UUID().uuidString)")!,
+                    layoutIdiom: .phone
+                )
+                self.states.setTabForPreview(tab)
+                self.controller = UIHostingController(
+                    rootView: KeyboardView<AzooKeyKeyboardViewExtension>()
+                        .environment(self.states)
+                        .environment(\.showMessage, false)
+                        .themeEnvironment(AzooKeyTheme.base)
+                )
+                self.window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 400))
+                self.window.rootViewController = self.controller
+                self.window.isHidden = false
             }
-            let image = UIGraphicsImageRenderer(bounds: self.window.bounds).image { self.window.layer.render(in: $0.cgContext) }
-            return try XCTUnwrap(image.pngData())
+
+            @MainActor func image() async throws -> Data {
+                for _ in 0..<5 {
+                    self.controller.view.setNeedsLayout()
+                    self.controller.view.layoutIfNeeded()
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+                let image = UIGraphicsImageRenderer(bounds: self.window.bounds).image { self.window.layer.render(in: $0.cgContext) }
+                return try #require(image.pngData())
+            }
+
+            @MainActor func close() {
+                self.window.isHidden = true
+            }
         }
 
-        @MainActor func close() {
-            self.window.isHidden = true
+        private func assertRefreshes(
+            tab: KeyboardTab.ExistentialTab,
+            prepare: (VariableStates) -> Void = { _ in },
+            change: (VariableStates) -> Void,
+            sourceLocation: SourceLocation = #_sourceLocation
+        ) async throws {
+            let screen = Screen(tab: tab)
+            defer { screen.close() }
+            prepare(screen.states)
+            let before = try await screen.image()
+            let unchanged = try await screen.image()
+            #expect(before == unchanged, "変更していないのに表示が変わった", sourceLocation: sourceLocation)
+            change(screen.states)
+            let after = try await screen.image()
+            #expect(before != after, "変更が表示に反映されていない", sourceLocation: sourceLocation)
         }
-    }
 
-    private func assertRefreshes(
-        tab: KeyboardTab.ExistentialTab,
-        prepare: (VariableStates) -> Void = { _ in },
-        change: (VariableStates) -> Void,
-        line: UInt = #line
-    ) async throws {
-        let screen = Screen(tab: tab)
-        defer { screen.close() }
-        prepare(screen.states)
-        let before = try await screen.image()
-        let unchanged = try await screen.image()
-        XCTAssertEqual(before, unchanged, "変更していないのに表示が変わった", line: line)
-        change(screen.states)
-        let after = try await screen.image()
-        XCTAssertNotEqual(before, after, "変更が表示に反映されていない", line: line)
-    }
-
-    func test_shiftRefreshesKeys() async throws {
-        try await assertRefreshes(tab: .qwerty_abc) { $0.boolStates.isShifted = true }
-    }
-
-    func test_candidatesRefreshBar() async throws {
-        try await assertRefreshes(tab: .flick_hira) {
-            $0.setEnterKeyState(.complete)
-            $0.resultModel.setResults([CandidateMock(text: "日本語")])
+        @Test func shiftRefreshesKeys() async throws {
+            try await assertRefreshes(tab: .qwerty_abc) { $0.boolStates.isShifted = true }
         }
-    }
 
-    func test_tabChangeRefreshesKeys() async throws {
-        try await assertRefreshes(tab: .flick_hira) { $0.setTab(.system(.qwerty_english)) }
-    }
+        @Test func candidatesRefreshBar() async throws {
+            try await assertRefreshes(tab: .flick_hira) {
+                $0.setEnterKeyState(.complete)
+                $0.resultModel.setResults([CandidateMock(text: "日本語")])
+            }
+        }
 
-    func test_inputModeSwitchKeyRefreshesKeys() async throws {
-        let original = SemiStaticStates.shared.needsInputModeSwitchKey
-        defer { SemiStaticStates.shared.setNeedsInputModeSwitchKey(original) }
-        try await assertRefreshes(tab: .flick_hira) { _ in SemiStaticStates.shared.setNeedsInputModeSwitchKey(!original) }
-    }
+        @Test func tabChangeRefreshesKeys() async throws {
+            try await assertRefreshes(tab: .flick_hira) { $0.setTab(.system(.qwerty_english)) }
+        }
 
-    func test_settingsChangeRefreshesKeys() async throws {
-        let original = UseNextCandidateKey.value
-        defer { UseNextCandidateKey.value = original }
-        // 「次候補」キーは候補があるときだけ表示される
-        try await assertRefreshes(tab: .flick_hira) {
-            $0.resultModel.setResults([CandidateMock(text: "日本語")])
-        } change: {
-            UseNextCandidateKey.value = !original
-            $0.settingsDidChange()
+        @Test func inputModeSwitchKeyRefreshesKeys() async throws {
+            let original = SemiStaticStates.shared.needsInputModeSwitchKey
+            defer { SemiStaticStates.shared.setNeedsInputModeSwitchKey(original) }
+            try await assertRefreshes(tab: .flick_hira) { _ in SemiStaticStates.shared.setNeedsInputModeSwitchKey(!original) }
+        }
+
+        @Test func settingsChangeRefreshesKeys() async throws {
+            let original = UseNextCandidateKey.value
+            defer { UseNextCandidateKey.value = original }
+            // 「次候補」キーは候補があるときだけ表示される
+            try await assertRefreshes(tab: .flick_hira) {
+                $0.resultModel.setResults([CandidateMock(text: "日本語")])
+            } change: {
+                UseNextCandidateKey.value = !original
+                $0.settingsDidChange()
+            }
         }
     }
 }

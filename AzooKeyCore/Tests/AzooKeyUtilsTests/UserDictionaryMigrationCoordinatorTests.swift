@@ -1,6 +1,7 @@
 @testable import AzooKeyUtils
+import Foundation
 import KanaKanjiConverterModule
-import XCTest
+import Testing
 
 private final class FakeStore: KeyValueBoolDataStore {
     var dataStore: [String: Data] = [:]
@@ -19,13 +20,13 @@ private final class FakeStore: KeyValueBoolDataStore {
     }
 }
 
-final class UserDictionaryMigrationCoordinatorTests: XCTestCase {
+struct UserDictionaryMigrationCoordinatorTests {
     func makeEntry(id: Int, word: String) -> UserDictionaryEntryCore {
         .init(ruby: "てんぷれ", word: word, isVerb: false, isPersonName: false, isPlaceName: false, id: id, isTemplateMode: false, formatLiteral: nil)
     }
 
     @MainActor
-    func test_backup_created_once_and_not_overwritten() {
+    @Test func backup_created_once_and_not_overwritten() {
         let store = FakeStore()
         let flagKey = "flag"
         let backupKey = "backup"
@@ -35,17 +36,17 @@ final class UserDictionaryMigrationCoordinatorTests: XCTestCase {
 
         // First run: creates backup and sets flag
         let r1 = UserDictionaryMigrationCoordinator.runIfNeeded(store: store, flagKey: flagKey, backupKey: backupKey, currentRawData: rawV1, currentEntries: entries, templates: templates)
-        XCTAssertFalse(r1.didMigrate)
-        XCTAssertEqual(store.data(forKey: backupKey), rawV1)
-        XCTAssertTrue(store.bool(forKey: flagKey))
+        #expect(!r1.didMigrate)
+        #expect(store.data(forKey: backupKey) == rawV1)
+        #expect(store.bool(forKey: flagKey))
 
         // Reset only flag, change raw to v2
         store.set(false, forKey: flagKey)
         let rawV2 = Data("v2".utf8)
         let r2 = UserDictionaryMigrationCoordinator.runIfNeeded(store: store, flagKey: flagKey, backupKey: backupKey, currentRawData: rawV2, currentEntries: entries, templates: templates)
-        XCTAssertFalse(r2.didMigrate)
+        #expect(!r2.didMigrate)
         // backup must remain v1
-        XCTAssertEqual(store.data(forKey: backupKey), rawV1)
-        XCTAssertTrue(store.bool(forKey: flagKey))
+        #expect(store.data(forKey: backupKey) == rawV1)
+        #expect(store.bool(forKey: flagKey))
     }
 }

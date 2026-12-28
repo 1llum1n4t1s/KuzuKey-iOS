@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class DecodeCodableActionTest: XCTestCase {
-    func testDecodeInput() {
+struct DecodeCodableActionTest {
+    @Test func decodeInput() {
         do {
             let target = """
             {
@@ -11,7 +11,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .input("😆"))
+            #expect(decoded == .input("😆"))
         }
         do {
             let target = """
@@ -21,11 +21,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, nil)
+            #expect(decoded == nil)
         }
     }
 
-    func testDecodeDirectInput() {
+    @Test func decodeDirectInput() {
         do {
             let target = """
             {
@@ -34,7 +34,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .directInput("佐藤さんまたは鈴木さんが対応します。"))
+            #expect(decoded == .directInput("佐藤さんまたは鈴木さんが対応します。"))
         }
         do {
             let target = """
@@ -44,11 +44,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, nil)
+            #expect(decoded == nil)
         }
     }
 
-    func testDecodeReplaceLastCharacters() {
+    @Test func decodeReplaceLastCharacters() {
         do {
             let target = """
             {
@@ -62,7 +62,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .replaceLastCharacters([
+            #expect(decoded == .replaceLastCharacters([
                 "天": "地",
                 "海": "山",
                 "正": "負",
@@ -77,11 +77,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .replaceLastCharacters([:]))
+            #expect(decoded == .replaceLastCharacters([:]))
         }
     }
 
-    func testDecodeDelete() {
+    @Test func decodeDelete() {
         do {
             let target = """
             {
@@ -90,7 +90,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .delete(3))
+            #expect(decoded == .delete(3))
         }
         do {
             let target = """
@@ -100,11 +100,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, nil)
+            #expect(decoded == nil)
         }
     }
 
-    func testDecodeSmartDelete() {
+    @Test func decodeSmartDelete() {
         do {
             let target = """
             {
@@ -114,7 +114,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .smartDelete(.init(targets: ["_"], direction: .backward)))
+            #expect(decoded == .smartDelete(.init(targets: ["_"], direction: .backward)))
         }
         do {
             let target = """
@@ -125,11 +125,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .smartDelete())
+            #expect(decoded == .smartDelete())
         }
     }
 
-    func testDecodeMoveCursor() {
+    @Test func decodeMoveCursor() {
         do {
             let target = """
             {
@@ -138,7 +138,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .moveCursor(3))
+            #expect(decoded == .moveCursor(3))
         }
         do {
             let target = """
@@ -148,11 +148,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, nil)
+            #expect(decoded == nil)
         }
     }
 
-    func testDecodeSmartMoveCursor() {
+    @Test func decodeSmartMoveCursor() {
         do {
             let target = """
             {
@@ -162,7 +162,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .smartMoveCursor(.init(targets: ["…"], direction: .backward)))
+            #expect(decoded == .smartMoveCursor(.init(targets: ["…"], direction: .backward)))
         }
         do {
             let target = """
@@ -173,11 +173,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .smartMoveCursor())
+            #expect(decoded == .smartMoveCursor())
         }
     }
 
-    func testDecodeMoveTab() {
+    @Test func decodeMoveTab() {
         do {
             let target = """
             {
@@ -187,7 +187,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .moveTab(.system(.last_tab)))
+            #expect(decoded == .moveTab(.system(.last_tab)))
         }
         do {
             let target = """
@@ -198,11 +198,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .moveTab(.custom("flick_greek")))
+            #expect(decoded == .moveTab(.custom("flick_greek")))
         }
     }
 
-    func testDecodeSelectCandidate() throws {
+    @Test func decodeSelectCandidate() throws {
         do {
             let target = """
             {
@@ -211,7 +211,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded: CodableActionData = try CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .selectCandidate(.first))
+            #expect(decoded == .selectCandidate(.first))
         }
         do {
             let target = """
@@ -221,11 +221,11 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded: CodableActionData = try CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .selectCandidate(.offset(-1)))
+            #expect(decoded == .selectCandidate(.offset(-1)))
         }
     }
 
-    func testDecodeCompleteCharacterForm() {
+    @Test func decodeCompleteCharacterForm() {
         do {
             let target = """
             {
@@ -234,7 +234,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .completeCharacterForm([.katakana, .uppercase]))
+            #expect(decoded == .completeCharacterForm([.katakana, .uppercase]))
         }
         do {
             let target = """
@@ -244,97 +244,97 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .completeCharacterForm([.hiragana]))
+            #expect(decoded == .completeCharacterForm([.hiragana]))
         }
     }
 
-    func testDecodeNoArgumentActions() {
+    @Test func decodeNoArgumentActions() {
         do {
             let target = """
             {"type": "replace_default"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .replaceDefault(.default))
+            #expect(decoded == .replaceDefault(.default))
         }
         do {
             let target = """
             {"type": "replace_default", "replace_type": "dakuten"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .replaceDefault(.init(type: .dakuten, fallbacks: [])))
+            #expect(decoded == .replaceDefault(.init(type: .dakuten, fallbacks: [])))
         }
         do {
             let target = """
             {"type": "replace_default", "replace_type": "dakuten", "fallbacks": ["default"]}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .replaceDefault(.init(type: .dakuten, fallbacks: [.default])))
+            #expect(decoded == .replaceDefault(.init(type: .dakuten, fallbacks: [.default])))
         }
         do {
             let target = """
             {"type": "smart_delete_default"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .smartDeleteDefault)
+            #expect(decoded == .smartDeleteDefault)
         }
         do {
             let target = """
             {"type": "complete"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .complete)
+            #expect(decoded == .complete)
         }
         do {
             let target = """
             {"type": "enable_resizing_mode"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .enableResizingMode)
+            #expect(decoded == .enableResizingMode)
         }
         do {
             let target = """
             {"type": "toggle_cursor_bar"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .toggleCursorBar)
+            #expect(decoded == .toggleCursorBar)
         }
         do {
             let target = """
             {"type": "toggle_tab_bar"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .toggleTabBar)
+            #expect(decoded == .toggleTabBar)
         }
         do {
             let target = """
             {"type": "toggle_caps_lock_state"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .toggleCapsLockState)
+            #expect(decoded == .toggleCapsLockState)
         }
         do {
             let target = """
             {"type": "dismiss_keyboard"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .dismissKeyboard)
+            #expect(decoded == .dismissKeyboard)
         }
         do {
             let target = """
             {"type": "paste"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .paste)
+            #expect(decoded == .paste)
         }
     }
-    func testDecodeDebugBuildCompatibility() {
+    @Test func decodeDebugBuildCompatibility() {
         // Debug build compatibility
         do {
             let target = """
             {"type": "__paste"}
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .paste)
+            #expect(decoded == .paste)
         }
         do {
             let target = """
@@ -345,7 +345,7 @@ final class DecodeCodableActionTest: XCTestCase {
             }
             """
             let decoded = CodableActionData.quickDecode(target: target)
-            XCTAssertEqual(decoded, .moveTab(.system(.emoji_tab)))
+            #expect(decoded == .moveTab(.system(.emoji_tab)))
         }
     }
 }

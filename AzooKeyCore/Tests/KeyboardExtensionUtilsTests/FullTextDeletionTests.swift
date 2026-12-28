@@ -1,9 +1,9 @@
 @testable import KeyboardExtensionUtils
+import Testing
 import UIKit
-import XCTest
 
 @MainActor
-final class FullTextDeletionTests: XCTestCase {
+struct FullTextDeletionTests {
     private func makeManager(_ proxy: WindowedProxy) -> DisplayedTextManager {
         let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
         manager.setTextDocumentProxy(.mainProxy(proxy))
@@ -20,60 +20,60 @@ final class FullTextDeletionTests: XCTestCase {
     }
 
     /// 前後が一部しか見えず、続きが遅れて届いても、すべて消えて、消した文字列がそろうこと
-    func testDeletesEverythingAroundTheCursorAndRecordsIt() async {
+    @Test func deletesEverythingAroundTheCursorAndRecordsIt() async {
         let text = "一行目です。\n\n" + String(repeating: "あいうえお", count: 90) + "👍👨‍👩‍👧\n最後の行"
         for offset in [0, 8, text.count] {
             let proxy = WindowedProxy(text: text, cursor: offset)
             let deletion = FullTextDeletion(manager: makeManager(proxy))
             // 続きが見えたときの通知を、利用者の操作と間違えないこと
             proxy.didUpdateWindowLater = { [unowned proxy] in
-                XCTAssertTrue(deletion.explainsChange(center: "", right: proxy.documentContextAfterInput ?? ""))
+                #expect(deletion.explainsChange(center: "", right: proxy.documentContextAfterInput ?? ""))
             }
             let result = await run(deletion)
-            XCTAssertEqual(String(proxy.characters), "")
-            XCTAssertEqual(result.deletedText, text)
-            XCTAssertEqual(result.hasMoved, offset != text.count)
+            #expect(String(proxy.characters) == "")
+            #expect(result.deletedText == text)
+            #expect(result.hasMoved == (offset != text.count))
         }
     }
 
-    func testEmptyFieldKeepsThePreviousUndo() async {
+    @Test func emptyFieldKeepsThePreviousUndo() async {
         let result = await run(FullTextDeletion(manager: makeManager(WindowedProxy(text: "", cursor: 0))))
-        XCTAssertEqual(result.hasMoved, false)
-        XCTAssertEqual(result.deletedText, "")
+        #expect(result.hasMoved == false)
+        #expect(result.deletedText == "")
     }
 
-    func testStopsWhenTheUserMovesOrTheFieldChangesOrTheTaskIsCancelled() async {
+    @Test func stopsWhenTheUserMovesOrTheFieldChangesOrTheTaskIsCancelled() async {
         let text = String(repeating: "あいう\n", count: 20)
         let moved = WindowedProxy(text: text, cursor: text.count)
         var result = await run(FullTextDeletion(manager: makeManager(moved))) {
             moved.moveImmediately(to: 5)
         }
-        XCTAssertEqual(String(moved.characters) + result.deletedText, text)
-        XCTAssertGreaterThan(moved.characters.count, 5)
+        #expect(String(moved.characters) + result.deletedText == text)
+        #expect(moved.characters.count > 5)
 
         let changed = WindowedProxy(text: text, cursor: text.count)
         result = await run(FullTextDeletion(manager: makeManager(changed))) {
             changed.documentIdentifier = UUID()
         }
-        XCTAssertEqual(String(changed.characters) + result.deletedText, text)
-        XCTAssertFalse(changed.characters.isEmpty)
+        #expect(String(changed.characters) + result.deletedText == text)
+        #expect(!changed.characters.isEmpty)
 
         let cancelled = WindowedProxy(text: text, cursor: 3)
         let deletion = FullTextDeletion(manager: makeManager(cancelled))
         let task = Task { await self.run(deletion) }
         task.cancel()
         _ = await task.value
-        XCTAssertEqual(String(cancelled.characters), text)
-        XCTAssertEqual(cancelled.cursor, 3)
+        #expect(String(cancelled.characters) == text)
+        #expect(cancelled.cursor == 3)
     }
 
-    func testExplainsOnlyChangesAtTheEnd() async {
+    @Test func explainsOnlyChangesAtTheEnd() async {
         let deletion = FullTextDeletion(manager: makeManager(WindowedProxy(text: "あ", cursor: 1)))
-        XCTAssertTrue(deletion.explainsChange(center: "", right: "い"))
+        #expect(deletion.explainsChange(center: "", right: "い"))
         _ = await run(deletion)
-        XCTAssertTrue(deletion.explainsChange(center: "", right: ""))
-        XCTAssertFalse(deletion.explainsChange(center: "", right: "い"))
-        XCTAssertFalse(deletion.explainsChange(center: "い", right: ""))
+        #expect(deletion.explainsChange(center: "", right: ""))
+        #expect(!deletion.explainsChange(center: "", right: "い"))
+        #expect(!deletion.explainsChange(center: "い", right: ""))
     }
 }
 

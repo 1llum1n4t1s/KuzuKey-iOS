@@ -1,7 +1,7 @@
 @testable import KeyboardViews
-import XCTest
+import Testing
 
-final class CandidateCharacterWidthTests: XCTestCase {
+struct CandidateCharacterWidthTests {
     private struct Candidate: ResultViewItemData {
         let inputable = true
         let text: String
@@ -11,52 +11,52 @@ final class CandidateCharacterWidthTests: XCTestCase {
         #endif
     }
 
-    func test_widthOfCandidates() {
+    @Test func widthOfCandidates() {
         for text in ["w", "we are", "5時", "ｱｲｳ", "¥"] {
-            XCTAssertEqual(CandidateCharacterWidth(text), .half, text)
+            #expect(CandidateCharacterWidth(text) == .half, Comment(rawValue: text))
         }
         for text in ["ｗ", "５時", "！", "　"] {
-            XCTAssertEqual(CandidateCharacterWidth(text), .full, text)
+            #expect(CandidateCharacterWidth(text) == .full, Comment(rawValue: text))
         }
         // 飾り文字と、両方が混ざった候補には印を付けない
         for text in ["𝐰", "今日", "カナ", "ｗw", ""] {
-            XCTAssertNil(CandidateCharacterWidth(text), text)
+            #expect(CandidateCharacterWidth(text) == nil, Comment(rawValue: text))
         }
     }
 
-    @MainActor func test_marksAppearOnlyWhenBothWidthsAreListed() {
+    @MainActor @Test func marksAppearOnlyWhenBothWidthsAreListed() {
         func needsMarks(_ texts: [String]) -> Bool {
             CandidateCharacterWidth.needsMarks(in: texts.enumerated().map { ResultData(id: $0.offset, candidate: Candidate(text: $0.element)) })
         }
-        XCTAssertTrue(needsMarks(["w", "www", "ｗ"]))
-        XCTAssertFalse(needsMarks(["hello", "help", "𝐰"]))
-        XCTAssertFalse(needsMarks(["すごい！", "凄い"]))
-        XCTAssertTrue(needsMarks(["ア", "ｱ"]))
-        XCTAssertFalse(needsMarks(["ｱ", "あ"]))
-        XCTAssertFalse(needsMarks(["ア", "カナ"]))
+        #expect(needsMarks(["w", "www", "ｗ"]))
+        #expect(!needsMarks(["hello", "help", "𝐰"]))
+        #expect(!needsMarks(["すごい！", "凄い"]))
+        #expect(needsMarks(["ア", "ｱ"]))
+        #expect(!needsMarks(["ｱ", "あ"]))
+        #expect(!needsMarks(["ア", "カナ"]))
     }
 
     /// 全角と半角の両方がある記号が、同じ段で隣り合うこと
-    func test_bothWidthsOfASymbolAreAdjacent() {
+    @Test func bothWidthsOfASymbolAreAdjacent() {
         for category in [SymbolListCategory.common, .width, .brackets] {
             let symbols = category.symbols
-            XCTAssertEqual(Set(symbols).count, symbols.count)
+            #expect(Set(symbols).count == symbols.count)
             for (index, symbol) in symbols.enumerated() {
                 guard let half = symbol.applyingTransform(.fullwidthToHalfwidth, reverse: false), half != symbol,
                       SymbolListCategory.showsHalfwidthMark(for: half) else { continue }
-                XCTAssertTrue(index.isMultiple(of: 2), symbol)
-                XCTAssertEqual(symbols[min(index + 1, symbols.count - 1)], half, symbol)
+                #expect(index.isMultiple(of: 2), Comment(rawValue: symbol))
+                #expect(symbols[min(index + 1, symbols.count - 1)] == half, Comment(rawValue: symbol))
             }
         }
     }
 
     /// 印が見えなくても、記号の幅を読み上げで区別できること
-    @MainActor func test_symbolsTellTheirWidth() {
-        XCTAssertEqual(CandidateCharacterWidth.half.mark, "半")
-        XCTAssertEqual(CandidateCharacterWidth.full.mark, "全")
+    @MainActor @Test func symbolsTellTheirWidth() {
+        #expect(CandidateCharacterWidth.half.mark == "半")
+        #expect(CandidateCharacterWidth.full.mark == "全")
         for symbol in SymbolListCategory.width.symbols {
             let isHalf = SymbolListCategory.showsHalfwidthMark(for: symbol)
-            XCTAssertEqual(SymbolListCategory.width.width(of: symbol), isHalf ? .half : .full, symbol)
+            #expect(SymbolListCategory.width.width(of: symbol) == (isHalf ? .half : .full), Comment(rawValue: symbol))
         }
     }
 }

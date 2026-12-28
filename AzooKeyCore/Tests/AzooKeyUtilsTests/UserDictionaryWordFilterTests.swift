@@ -1,18 +1,18 @@
 import AzooKeyUtils
-import XCTest
+import Testing
 
-final class UserDictionaryWordFilterTests: XCTestCase {
-    func test_preservesVariationSelector16() {
+struct UserDictionaryWordFilterTests {
+    @Test func preservesVariationSelector16() {
         let word = "♨️"
 
-        XCTAssertEqual(UserDictionaryWordFilter.filter(word, denylist: []), word)
+        #expect(UserDictionaryWordFilter.filter(word, denylist: []) == word)
     }
 
-    func test_appliesDenylistWithoutVariationSelector16() {
-        XCTAssertNil(UserDictionaryWordFilter.filter("♨️", denylist: ["♨"]))
+    @Test func appliesDenylistWithoutVariationSelector16() {
+        #expect(UserDictionaryWordFilter.filter("♨️", denylist: ["♨"]) == nil)
     }
 
-    func test_returnsNonDeniedWord() {
-        XCTAssertEqual(UserDictionaryWordFilter.filter("温泉", denylist: ["♨"]), "温泉")
+    @Test func returnsNonDeniedWord() {
+        #expect(UserDictionaryWordFilter.filter("温泉", denylist: ["♨"]) == "温泉")
     }
 }

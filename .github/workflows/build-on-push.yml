@@ -32,6 +32,13 @@ jobs:
         with:
           submodules: true
 
+      # @Test を付け忘れたテストは、実行されないままビルドもテストも成功する
+      - name: Check for tests without @Test
+        run: |
+          if grep -rnE 'func test' AzooKeyCore/Tests azooKeyTests | grep -v '@Test'; then
+            exit 1
+          fi
+
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:

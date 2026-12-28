@@ -1,40 +1,40 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardInterfaceSystemKeyTest: XCTestCase {
-    func testDecode() {
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "change_keyboard"}"#), .changeKeyboard)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_language_switch"}"#), .qwertyLanguageSwitch)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_shift"}"#), .qwertyShift)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_dynamic_change"}"#), .qwertyDynamicChange)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_space"}"#), .qwertySpace)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_kogaki"}"#), .flickKogaki)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_kutoten"}"#), .flickKutoten)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_hira_tab"}"#), .flickHiraTab)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_abc_tab"}"# ), .flickAbcTab)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_star123_tab"}"#), .flickStar123Tab)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "language_switch"}"#), .languageSwitch)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "input_mode_switch"}"#), .inputModeSwitch)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "enter"}"#), .enter)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "upper_lower"}"#), .upperLower)
-        XCTAssertEqual(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "next_candidate"}"#), .nextCandidate)
+struct CustardInterfaceSystemKeyTest {
+    @Test func decode() {
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "change_keyboard"}"#) == .changeKeyboard)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_language_switch"}"#) == .qwertyLanguageSwitch)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_shift"}"#) == .qwertyShift)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_dynamic_change"}"#) == .qwertyDynamicChange)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "qwerty_space"}"#) == .qwertySpace)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_kogaki"}"#) == .flickKogaki)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_kutoten"}"#) == .flickKutoten)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_hira_tab"}"#) == .flickHiraTab)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_abc_tab"}"# ) == .flickAbcTab)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "flick_star123_tab"}"#) == .flickStar123Tab)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "language_switch"}"#) == .languageSwitch)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "input_mode_switch"}"#) == .inputModeSwitch)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "enter"}"#) == .enter)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "upper_lower"}"#) == .upperLower)
+        #expect(CustardInterfaceSystemKey.quickDecode(target: #"{"type": "next_candidate"}"#) == .nextCandidate)
     }
 
-    func testEncode() {
-        XCTAssertEqual(CustardInterfaceSystemKey.changeKeyboard.quickEncodeDecode(), .changeKeyboard)
-        XCTAssertEqual(CustardInterfaceSystemKey.qwertyLanguageSwitch.quickEncodeDecode(), .qwertyLanguageSwitch)
-        XCTAssertEqual(CustardInterfaceSystemKey.qwertyShift.quickEncodeDecode(), .qwertyShift)
-        XCTAssertEqual(CustardInterfaceSystemKey.qwertyDynamicChange.quickEncodeDecode(), .qwertyDynamicChange)
-        XCTAssertEqual(CustardInterfaceSystemKey.qwertySpace.quickEncodeDecode(), .qwertySpace)
-        XCTAssertEqual(CustardInterfaceSystemKey.flickKogaki.quickEncodeDecode(), .flickKogaki)
-        XCTAssertEqual(CustardInterfaceSystemKey.flickKutoten.quickEncodeDecode(), .flickKutoten)
-        XCTAssertEqual(CustardInterfaceSystemKey.flickHiraTab.quickEncodeDecode(), .flickHiraTab)
-        XCTAssertEqual(CustardInterfaceSystemKey.flickAbcTab.quickEncodeDecode(), .flickAbcTab)
-        XCTAssertEqual(CustardInterfaceSystemKey.flickStar123Tab.quickEncodeDecode(), .flickStar123Tab)
-        XCTAssertEqual(CustardInterfaceSystemKey.languageSwitch.quickEncodeDecode(), .languageSwitch)
-        XCTAssertEqual(CustardInterfaceSystemKey.inputModeSwitch.quickEncodeDecode(), .inputModeSwitch)
-        XCTAssertEqual(CustardInterfaceSystemKey.enter.quickEncodeDecode(), .enter)
-        XCTAssertEqual(CustardInterfaceSystemKey.upperLower.quickEncodeDecode(), .upperLower)
-        XCTAssertEqual(CustardInterfaceSystemKey.nextCandidate.quickEncodeDecode(), .nextCandidate)
+    @Test func encode() {
+        #expect(CustardInterfaceSystemKey.changeKeyboard.quickEncodeDecode() == .changeKeyboard)
+        #expect(CustardInterfaceSystemKey.qwertyLanguageSwitch.quickEncodeDecode() == .qwertyLanguageSwitch)
+        #expect(CustardInterfaceSystemKey.qwertyShift.quickEncodeDecode() == .qwertyShift)
+        #expect(CustardInterfaceSystemKey.qwertyDynamicChange.quickEncodeDecode() == .qwertyDynamicChange)
+        #expect(CustardInterfaceSystemKey.qwertySpace.quickEncodeDecode() == .qwertySpace)
+        #expect(CustardInterfaceSystemKey.flickKogaki.quickEncodeDecode() == .flickKogaki)
+        #expect(CustardInterfaceSystemKey.flickKutoten.quickEncodeDecode() == .flickKutoten)
+        #expect(CustardInterfaceSystemKey.flickHiraTab.quickEncodeDecode() == .flickHiraTab)
+        #expect(CustardInterfaceSystemKey.flickAbcTab.quickEncodeDecode() == .flickAbcTab)
+        #expect(CustardInterfaceSystemKey.flickStar123Tab.quickEncodeDecode() == .flickStar123Tab)
+        #expect(CustardInterfaceSystemKey.languageSwitch.quickEncodeDecode() == .languageSwitch)
+        #expect(CustardInterfaceSystemKey.inputModeSwitch.quickEncodeDecode() == .inputModeSwitch)
+        #expect(CustardInterfaceSystemKey.enter.quickEncodeDecode() == .enter)
+        #expect(CustardInterfaceSystemKey.upperLower.quickEncodeDecode() == .upperLower)
+        #expect(CustardInterfaceSystemKey.nextCandidate.quickEncodeDecode() == .nextCandidate)
     }
 }

@@ -1,5 +1,5 @@
 import Foundation
-import XCTest
+import Testing
 extension Encodable where Self: Decodable {
     public func quickEncode() -> Data? {
         let encoder = JSONEncoder()
@@ -43,6 +43,6 @@ extension Encodable where Self: Decodable {
     }
 }
 
-func XCTAssertQuickEncodeDecode(_ value: some Encodable & Decodable & Equatable) {
-    XCTAssertEqual(value.quickEncodeDecode(), value)
+func expectQuickEncodeDecode(_ value: some Encodable & Decodable & Equatable, sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(value.quickEncodeDecode() == value, sourceLocation: sourceLocation)
 }

@@ -1,9 +1,9 @@
 @testable import CustardKit
 import Foundation
-import XCTest
+import Testing
 
-final class CustardInterfaceCustomKeyTest: XCTestCase {
-    func testDecode() {
+struct CustardInterfaceCustomKeyTest {
+    @Test func testDecode() {
         do {
             let target = """
             {
@@ -25,9 +25,8 @@ final class CustardInterfaceCustomKeyTest: XCTestCase {
                 "variations": []
             }
             """
-            XCTAssertEqual(
-                CustardInterfaceCustomKey.quickDecode(target: target),
-                .init(
+            #expect(
+                CustardInterfaceCustomKey.quickDecode(target: target) == .init(
                     design: .init(label: .text("潔白"), color: .special),
                     press_actions: [.input("面白")],
                     longpress_actions: .init(start: [.input("蛋白")], repeat: [.input("腕白")]),
@@ -37,7 +36,7 @@ final class CustardInterfaceCustomKeyTest: XCTestCase {
         }
     }
 
-    func testDecodeIgnoresLegacyLongpressVariationDirection() throws {
+    @Test func decodeIgnoresLegacyLongpressVariationDirection() throws {
         let data = Data(
             """
             {
@@ -61,9 +60,8 @@ final class CustardInterfaceCustomKeyTest: XCTestCase {
             from: data
         )
 
-        XCTAssertEqual(
-            decoded,
-            .init(
+        #expect(
+            decoded == .init(
                 design: .init(label: .text("A"), color: .normal),
                 press_actions: [.input("a")],
                 longpress_actions: .none,
@@ -73,20 +71,20 @@ final class CustardInterfaceCustomKeyTest: XCTestCase {
         )
 
         let encoded = try JSONEncoder().encode(decoded)
-        let object = try XCTUnwrap(
+        let object = try #require(
             JSONSerialization.jsonObject(with: encoded) as? [String: Any]
         )
-        XCTAssertNil(object["longpress_variation_direction"])
+        #expect(object["longpress_variation_direction"] == nil)
     }
 
-    func testEncode() {
+    @Test func testEncode() {
         do {
             let target = CustardInterfaceCustomKey.flickSpace()
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterfaceCustomKey.flickDelete()
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterfaceCustomKey(
@@ -96,88 +94,88 @@ final class CustardInterfaceCustomKeyTest: XCTestCase {
                 variations: [],
                 shows_tap_bubble: false
             )
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 
-    func testStaticKeys() {
+    @Test func staticKeys() {
         do {
             let target = CustardInterfaceCustomKey.flickSpace()
-            XCTAssertEqual(target.design, .init(label: .text("空白"), color: .special))
-            XCTAssertEqual(target.press_actions, [.input(" ")])
-            XCTAssertEqual(target.longpress_actions, .init(start: [.toggleCursorBar]))
-            XCTAssertEqual(target.variations.count, 3)
+            #expect(target.design == .init(label: .text("空白"), color: .special))
+            #expect(target.press_actions == [.input(" ")])
+            #expect(target.longpress_actions == .init(start: [.toggleCursorBar]))
+            #expect(target.variations.count == 3)
         }
         do {
             let target = CustardInterfaceCustomKey.flickDelete()
-            XCTAssertEqual(target.design, .init(label: .systemImage("delete.left"), color: .special))
-            XCTAssertEqual(target.press_actions, [.delete(1)])
-            XCTAssertEqual(target.longpress_actions, .init(repeat: [.delete(1)]))
-            XCTAssertEqual(target.variations.count, 1)
+            #expect(target.design == .init(label: .systemImage("delete.left"), color: .special))
+            #expect(target.press_actions == [.delete(1)])
+            #expect(target.longpress_actions == .init(repeat: [.delete(1)]))
+            #expect(target.variations.count == 1)
         }
     }
 
-    func testSimpleInputArgument() {
+    @Test func simpleInputArgument() {
         let target1: CustardInterfaceCustomKey.SimpleInputArgument = "input"
-        XCTAssertEqual(target1, .init(label: "input", input: "input"))
+        #expect(target1 == .init(label: "input", input: "input"))
 
         let target2: CustardInterfaceCustomKey.SimpleInputArgument = .init("inout")
-        XCTAssertEqual(target2, .init(label: "inout", input: "inout"))
+        #expect(target2 == .init(label: "inout", input: "inout"))
 
         let target3: CustardInterfaceCustomKey.SimpleInputArgument = .init(label: "lion", input: "tiger")
-        XCTAssertEqual(target3, .init(label: "lion", input: "tiger"))
+        #expect(target3 == .init(label: "lion", input: "tiger"))
 
     }
 
-    func testFlickSimpleInputs() {
+    @Test func testFlickSimpleInputs() {
         do {
             let target = CustardInterfaceCustomKey.flickSimpleInputs(center: "💛", subs: ["💙", "🖤", "🧡"])
-            XCTAssertEqual(target.design, .init(label: .text("💛"), color: .normal))
-            XCTAssertEqual(target.press_actions, [.input("💛")])
-            XCTAssertEqual(target.longpress_actions, .none)
-            XCTAssertEqual(target.variations.count, 3)
+            #expect(target.design == .init(label: .text("💛"), color: .normal))
+            #expect(target.press_actions == [.input("💛")])
+            #expect(target.longpress_actions == .none)
+            #expect(target.variations.count == 3)
 
-            XCTAssertEqual(target.variations[0].type, .flickVariation(.left))
-            XCTAssertEqual(target.variations[0].key.design, .init(label: .text("💙")))
-            XCTAssertEqual(target.variations[0].key.press_actions, [.input("💙")])
-            XCTAssertEqual(target.variations[0].key.longpress_actions, .none)
+            #expect(target.variations[0].type == .flickVariation(.left))
+            #expect(target.variations[0].key.design == .init(label: .text("💙")))
+            #expect(target.variations[0].key.press_actions == [.input("💙")])
+            #expect(target.variations[0].key.longpress_actions == .none)
 
-            XCTAssertEqual(target.variations[1].type, .flickVariation(.top))
-            XCTAssertEqual(target.variations[1].key.design, .init(label: .text("🖤")))
-            XCTAssertEqual(target.variations[1].key.press_actions, [.input("🖤")])
-            XCTAssertEqual(target.variations[1].key.longpress_actions, .none)
+            #expect(target.variations[1].type == .flickVariation(.top))
+            #expect(target.variations[1].key.design == .init(label: .text("🖤")))
+            #expect(target.variations[1].key.press_actions == [.input("🖤")])
+            #expect(target.variations[1].key.longpress_actions == .none)
 
-            XCTAssertEqual(target.variations[2].type, .flickVariation(.right))
-            XCTAssertEqual(target.variations[2].key.design, .init(label: .text("🧡")))
-            XCTAssertEqual(target.variations[2].key.press_actions, [.input("🧡")])
-            XCTAssertEqual(target.variations[2].key.longpress_actions, .none)
+            #expect(target.variations[2].type == .flickVariation(.right))
+            #expect(target.variations[2].key.design == .init(label: .text("🧡")))
+            #expect(target.variations[2].key.press_actions == [.input("🧡")])
+            #expect(target.variations[2].key.longpress_actions == .none)
         }
         do {
             let target = CustardInterfaceCustomKey.flickSimpleInputs(center: "💛", subs: ["💙", "🖤", "🧡"], centerLabel: "ハート")
-            XCTAssertEqual(target.design, .init(label: .text("ハート"), color: .normal))
-            XCTAssertEqual(target.press_actions, [.input("💛")])
+            #expect(target.design == .init(label: .text("ハート"), color: .normal))
+            #expect(target.press_actions == [.input("💛")])
         }
         do {
             let target = CustardInterfaceCustomKey.flickSimpleInputs(center: .init(label: "やゆよ", input: "や"), top: "ゆ", right: .init(label: "え", input: "𛀁"), bottom: "よ")
-            XCTAssertEqual(target.design, .init(label: .text("やゆよ"), color: .normal))
-            XCTAssertEqual(target.press_actions, [.input("や")])
-            XCTAssertEqual(target.longpress_actions, .none)
-            XCTAssertEqual(target.variations.count, 3)
+            #expect(target.design == .init(label: .text("やゆよ"), color: .normal))
+            #expect(target.press_actions == [.input("や")])
+            #expect(target.longpress_actions == .none)
+            #expect(target.variations.count == 3)
 
-            XCTAssertEqual(target.variations[0].type, .flickVariation(.top))
-            XCTAssertEqual(target.variations[0].key.design, .init(label: .text("ゆ")))
-            XCTAssertEqual(target.variations[0].key.press_actions, [.input("ゆ")])
-            XCTAssertEqual(target.variations[0].key.longpress_actions, .none)
+            #expect(target.variations[0].type == .flickVariation(.top))
+            #expect(target.variations[0].key.design == .init(label: .text("ゆ")))
+            #expect(target.variations[0].key.press_actions == [.input("ゆ")])
+            #expect(target.variations[0].key.longpress_actions == .none)
 
-            XCTAssertEqual(target.variations[1].type, .flickVariation(.right))
-            XCTAssertEqual(target.variations[1].key.design, .init(label: .text("え")))
-            XCTAssertEqual(target.variations[1].key.press_actions, [.input("𛀁")])
-            XCTAssertEqual(target.variations[1].key.longpress_actions, .none)
+            #expect(target.variations[1].type == .flickVariation(.right))
+            #expect(target.variations[1].key.design == .init(label: .text("え")))
+            #expect(target.variations[1].key.press_actions == [.input("𛀁")])
+            #expect(target.variations[1].key.longpress_actions == .none)
 
-            XCTAssertEqual(target.variations[2].type, .flickVariation(.bottom))
-            XCTAssertEqual(target.variations[2].key.design, .init(label: .text("よ")))
-            XCTAssertEqual(target.variations[2].key.press_actions, [.input("よ")])
-            XCTAssertEqual(target.variations[2].key.longpress_actions, .none)
+            #expect(target.variations[2].type == .flickVariation(.bottom))
+            #expect(target.variations[2].key.design == .init(label: .text("よ")))
+            #expect(target.variations[2].key.press_actions == [.input("よ")])
+            #expect(target.variations[2].key.longpress_actions == .none)
         }
     }
 }

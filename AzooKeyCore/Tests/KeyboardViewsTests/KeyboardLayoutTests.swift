@@ -1,55 +1,54 @@
+import Foundation
 import KeyboardViews
-import XCTest
+import Testing
 
-final class KeyboardLayoutTests: XCTestCase {
+struct KeyboardLayoutTests {
     /// iOS標準のキーボードと同じく、高さは幅に比例させない
-    func test_phoneHeightMatchesSystemKeyboard() {
+    @Test func phoneHeightMatchesSystemKeyboard() {
         func height(_ width: CGFloat, _ orientation: KeyboardOrientation) -> CGFloat {
             Design.keyboardScreenHeight(
                 context: KeyboardLayoutContext(containerWidth: width, orientation: orientation, idiom: .phone),
                 upsideComponent: nil
             )
         }
+        // iOS 26以降は、iOSが上に足す余白の分だけ低くする
+        let systemMargin: CGFloat = if #available(iOS 26, *) { 18 } else { 0 }
         for width: CGFloat in [320, 375, 390, 402] {
-            XCTAssertEqual(height(width, .vertical), 262, accuracy: 0.001)
+            #expect(abs(height(width, .vertical) - (262 - systemMargin)) <= 0.001)
         }
         for width: CGFloat in [414, 440] {
-            XCTAssertEqual(height(width, .vertical), 272, accuracy: 0.001)
+            #expect(abs(height(width, .vertical) - (272 - systemMargin)) <= 0.001)
         }
         for width: CGFloat in [568, 750] {
-            XCTAssertEqual(height(width, .horizontal), 188, accuracy: 0.001)
+            #expect(abs(height(width, .horizontal) - 188) <= 0.001)
         }
     }
 
-    func test_padVerticalHeightUsesPadRatio() {
+    @Test func padVerticalHeightUsesPadRatio() {
         let context = KeyboardLayoutContext(
             containerWidth: 768,
             orientation: .vertical,
             idiom: .pad
         )
 
-        XCTAssertEqual(
-            Design.keyboardHeight(context: context),
-            15 / 31 * 768 + 12,
-            accuracy: 0.001
+        #expect(
+            abs(Design.keyboardHeight(context: context) - (15 / 31 * 768 + 12)) <= 0.001
         )
     }
 
-    func test_narrowPadUsesPhoneVerticalRatio() {
+    @Test func narrowPadUsesPhoneVerticalRatio() {
         let context = KeyboardLayoutContext(
             containerWidth: 320,
             orientation: .horizontal,
             idiom: .pad
         )
 
-        XCTAssertEqual(
-            Design.keyboardHeight(context: context),
-            51 / 74 * 320 + 12,
-            accuracy: 0.001
+        #expect(
+            abs(Design.keyboardHeight(context: context) - (51 / 74 * 320 + 12)) <= 0.001
         )
     }
 
-    func test_upsideComponentHeightUsesSameContext() {
+    @Test func upsideComponentHeightUsesSameContext() {
         let context = KeyboardLayoutContext(
             containerWidth: 600,
             orientation: .horizontal,
@@ -61,10 +60,8 @@ final class KeyboardLayoutTests: XCTestCase {
             upsideComponent: .supplementaryCandidates
         )
 
-        XCTAssertEqual(
-            Design.upsideComponentHeight(.supplementaryCandidates, context: context),
-            expandedHeight - baseHeight,
-            accuracy: 0.001
+        #expect(
+            abs(Design.upsideComponentHeight(.supplementaryCandidates, context: context) - (expandedHeight - baseHeight)) <= 0.001
         )
     }
 }

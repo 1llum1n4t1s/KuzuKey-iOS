@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardInterfaceVariationKeyTest: XCTestCase {
-    func testDecode() {
+struct CustardInterfaceVariationKeyTest {
+    @Test func decode() {
         do {
             let target = """
             {
@@ -23,18 +23,18 @@ final class CustardInterfaceVariationKeyTest: XCTestCase {
                 }
             }
             """
-            XCTAssertEqual(CustardInterfaceVariationKey.quickDecode(target: target), .init(design: .init(label: .text("笹川真生")), press_actions: [.input("ねぇママ")], longpress_actions: .init(start: [.input("官能と飽食")], repeat: [.input("滞る夜")])))
+            #expect(CustardInterfaceVariationKey.quickDecode(target: target) == .init(design: .init(label: .text("笹川真生")), press_actions: [.input("ねぇママ")], longpress_actions: .init(start: [.input("官能と飽食")], repeat: [.input("滞る夜")])))
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let target = CustardInterfaceVariationKey(design: .init(label: .systemImage("que")), press_actions: [.dismissKeyboard, .complete, .replaceDefault(.default)], longpress_actions: .none)
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterfaceVariationKey(design: .init(label: .text("∫")), press_actions: [.input("√")], longpress_actions: .init(start: [.input("≈")]))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 

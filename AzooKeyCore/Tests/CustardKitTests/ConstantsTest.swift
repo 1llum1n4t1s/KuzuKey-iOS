@@ -1,34 +1,34 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class ConstantsTest: XCTestCase {
-    func testCustardVersion() {
-        XCTAssertEqual(CustardVersion.v1_0.rawValue, "1.0")
+struct ConstantsTest {
+    @Test func custardVersion() {
+        #expect(CustardVersion.v1_0.rawValue == "1.0")
     }
 
-    func testFlickDirection() {
-        XCTAssertEqual(FlickDirection.left.rawValue, "left")
-        XCTAssertEqual(FlickDirection.top.rawValue, "top")
-        XCTAssertEqual(FlickDirection.right.rawValue, "right")
-        XCTAssertEqual(FlickDirection.bottom.rawValue, "bottom")
+    @Test func flickDirection() {
+        #expect(FlickDirection.left.rawValue == "left")
+        #expect(FlickDirection.top.rawValue == "top")
+        #expect(FlickDirection.right.rawValue == "right")
+        #expect(FlickDirection.bottom.rawValue == "bottom")
     }
 
-    func testCustardLanguage() {
-        XCTAssertEqual(CustardLanguage.el_GR.rawValue, "el_GR")
-        XCTAssertEqual(CustardLanguage.ja_JP.rawValue, "ja_JP")
-        XCTAssertEqual(CustardLanguage.en_US.rawValue, "en_US")
-        XCTAssertEqual(CustardLanguage.none.rawValue, "none")
-        XCTAssertEqual(CustardLanguage.undefined.rawValue, "undefined")
+    @Test func custardLanguage() {
+        #expect(CustardLanguage.el_GR.rawValue == "el_GR")
+        #expect(CustardLanguage.ja_JP.rawValue == "ja_JP")
+        #expect(CustardLanguage.en_US.rawValue == "en_US")
+        #expect(CustardLanguage.none.rawValue == "none")
+        #expect(CustardLanguage.undefined.rawValue == "undefined")
     }
 
-    func testCustardInputStyle() {
-        XCTAssertEqual(CustardInputStyle.direct.rawValue, "direct")
-        XCTAssertEqual(CustardInputStyle.roman2kana.rawValue, "roman2kana")
+    @Test func custardInputStyle() {
+        #expect(CustardInputStyle.direct.rawValue == "direct")
+        #expect(CustardInputStyle.roman2kana.rawValue == "roman2kana")
     }
 
-    func testCustardInterfaceStyle() {
-        XCTAssertEqual(CustardInterfaceStyle.pcStyle.rawValue, "pc_style")
-        XCTAssertEqual(CustardInterfaceStyle.tenkeyStyle.rawValue, "tenkey_style")
+    @Test func custardInterfaceStyle() {
+        #expect(CustardInterfaceStyle.pcStyle.rawValue == "pc_style")
+        #expect(CustardInterfaceStyle.tenkeyStyle.rawValue == "tenkey_style")
     }
 
 }

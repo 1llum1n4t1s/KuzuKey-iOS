@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardTest: XCTestCase {
-    func testDecode() {
+struct CustardTest {
+    @Test func decode() {
         do {
             let target = """
             {
@@ -38,9 +38,8 @@ final class CustardTest: XCTestCase {
                 }
             }
             """
-            XCTAssertEqual(
-                Custard.quickDecode(target: target),
-                .init(
+            #expect(
+                Custard.quickDecode(target: target) == .init(
                     identifier: "Hisui no machi",
                     language: .ja_JP,
                     input_style: .direct,
@@ -51,7 +50,7 @@ final class CustardTest: XCTestCase {
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let cuneiforms = Array(String.UnicodeScalarView((UInt32(0x12480)...UInt32(0x12543)).compactMap(UnicodeScalar.init))).map(String.init)
             let keys: [CustardKeyPositionSpecifier: CustardInterfaceKey] = [
@@ -113,7 +112,7 @@ final class CustardTest: XCTestCase {
                     keys: cuneiforms_keys
                 )
             )
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 

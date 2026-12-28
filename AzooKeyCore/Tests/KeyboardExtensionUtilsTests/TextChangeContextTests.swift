@@ -1,51 +1,51 @@
-import XCTest
 @testable import KeyboardExtensionUtils
+import Testing
 
-final class TextChangeContextTests: XCTestCase {
+struct TextChangeContextTests {
     private func state(_ left: String, right: String = "") -> ObservedTextState {
         .init(left: left, center: "", right: right)
     }
 
-    func testRepeatedWillChangePreservesOriginalContext() {
+    @Test func repeatedWillChangePreservesOriginalContext() {
         var context = TextChangeContext()
-        XCTAssertTrue(context.willChange(before: state("桜")))
-        XCTAssertFalse(context.willChange(before: state("", right: "桜")))
-        XCTAssertEqual(context.before, state("桜"))
+        #expect(context.willChange(before: state("桜")) == true)
+        #expect(context.willChange(before: state("", right: "桜")) == false)
+        #expect(context.before == state("桜"))
     }
 
-    func testLegacyWillChangePreservesExpectedEditContext() {
+    @Test func legacyWillChangePreservesExpectedEditContext() {
         var context = TextChangeContext()
         context.willChange(before: state("\nさく"), replacingExpectedEditContext: false)
         context.didConsumeExpectedEdit(after: state("\n"), hasMoreEdits: true)
 
-        XCTAssertFalse(context.willChange(before: state("\n🏊"), replacingExpectedEditContext: false))
-        XCTAssertEqual(context.before, state("\n"))
+        #expect(context.willChange(before: state("\n🏊"), replacingExpectedEditContext: false) == false)
+        #expect(context.before == state("\n"))
     }
 
-    func testLegacyWillChangeAcceptsNextChangeAfterCompletionOrReset() {
+    @Test func legacyWillChangeAcceptsNextChangeAfterCompletionOrReset() {
         var context = TextChangeContext()
         context.willChange(before: state("さく"), replacingExpectedEditContext: false)
         context.didConsumeExpectedEdit(after: state("桜"), hasMoreEdits: false)
-        XCTAssertTrue(context.willChange(before: state("次の入力"), replacingExpectedEditContext: false))
-        XCTAssertEqual(context.before, state("次の入力"))
+        #expect(context.willChange(before: state("次の入力"), replacingExpectedEditContext: false) == true)
+        #expect(context.before == state("次の入力"))
 
         context.reset()
-        XCTAssertTrue(context.willChange(before: state("別の入力"), replacingExpectedEditContext: false))
-        XCTAssertEqual(context.before, state("別の入力"))
+        #expect(context.willChange(before: state("別の入力"), replacingExpectedEditContext: false) == true)
+        #expect(context.before == state("別の入力"))
     }
 
-    func testExpectedEditRetainsContextForDidChangeWithoutWillChange() {
+    @Test func expectedEditRetainsContextForDidChangeWithoutWillChange() {
         var context = TextChangeContext()
         context.willChange(before: state("さく"))
         context.didConsumeExpectedEdit(after: state("さ"), hasMoreEdits: true)
-        XCTAssertEqual(context.before, state("さ"))
+        #expect(context.before == state("さ"))
         context.didConsumeExpectedEdit(after: state(""), hasMoreEdits: true)
-        XCTAssertEqual(context.before, state(""))
+        #expect(context.before == state(""))
         context.didConsumeExpectedEdit(after: state("桜"), hasMoreEdits: false)
-        XCTAssertNil(context.before)
+        #expect(context.before == nil)
     }
 
-    func testNewWillChangeAfterExpectedEditUsesCurrentComposition() {
+    @Test func newWillChangeAfterExpectedEditUsesCurrentComposition() {
         for lineBreakCount in [1, 2, 5] {
             let prefix = String(repeating: "\n", count: lineBreakCount)
             var context = TextChangeContext()
@@ -56,36 +56,36 @@ final class TextChangeContextTests: XCTestCase {
             // A new host change starts after further keyboard input.
             context.willChange(before: state(prefix + "🏊"))
             let afterMovingToBlankLine = state("\n")
-            XCTAssertEqual(context.before, state(prefix + "🏊"))
-            XCTAssertNotEqual(context.before, afterMovingToBlankLine)
+            #expect(context.before == state(prefix + "🏊"))
+            #expect(context.before != afterMovingToBlankLine)
         }
     }
 
-    func testRepeatedWillChangeAfterContinuationKeepsFirstFreshContext() {
+    @Test func repeatedWillChangeAfterContinuationKeepsFirstFreshContext() {
         var context = TextChangeContext()
         context.didConsumeExpectedEdit(after: state("\n"), hasMoreEdits: true)
-        XCTAssertTrue(context.willChange(before: state("\n🏊")))
-        XCTAssertFalse(context.willChange(before: state("\n")))
-        XCTAssertEqual(context.before, state("\n🏊"))
+        #expect(context.willChange(before: state("\n🏊")) == true)
+        #expect(context.willChange(before: state("\n")) == false)
+        #expect(context.before == state("\n🏊"))
     }
 
-    func testDuplicateWillChangeDoesNotDiscardEditsForOriginalNotification() {
+    @Test func duplicateWillChangeDoesNotDiscardEditsForOriginalNotification() {
         var context = TextChangeContext()
         var tracker = ExpectedEditTracker()
         let initial = state("さく")
         let final = state("桜")
-        XCTAssertTrue(context.willChange(before: initial))
+        #expect(context.willChange(before: initial) == true)
         tracker.record(before: initial, after: final)
 
         if context.willChange(before: final) {
             tracker.discardEditsReflected(in: final)
         }
 
-        XCTAssertEqual(context.before, initial)
-        XCTAssertEqual(tracker.consume(before: initial, after: final), .matched(hasMoreEdits: false))
+        #expect(context.before == initial)
+        #expect(tracker.consume(before: initial, after: final) == .matched(hasMoreEdits: false))
     }
 
-    func testPendingRoundTripKeepsIntermediateCallbacksForOriginalNotification() {
+    @Test func pendingRoundTripKeepsIntermediateCallbacksForOriginalNotification() {
         var context = TextChangeContext()
         var tracker = ExpectedEditTracker()
         let composition = state("\n🏊")
@@ -98,25 +98,25 @@ final class TextChangeContextTests: XCTestCase {
             tracker.discardEditsReflected(in: composition)
         }
 
-        XCTAssertEqual(tracker.consume(before: composition, after: intermediate), .matched(hasMoreEdits: true))
+        #expect(tracker.consume(before: composition, after: intermediate) == .matched(hasMoreEdits: true))
         context.didConsumeExpectedEdit(after: intermediate, hasMoreEdits: true)
-        XCTAssertEqual(context.before, intermediate)
-        XCTAssertEqual(tracker.consume(before: intermediate, after: composition), .matched(hasMoreEdits: false))
+        #expect(context.before == intermediate)
+        #expect(tracker.consume(before: intermediate, after: composition) == .matched(hasMoreEdits: false))
     }
 
-    func testSamePositionTapStillHasEqualBeforeAndAfterContext() {
+    @Test func samePositionTapStillHasEqualBeforeAndAfterContext() {
         var context = TextChangeContext()
         context.didConsumeExpectedEdit(after: state("\n"), hasMoreEdits: true)
         context.willChange(before: state("\n桜"))
-        XCTAssertEqual(context.before, state("\n桜"))
+        #expect(context.before == state("\n桜"))
     }
 
-    func testResetDiscardsUnfinishedChange() {
+    @Test func resetDiscardsUnfinishedChange() {
         var context = TextChangeContext()
         context.willChange(before: state("桜"))
         context.reset()
-        XCTAssertNil(context.before)
+        #expect(context.before == nil)
         context.willChange(before: state("次の入力"))
-        XCTAssertEqual(context.before, state("次の入力"))
+        #expect(context.before == state("次の入力"))
     }
 }

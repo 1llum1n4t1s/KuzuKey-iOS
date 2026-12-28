@@ -1,36 +1,36 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardKeyDesignTest: XCTestCase {
-    func testDecode() {
+struct CustardKeyDesignTest {
+    @Test func decode() {
         do {
             let target = """
             {"label":{"text": "虚無"},"color": "special"}
             """
-            XCTAssertEqual(CustardKeyDesign.quickDecode(target: target), .init(label: .text("虚無"), color: .special))
+            #expect(CustardKeyDesign.quickDecode(target: target) == .init(label: .text("虚無"), color: .special))
         }
         do {
             let target = """
             {"label":{"text": "義務"},"color": "unimportant"}
             """
-            XCTAssertEqual(CustardKeyDesign.quickDecode(target: target), .init(label: .text("義務"), color: .unimportant))
+            #expect(CustardKeyDesign.quickDecode(target: target) == .init(label: .text("義務"), color: .unimportant))
         }
         do {
             let target = """
             {"label":{"system_image": "kyomukyomupurin"},"color": "selected"}
             """
-            XCTAssertEqual(CustardKeyDesign.quickDecode(target: target), .init(label: .systemImage("kyomukyomupurin"), color: .selected))
+            #expect(CustardKeyDesign.quickDecode(target: target) == .init(label: .systemImage("kyomukyomupurin"), color: .selected))
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let target = CustardKeyDesign(label: .systemImage("uchuhi"), color: .normal)
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardKeyDesign(label: .text("緑和"), color: .special)
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 }

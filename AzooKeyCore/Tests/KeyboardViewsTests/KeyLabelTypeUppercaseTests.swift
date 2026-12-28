@@ -1,34 +1,30 @@
 import CustardKit
 @testable import KeyboardViews
-import XCTest
+import Testing
 
-final class KeyLabelTypeUppercaseTests: XCTestCase {
-    func test_textUppercasesOnlyWhenSingleInputMatches() {
-        XCTAssertEqual(
-            KeyLabelType.text("a").uppercasedForEnglishIfInputMatches(pressActions: [.input("a")]),
-            .text("A")
+struct KeyLabelTypeUppercaseTests {
+    @Test func textUppercasesOnlyWhenSingleInputMatches() {
+        #expect(
+            KeyLabelType.text("a").uppercasedForEnglishIfInputMatches(pressActions: [.input("a")]) == .text("A")
         )
-        XCTAssertEqual(
-            KeyLabelType.text("a").uppercasedForEnglishIfInputMatches(pressActions: [.input("b")]),
-            .text("a")
+        #expect(
+            KeyLabelType.text("a").uppercasedForEnglishIfInputMatches(pressActions: [.input("b")]) == .text("a")
         )
-        XCTAssertEqual(
+        #expect(
             KeyLabelType.text("a").uppercasedForEnglishIfInputMatches(
                 pressActions: [.input("a"), .moveCursor(1)]
-            ),
-            .text("a")
+            ) == .text("a")
         )
     }
 
-    func test_mainAndSubUppercasesOnlyMainLabel() {
-        XCTAssertEqual(
+    @Test func mainAndSubUppercasesOnlyMainLabel() {
+        #expect(
             KeyLabelType.symbols(["a", "abc"])
-                .uppercasedForEnglishIfInputMatches(pressActions: [.input("a")]),
-            .symbols(["A", "abc"])
+                .uppercasedForEnglishIfInputMatches(pressActions: [.input("a")]) == .symbols(["A", "abc"])
         )
     }
 
-    func test_mainAndDirectionsUppercasesOnlyLabelsMatchingTheirActions() {
+    @Test func mainAndDirectionsUppercasesOnlyLabelsMatchingTheirActions() {
         let label = KeyLabelType.mainAndDirections(
             "a",
             CustardKeyDirectionalLabel(left: "b", top: "↑", right: "c", bottom: "D")
@@ -40,24 +36,22 @@ final class KeyLabelTypeUppercaseTests: XCTestCase {
             .bottom: UnifiedVariation(label: .text("D"), pressActions: [.input("D")]),
         ]
 
-        XCTAssertEqual(
+        #expect(
             label.uppercasedForEnglishIfInputMatches(
                 pressActions: [.input("a")],
                 flickMap: flickMap
-            ),
-            .mainAndDirections(
+            ) == .mainAndDirections(
                 "A",
                 CustardKeyDirectionalLabel(left: "B", top: "↑", right: "c", bottom: "D")
             )
         )
     }
 
-    func test_flickVariationLabelUsesItsOwnInputAction() {
+    @Test func flickVariationLabelUsesItsOwnInputAction() {
         let variation = UnifiedVariation(label: .text("b"), pressActions: [.input("b")])
 
-        XCTAssertEqual(
-            variation.uppercasedForEnglishIfInputMatches().label,
-            .text("B")
+        #expect(
+            variation.uppercasedForEnglishIfInputMatches().label == .text("B")
         )
     }
 }

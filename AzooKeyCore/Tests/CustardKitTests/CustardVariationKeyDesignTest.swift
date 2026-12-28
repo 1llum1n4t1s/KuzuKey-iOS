@@ -1,30 +1,30 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardVariationKeyDesignTest: XCTestCase {
-    func testDecode() {
+struct CustardVariationKeyDesignTest {
+    @Test func decode() {
         do {
             let target = """
             {"label":{"text": "七月十九日は永遠に"}}
             """
-            XCTAssertEqual(CustardVariationKeyDesign.quickDecode(target: target), .init(label: .text("七月十九日は永遠に")))
+            #expect(CustardVariationKeyDesign.quickDecode(target: target) == .init(label: .text("七月十九日は永遠に")))
         }
         do {
             let target = """
             {"label":{"system_image": "piko_taro"}}
             """
-            XCTAssertEqual(CustardVariationKeyDesign.quickDecode(target: target), .init(label: .systemImage("piko_taro")))
+            #expect(CustardVariationKeyDesign.quickDecode(target: target) == .init(label: .systemImage("piko_taro")))
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let target = CustardVariationKeyDesign(label: .systemImage("hichhich"))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardVariationKeyDesign(label: .text("椎乃味醂"))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 }

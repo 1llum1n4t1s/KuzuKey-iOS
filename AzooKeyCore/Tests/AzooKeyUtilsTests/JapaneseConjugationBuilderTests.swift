@@ -1,15 +1,15 @@
 import AzooKeyUtils
-import XCTest
+import Testing
 
-final class JapaneseConjugationBuilderTests: XCTestCase {
-    func test_godanRaRowConjugations() {
+struct JapaneseConjugationBuilderTests {
+    @Test func godanRaRowConjugations() {
         let conjugations = JapaneseConjugationBuilder.conjugations(
             for: (word: "走る", ruby: "ハシル", cid: 772),
             includingStandardForm: true
         )
 
-        XCTAssertEqual(conjugations.count, 11)
-        XCTAssertEqual(conjugations.map { $0.word }, [
+        #expect(conjugations.count == 11)
+        #expect(conjugations.map { $0.word } == [
             "走れ",
             "走りゃ",
             "走ん",
@@ -22,7 +22,7 @@ final class JapaneseConjugationBuilderTests: XCTestCase {
             "走り",
             "走る",
         ])
-        XCTAssertEqual(conjugations.map { $0.cid }, [
+        #expect(conjugations.map { $0.cid } == [
             768,
             770,
             774,
@@ -37,12 +37,12 @@ final class JapaneseConjugationBuilderTests: XCTestCase {
         ])
     }
 
-    func test_ichidanConjugations() {
+    @Test func ichidanConjugations() {
         let conjugations = JapaneseConjugationBuilder.conjugations(
             for: (word: "食べる", ruby: "タベル", cid: 619)
         )
 
-        XCTAssertEqual(conjugations.map { $0.word }, [
+        #expect(conjugations.map { $0.word } == [
             "食べれ",
             "食べりゃ",
             "食べん",
@@ -52,7 +52,7 @@ final class JapaneseConjugationBuilderTests: XCTestCase {
             "食べよ",
             "食べ",
         ])
-        XCTAssertEqual(conjugations.map { $0.ruby }, [
+        #expect(conjugations.map { $0.ruby } == [
             "タベレ",
             "タベリャ",
             "タベン",
@@ -64,8 +64,8 @@ final class JapaneseConjugationBuilderTests: XCTestCase {
         ])
     }
 
-    func test_unknownConnectionIDHasNoConjugations() {
-        XCTAssertTrue(
+    @Test func unknownConnectionIDHasNoConjugations() {
+        #expect(
             JapaneseConjugationBuilder.conjugations(
                 for: (word: "未知", ruby: "ミチ", cid: -1)
             ).isEmpty

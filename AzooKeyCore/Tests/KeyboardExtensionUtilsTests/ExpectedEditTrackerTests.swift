@@ -1,8 +1,8 @@
 @testable import KeyboardExtensionUtils
-import XCTest
+import Testing
 
-final class ExpectedEditTrackerTests: XCTestCase {
-    func testRepeatedCursorMoveDoesNotMatchPreviouslyReflectedDeletion() {
+struct ExpectedEditTrackerTests {
+    @Test func repeatedCursorMoveDoesNotMatchPreviouslyReflectedDeletion() {
         var tracker = ExpectedEditTracker()
         let blankLine = ObservedTextState(left: "\n", center: "", right: "")
         let composition = ObservedTextState(left: "\n🏊", center: "", right: "")
@@ -11,7 +11,7 @@ final class ExpectedEditTrackerTests: XCTestCase {
             tracker.record(before: blankLine, after: composition)
             // A fresh will-change observes the completed input before the user moves.
             tracker.discardEditsReflected(in: composition)
-            XCTAssertEqual(tracker.consume(before: composition, after: blankLine), .noMatch)
+            #expect(tracker.consume(before: composition, after: blankLine) == .noMatch)
 
             // The user returns and removes the previous word before typing again.
             // Keyboard edits need not each produce a callback from the host.
@@ -19,7 +19,7 @@ final class ExpectedEditTrackerTests: XCTestCase {
         }
     }
 
-    func testObservingFinalStateDiscardsCompletedRoundTrip() {
+    @Test func observingFinalStateDiscardsCompletedRoundTrip() {
         var tracker = ExpectedEditTracker()
         let composition = ObservedTextState(left: "\n🏊", center: "", right: "")
         let blankLine = ObservedTextState(left: "\n", center: "", right: "")
@@ -28,10 +28,10 @@ final class ExpectedEditTrackerTests: XCTestCase {
 
         tracker.discardEditsReflected(in: composition)
 
-        XCTAssertEqual(tracker.consume(before: composition, after: blankLine), .noMatch)
+        #expect(tracker.consume(before: composition, after: blankLine) == .noMatch)
     }
 
-    func testUnreflectedEditsStillConsumeIntermediateCallbacks() {
+    @Test func unreflectedEditsStillConsumeIntermediateCallbacks() {
         var tracker = ExpectedEditTracker()
         let initial = ObservedTextState(left: "さく", center: "", right: "")
         let intermediate = ObservedTextState(left: "さ", center: "", right: "")
@@ -41,11 +41,11 @@ final class ExpectedEditTrackerTests: XCTestCase {
 
         tracker.discardEditsReflected(in: initial)
 
-        XCTAssertEqual(tracker.consume(before: initial, after: intermediate), .matched(hasMoreEdits: true))
-        XCTAssertEqual(tracker.consume(before: intermediate, after: final), .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: initial, after: intermediate) == .matched(hasMoreEdits: true))
+        #expect(tracker.consume(before: intermediate, after: final) == .matched(hasMoreEdits: false))
     }
 
-    func testEditsRecordedAfterWillChangeRemainExpected() {
+    @Test func editsRecordedAfterWillChangeRemainExpected() {
         var tracker = ExpectedEditTracker()
         let initial = ObservedTextState(left: "さ", center: "", right: "")
         let before = ObservedTextState(left: "さく", center: "", right: "")
@@ -54,21 +54,21 @@ final class ExpectedEditTrackerTests: XCTestCase {
         tracker.discardEditsReflected(in: before)
         tracker.record(before: before, after: after)
 
-        XCTAssertEqual(tracker.consume(before: before, after: after), .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: before, after: after) == .matched(hasMoreEdits: false))
     }
 
-    func testConsumeSingleEdit() {
+    @Test func consumeSingleEdit() {
         var tracker = ExpectedEditTracker()
         let before = ObservedTextState(left: "a", center: "", right: "")
         let after = ObservedTextState(left: "ab", center: "", right: "")
 
         tracker.record(before: before, after: after)
 
-        XCTAssertEqual(tracker.consume(before: before, after: after), .matched(hasMoreEdits: false))
-        XCTAssertEqual(tracker.consume(before: before, after: after), .noMatch)
+        #expect(tracker.consume(before: before, after: after) == .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: before, after: after) == .noMatch)
     }
 
-    func testConsumeChainedEditsAsSingleObservation() {
+    @Test func consumeChainedEditsAsSingleObservation() {
         var tracker = ExpectedEditTracker()
         let initial = ObservedTextState(left: "a", center: "", right: "")
         let intermediate = ObservedTextState(left: "ab", center: "", right: "")
@@ -77,11 +77,11 @@ final class ExpectedEditTrackerTests: XCTestCase {
         tracker.record(before: initial, after: intermediate)
         tracker.record(before: intermediate, after: final)
 
-        XCTAssertEqual(tracker.consume(before: initial, after: final), .matched(hasMoreEdits: false))
-        XCTAssertEqual(tracker.consume(before: intermediate, after: final), .noMatch)
+        #expect(tracker.consume(before: initial, after: final) == .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: intermediate, after: final) == .noMatch)
     }
 
-    func testMismatchDoesNotConsumePendingEdits() {
+    @Test func mismatchDoesNotConsumePendingEdits() {
         var tracker = ExpectedEditTracker()
         let before = ObservedTextState(left: "a", center: "", right: "")
         let expectedAfter = ObservedTextState(left: "ab", center: "", right: "")
@@ -89,11 +89,11 @@ final class ExpectedEditTrackerTests: XCTestCase {
 
         tracker.record(before: before, after: expectedAfter)
 
-        XCTAssertEqual(tracker.consume(before: before, after: unexpectedAfter), .noMatch)
-        XCTAssertEqual(tracker.consume(before: before, after: expectedAfter), .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: before, after: unexpectedAfter) == .noMatch)
+        #expect(tracker.consume(before: before, after: expectedAfter) == .matched(hasMoreEdits: false))
     }
 
-    func testDropsOldestEditsWhenCapacityIsExceeded() {
+    @Test func dropsOldestEditsWhenCapacityIsExceeded() {
         var tracker = ExpectedEditTracker(maxStoredEdits: 2)
         let state0 = ObservedTextState(left: "0", center: "", right: "")
         let state1 = ObservedTextState(left: "1", center: "", right: "")
@@ -104,11 +104,11 @@ final class ExpectedEditTrackerTests: XCTestCase {
         tracker.record(before: state1, after: state2)
         tracker.record(before: state2, after: state3)
 
-        XCTAssertEqual(tracker.consume(before: state0, after: state1), .noMatch)
-        XCTAssertEqual(tracker.consume(before: state1, after: state3), .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: state0, after: state1) == .noMatch)
+        #expect(tracker.consume(before: state1, after: state3) == .matched(hasMoreEdits: false))
     }
 
-    func testConsumeIncrementalEditsKeepsTransactionOpen() {
+    @Test func consumeIncrementalEditsKeepsTransactionOpen() {
         var tracker = ExpectedEditTracker()
         let state0 = ObservedTextState(left: "0", center: "", right: "")
         let state1 = ObservedTextState(left: "01", center: "", right: "")
@@ -117,7 +117,7 @@ final class ExpectedEditTrackerTests: XCTestCase {
         tracker.record(before: state0, after: state1)
         tracker.record(before: state1, after: state2)
 
-        XCTAssertEqual(tracker.consume(before: state0, after: state1), .matched(hasMoreEdits: true))
-        XCTAssertEqual(tracker.consume(before: state1, after: state2), .matched(hasMoreEdits: false))
+        #expect(tracker.consume(before: state0, after: state1) == .matched(hasMoreEdits: true))
+        #expect(tracker.consume(before: state1, after: state2) == .matched(hasMoreEdits: false))
     }
 }

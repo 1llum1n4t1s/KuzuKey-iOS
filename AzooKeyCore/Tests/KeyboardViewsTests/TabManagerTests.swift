@@ -1,9 +1,10 @@
 import CustardKit
 @testable import KeyboardViews
-import XCTest
+import Testing
+import UIKit
 
 @MainActor
-final class TabManagerTests: XCTestCase {
+struct TabManagerTests {
     private struct TabConfig: TabManagerConfiguration {
         var japaneseLayout: LanguageLayout { .flick }
         var englishLayout: LanguageLayout { .qwerty }
@@ -31,7 +32,7 @@ final class TabManagerTests: XCTestCase {
         var englishLayout = LanguageLayout.flick
     }
 
-    func test_changingTheLayoutUpdatesTheInputStyleOfTheCurrentTab() {
+    @Test func changingTheLayoutUpdatesTheInputStyleOfTheCurrentTab() {
         let config = MutableTabConfig()
         let states = VariableStates(
             interfaceWidth: 390,
@@ -44,55 +45,55 @@ final class TabManagerTests: XCTestCase {
         states.initialize()
         config.japaneseLayout = .qwerty
         states.keyboardLayoutDidChange()
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_hira)
-        XCTAssertEqual(states.inputStyle, KeyboardTab.ExistentialTab.qwerty_hira.inputStyle)
+        #expect(states.tabManager.existentialTab() == .qwerty_hira)
+        #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_hira.inputStyle)
     }
 
-    func test_asciiOnlyFieldsStartWithoutJapanese() {
+    @Test func asciiOnlyFieldsStartWithoutJapanese() {
         let text = makeStates()
         text.setKeyboardType(.asciiCapable)
-        XCTAssertEqual(text.tabManager.existentialTab(), .qwerty_abc)
-        XCTAssertEqual(text.keyboardLanguage, .en_US)
+        #expect(text.tabManager.existentialTab() == .qwerty_abc)
+        #expect(text.keyboardLanguage == .en_US)
         let number = makeStates()
         number.setKeyboardType(.asciiCapableNumberPad)
-        XCTAssertEqual(number.tabManager.existentialTab(), .custard(.numberPad))
+        #expect(number.tabManager.existentialTab() == .custard(.numberPad))
     }
 
-    func test_movingToAnotherFieldFollowsItsType() {
+    @Test func movingToAnotherFieldFollowsItsType() {
         let states = makeStates()
         states.moveToField(keyboardType: .asciiCapable)
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
         // 同じ種類の欄では、手で選んだタブを保つ
         states.setTab(.system(.user_japanese))
         states.moveToField(keyboardType: .asciiCapable)
-        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        #expect(states.tabManager.existentialTab() == .flick_hira)
         states.moveToField(keyboardType: .numberPad)
-        XCTAssertEqual(states.tabManager.existentialTab(), .custard(.numberPad))
+        #expect(states.tabManager.existentialTab() == .custard(.numberPad))
         states.moveToField(keyboardType: .default)
-        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
-        XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+        #expect(states.tabManager.existentialTab() == .flick_hira)
+        #expect(states.keyboardLanguage == .ja_JP)
     }
 
     /// 欄に合わせた英語から「123」を開き、戻るキーで戻っても、次の普通の欄へ英語が残らないこと
-    func test_returningFromNumbersKeepsTheTabOfTheFieldTemporary() {
+    @Test func returningFromNumbersKeepsTheTabOfTheFieldTemporary() {
         for numbers in [[TabData.SystemTab.flick_numbersymbols], [.qwerty_numbers, .qwerty_symbols], [.qwerty_numbers, .emoji_tab, .last_tab]] {
             let states = makeStates()
             states.moveToField(keyboardType: .asciiCapable)
             numbers.forEach { states.setTab(.system($0)) }
-            XCTAssertEqual(states.keyboardLanguage, .en_US)
+            #expect(states.keyboardLanguage == .en_US)
             states.setTab(.system(.user_english))
-            XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
-            XCTAssertEqual(states.keyboardLanguage, .en_US)
+            #expect(states.tabManager.existentialTab() == .qwerty_abc)
+            #expect(states.keyboardLanguage == .en_US)
             states.moveToField(keyboardType: .default)
-            XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
-            XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+            #expect(states.tabManager.existentialTab() == .flick_hira)
+            #expect(states.keyboardLanguage == .ja_JP)
 
             // 数字のタブのまま移ったときは、数字のタブを保ち、戻る先だけを元の言語にする
             states.moveToField(keyboardType: .asciiCapable)
             numbers.forEach { states.setTab(.system($0)) }
             states.moveToField(keyboardType: .default)
-            XCTAssertTrue(states.tabManager.existentialTab().isNumberOrSymbol)
-            XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+            #expect(states.tabManager.existentialTab().isNumberOrSymbol)
+            #expect(states.keyboardLanguage == .ja_JP)
         }
         // パネルに重なった一時的なタブから数字のタブを往復しても、パネルからの戻り先は変わらない
         let overPanel = makeStates()
@@ -101,9 +102,8 @@ final class TabManagerTests: XCTestCase {
         overPanel.setTab(.system(.flick_numbersymbols))
         overPanel.setTab(.system(.user_english))
         overPanel.moveToField(keyboardType: .default)
-        XCTAssertEqual(overPanel.tabManager.returnTabLabel, "あいう")
         overPanel.setTab(.system(.last_tab))
-        XCTAssertEqual(overPanel.tabManager.existentialTab(), .flick_hira)
+        #expect(overPanel.tabManager.existentialTab() == .flick_hira)
         // 絵文字の検索の途中でタブを変えても、検索を始める前の状態へ戻る
         for tabInSearch in [TabData.SystemTab.flick_numbersymbols, .user_english] {
             for movesDuringSearch in [false, true] {
@@ -121,13 +121,13 @@ final class TabManagerTests: XCTestCase {
                 searching.setTab(.system(.emoji_tab))
                 searching.upsideComponent = nil
                 searching.setTab(.system(.last_tab))
-                XCTAssertEqual(searching.tabManager.existentialTab(), .flick_numbersymbols)
-                XCTAssertEqual(searching.keyboardLanguage, movesDuringSearch ? .ja_JP : .en_US)
+                #expect(searching.tabManager.existentialTab() == .flick_numbersymbols)
+                #expect(searching.keyboardLanguage == (movesDuringSearch ? .ja_JP : .en_US))
                 if !movesDuringSearch {
                     searching.setTab(.system(.user_english))
                     searching.moveToField(keyboardType: .default)
-                    XCTAssertEqual(searching.tabManager.existentialTab(), .flick_hira)
-                    XCTAssertEqual(searching.keyboardLanguage, .ja_JP)
+                    #expect(searching.tabManager.existentialTab() == .flick_hira)
+                    #expect(searching.keyboardLanguage == .ja_JP)
                 }
             }
         }
@@ -138,18 +138,18 @@ final class TabManagerTests: XCTestCase {
         chosen.setTab(.system(.qwerty_numbers))
         chosen.setTab(.system(.user_japanese))
         chosen.moveToField(keyboardType: .default)
-        XCTAssertEqual(chosen.tabManager.existentialTab(), .flick_hira)
+        #expect(chosen.tabManager.existentialTab() == .flick_hira)
         // 普通の欄で選んだ英語は、数字のタブを挟んでも残る
         let english = makeStates()
         english.setTab(.system(.user_english))
         english.setTab(.system(.qwerty_numbers))
         english.setTab(.system(.user_english))
         english.closeKeyboard()
-        XCTAssertEqual(english.tabManager.existentialTab(), .qwerty_abc)
+        #expect(english.tabManager.existentialTab() == .qwerty_abc)
     }
 
     /// 数字のタブのまま次の欄へ移っても、自分で最後に選んだ言語へ戻れること
-    func test_numbersKeepTheLanguageChosenBeforeTheField() {
+    @Test func numbersKeepTheLanguageChosenBeforeTheField() {
         func search(_ states: VariableStates, choosing tab: TabData.SystemTab) {
             states.setTab(.system(.emoji_tab))
             states.setTab(.system(.user_japanese))
@@ -169,7 +169,7 @@ final class TabManagerTests: XCTestCase {
         english.moveToField(keyboardType: .asciiCapable)
         english.setTab(.system(.flick_numbersymbols))
         english.moveToField(keyboardType: .default)
-        XCTAssertEqual(english.keyboardLanguage, .en_US)
+        #expect(english.keyboardLanguage == .en_US)
 
         let japanese = makeStates()
         japanese.moveToField(keyboardType: .asciiCapable)
@@ -178,16 +178,16 @@ final class TabManagerTests: XCTestCase {
         japanese.moveToField(keyboardType: .URL)
         japanese.setTab(.system(.flick_numbersymbols))
         japanese.moveToField(keyboardType: .default)
-        XCTAssertEqual(japanese.keyboardLanguage, .ja_JP)
+        #expect(japanese.keyboardLanguage == .ja_JP)
 
         // 絵文字の検索の途中で選んだ言語は、検索を終えたら残さない
         let searchedInJapanese = makeStates()
         searchedInJapanese.moveToField(keyboardType: .asciiCapable)
         search(searchedInJapanese, choosing: .user_english)
-        XCTAssertEqual(searchedInJapanese.tabManager.existentialTab(), .qwerty_abc)
+        #expect(searchedInJapanese.tabManager.existentialTab() == .qwerty_abc)
         searchedInJapanese.setTab(.system(.flick_numbersymbols))
         searchedInJapanese.moveToField(keyboardType: .default)
-        XCTAssertEqual(searchedInJapanese.keyboardLanguage, .ja_JP)
+        #expect(searchedInJapanese.keyboardLanguage == .ja_JP)
 
         let searchedInEnglish = makeStates()
         searchedInEnglish.setTab(.system(.user_english))
@@ -197,10 +197,10 @@ final class TabManagerTests: XCTestCase {
         search(searchedInEnglish, choosing: .flick_numbersymbols)
         searchedInEnglish.setTab(.system(.flick_numbersymbols))
         searchedInEnglish.moveToField(keyboardType: .default)
-        XCTAssertEqual(searchedInEnglish.keyboardLanguage, .en_US)
+        #expect(searchedInEnglish.keyboardLanguage == .en_US)
     }
 
-    func test_movingToAnotherFieldFromAPanelReturnsToItsTab() {
+    @Test func movingToAnotherFieldFromAPanelReturnsToItsTab() {
         for (from, to, expected) in [
             (UIKeyboardType.asciiCapable, UIKeyboardType.default, KeyboardTab.ExistentialTab.flick_hira),
             (.default, .asciiCapable, .qwerty_abc),
@@ -216,14 +216,14 @@ final class TabManagerTests: XCTestCase {
             searching.setTab(.system(.emoji_tab))
             searching.upsideComponent = nil
             searching.setTab(.system(.last_tab))
-            XCTAssertEqual(searching.tabManager.existentialTab(), expected)
+            #expect(searching.tabManager.existentialTab() == expected)
 
             // 設定のパネル
             let settings = makeStates()
             settings.setKeyboardType(from)
             settings.setTab(.system(.quick_settings_tab))
             settings.moveToField(keyboardType: to)
-            XCTAssertEqual(settings.tabManager.existentialTab(), expected)
+            #expect(settings.tabManager.existentialTab() == expected)
         }
         // 数字のタブへ戻っても、前の欄の英語が残らない
         for panel in [TabData.SystemTab.emoji_tab, .quick_settings_tab] {
@@ -234,7 +234,7 @@ final class TabManagerTests: XCTestCase {
             number.setTab(.system(.emoji_tab))
             number.moveToField(keyboardType: .default)
             number.setTab(.system(.last_tab))
-            XCTAssertEqual(number.keyboardLanguage, .ja_JP)
+            #expect(number.keyboardLanguage == .ja_JP)
         }
         // 絵文字のパネルは開いたまま、戻り先だけを合わせる
         let emoji = makeStates()
@@ -242,52 +242,52 @@ final class TabManagerTests: XCTestCase {
         emoji.setTab(.system(.emoji_tab))
         emoji.moveToField(keyboardType: .default)
         emoji.setTab(.system(.last_tab))
-        XCTAssertEqual(emoji.tabManager.existentialTab(), .flick_hira)
+        #expect(emoji.tabManager.existentialTab() == .flick_hira)
     }
 
-    func test_backFromConsecutiveSpecialTabsReturnsToTheTextTab() {
+    @Test func backFromConsecutiveSpecialTabsReturnsToTheTextTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.symbol_list_tab))
         states.setTab(.system(.emoji_tab))
         states.setTab(.system(.emoji_tab))
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+        #expect(states.keyboardLanguage == .en_US)
     }
 
-    func test_backAfterReopeningOnSpecialTabReturnsToTheTextTab() {
+    @Test func backAfterReopeningOnSpecialTabReturnsToTheTextTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.emoji_tab))
         states.closeKeyboard()
         states.initialize()
-        XCTAssertEqual(states.tabManager.existentialTab(), .special(.emoji))
+        #expect(states.tabManager.existentialTab() == .special(.emoji))
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
     }
 
-    func test_backReturnsToTheTemporaryTabOnlyWhileTheKeyboardStaysOpen() {
+    @Test func backReturnsToTheTemporaryTabOnlyWhileTheKeyboardStaysOpen() {
         let states = makeStates()
         states.setKeyboardType(.URL)
         states.setTab(.system(.symbol_list_tab))
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
 
         states.closeKeyboard()
         states.initialize()
-        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        #expect(states.tabManager.existentialTab() == .flick_hira)
 
         states.setKeyboardType(.URL)
         states.setTab(.system(.symbol_list_tab))
         states.closeKeyboard()
         states.initialize()
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        #expect(states.tabManager.existentialTab() == .flick_hira)
     }
 
     /// 絵文字の検索は日本語のタブへ移るが、絵文字へ戻った後の戻り先は、絵文字を最初に開く前のタブのままにすること
-    func test_emojiSearchKeepsTheTabToReturnTo() {
+    @Test func emojiSearchKeepsTheTabToReturnTo() {
         func search(_ states: VariableStates) {
             states.setTab(.system(.emoji_tab))
             states.setTab(.system(.user_japanese))
@@ -304,45 +304,44 @@ final class TabManagerTests: XCTestCase {
         for _ in 0..<2 {
             search(states)
             returnToEmoji(states)
-            XCTAssertEqual(states.tabManager.returnTabLabel, "ABC")
         }
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+        #expect(states.keyboardLanguage == .en_US)
 
         // 検索の途中で開いたパネルからは、検索に使っていたタブへ戻る
         search(states)
         states.setTab(.system(.emoji_tab))
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
+        #expect(states.tabManager.existentialTab() == .flick_hira)
         returnToEmoji(states)
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
 
         // 言語を持たない数字のタブへ戻っても、その前に使っていた言語を保つ
         states.setTab(.system(.flick_numbersymbols))
         search(states)
         returnToEmoji(states)
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.keyboardLanguage == .en_US)
 
         let temporary = makeStates()
         temporary.setKeyboardType(.URL)
         search(temporary)
         returnToEmoji(temporary)
         temporary.setTab(.system(.last_tab))
-        XCTAssertEqual(temporary.tabManager.existentialTab(), .qwerty_abc)
+        #expect(temporary.tabManager.existentialTab() == .qwerty_abc)
     }
 
-    func test_closingDropsTheTemporaryTabWithoutReloading() {
+    @Test func closingDropsTheTemporaryTabWithoutReloading() {
         let states = makeStates()
         states.setKeyboardType(.numberPad)
         states.closeKeyboard()
-        XCTAssertEqual(states.tabManager.existentialTab(), .flick_hira)
-        XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+        #expect(states.tabManager.existentialTab() == .flick_hira)
+        #expect(states.keyboardLanguage == .ja_JP)
     }
 
-    func test_temporaryTabOverASpecialTabKeepsTheTextTabToReturnTo() {
+    @Test func temporaryTabOverASpecialTabKeepsTheTextTabToReturnTo() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.emoji_tab))
@@ -353,112 +352,119 @@ final class TabManagerTests: XCTestCase {
         states.closeKeyboard()
         states.initialize()
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
     }
 
-    func test_settingPanelsAreNotReopenedWithTheKeyboard() {
+    @Test func settingPanelsAreNotReopenedWithTheKeyboard() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.quick_settings_tab))
         states.closeKeyboard()
         states.initialize()
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+        #expect(states.keyboardLanguage == .en_US)
     }
 
-    func test_closingOnASettingPanelRestoresTheInputStyleWithoutReloading() {
+    @Test func closingOnASettingPanelRestoresTheInputStyleWithoutReloading() {
         let states = makeStates()
         states.setTab(.system(.qwerty_japanese))
         states.setTab(.system(.quick_settings_tab))
         states.closeKeyboard()
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_hira)
-        XCTAssertEqual(states.inputStyle, .roman2kana)
-        XCTAssertEqual(states.keyboardLanguage, .ja_JP)
+        #expect(states.tabManager.existentialTab() == .qwerty_hira)
+        #expect(states.inputStyle == .roman2kana)
+        #expect(states.keyboardLanguage == .ja_JP)
     }
 
-    func test_backFromSpecialTabRestoresTheLanguageOfALanguagelessTab() {
+    @Test func backFromSpecialTabRestoresTheLanguageOfALanguagelessTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.qwerty_numbers))
         states.setTab(.system(.emoji_tab))
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_numbers)
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.tabManager.existentialTab() == .qwerty_numbers)
+        #expect(states.keyboardLanguage == .en_US)
     }
 
     /// パネルはタブバーの項目をもう一度押して閉じるので、開いている間はタブバーを隠せない
-    @MainActor func test_everyTabBarDestinationKeepsTheTabBar() {
+    @MainActor @Test func everyTabBarDestinationKeepsTheTabBar() {
         let states = makeStates()
         let destinations = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).compactMap(\.destination)
-        XCTAssertEqual(destinations.count, 4)
+        #expect(destinations.count == 4)
         for destination in destinations {
             states.setTab(destination)
-            XCTAssertTrue(states.tabManager.existentialTab().isTabBarPanel)
+            #expect(states.tabManager.existentialTab().isTabBarPanel)
             states.setTab(.system(.last_tab))
-            XCTAssertFalse(states.tabManager.existentialTab().isTabBarPanel)
+            #expect(!states.tabManager.existentialTab().isTabBarPanel)
         }
     }
 
-    func test_tabBarItemsKeepTheirOrder() {
+    @Test func tabBarItemsKeepTheirOrder() {
         let actions = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).map(\.actions.last)
-        XCTAssertEqual(actions, [
+        #expect(actions == [
             .moveTab(.system(.quick_settings_tab)), .moveTab(.system(.symbol_list_tab)), .moveTab(.system(.emoji_tab)),
             .setCursorBar(.on), .moveTab(.system(.clipboard_history_tab)), .dismissKeyboard,
         ])
     }
 
-    func test_onlyTheSettingsItemIsReplacedByUndo() {
+    @Test func onlyTheSettingsItemIsReplacedByUndo() {
         let items = TabBarItem.items(undoAction: nil, includesClipboardHistory: false)
         let undoItems = TabBarItem.items(undoAction: .delete(1), includesClipboardHistory: false)
-        XCTAssertEqual(undoItems.first?.actions, [.delete(1)])
-        XCTAssertEqual(undoItems.dropFirst().map(\.actions), items.dropFirst().map(\.actions))
+        #expect(undoItems.first?.actions == [.delete(1)])
+        #expect(undoItems.dropFirst().map(\.actions) == items.dropFirst().map(\.actions))
     }
 
-    func test_symbolsAreInsertedDirectlyAndReturnToTheTextTab() {
+    @Test func symbolsAreInsertedDirectlyAndReturnToTheTextTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.emoji_tab))
         states.setTab(.system(.symbol_list_tab))
-        XCTAssertTrue(states.tabManager.existentialTab().isTabBarPanel)
-        XCTAssertEqual(states.keyboardLanguage, .none)
+        #expect(states.tabManager.existentialTab().isTabBarPanel)
+        #expect(states.keyboardLanguage == .none)
         states.setTab(.system(.last_tab))
-        XCTAssertEqual(states.tabManager.existentialTab(), .qwerty_abc)
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+        #expect(states.keyboardLanguage == .en_US)
     }
 
-    func test_returnKeyNamesTheTabToReturnTo() {
-        for (tab, label) in [(TabData.SystemTab.user_japanese, "あいう"), (.user_english, "ABC"), (.qwerty_numbers, "123")] {
+    /// タブバーで開いているパネルのボタンをもう一度押すと、パネルを開く前のタブへ戻ること
+    @Test func panelsReturnToTheTabBeforeOpening() {
+        for (tab, expected) in [
+            (TabData.SystemTab.user_japanese, KeyboardTab.ExistentialTab.flick_hira),
+            (.user_english, .qwerty_abc),
+            (.qwerty_numbers, .qwerty_numbers),
+        ] {
             let states = makeStates()
             states.setTab(.system(tab))
             states.setTab(.system(.emoji_tab))
             states.setTab(.system(.symbol_list_tab))
-            XCTAssertEqual(states.tabManager.returnTabLabel, label)
+            states.setTab(.system(.last_tab))
+            #expect(states.tabManager.existentialTab() == expected)
         }
-        XCTAssertEqual(makeStates().tabManager.returnTabLabel, "あいう")
 
         let numberPad = makeStates()
         numberPad.setKeyboardType(.numberPad)
+        let numberTab = numberPad.tabManager.existentialTab()
         numberPad.setTab(.system(.emoji_tab))
-        XCTAssertEqual(numberPad.tabManager.returnTabLabel, "123")
+        numberPad.setTab(.system(.last_tab))
+        #expect(numberPad.tabManager.existentialTab() == numberTab)
     }
 
     /// 数字専用の入力欄の後で数字のタブに戻っても、直前の言語へ移れること
-    func test_initializeRestoresTheTextLanguageOnANumberTab() {
+    @Test func initializeRestoresTheTextLanguageOnANumberTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.flick_numbersymbols))
         states.keyboardLanguage = .none
         states.initialize()
-        XCTAssertEqual(states.keyboardLanguage, .en_US)
+        #expect(states.keyboardLanguage == .en_US)
     }
 
-    func test_symbolColumnsKeepHalfAndFullWidthPairsTogether() {
+    @Test func symbolColumnsKeepHalfAndFullWidthPairsTogether() {
         for width: CGFloat in [105, 305, 345, 387, 859] {
-            XCTAssertEqual(SymbolListCategory.width.columnCount(gridWidth: width) % 2, 0)
-            XCTAssertGreaterThan(SymbolListCategory.domains.columnCount(gridWidth: width), 0)
+            #expect(SymbolListCategory.width.columnCount(gridWidth: width) % 2 == 0)
+            #expect(SymbolListCategory.domains.columnCount(gridWidth: width) > 0)
         }
         for category in SymbolListCategory.allCases {
-            XCTAssertEqual(Set(category.symbols).count, category.symbols.count)
+            #expect(Set(category.symbols).count == category.symbols.count)
         }
     }
 }

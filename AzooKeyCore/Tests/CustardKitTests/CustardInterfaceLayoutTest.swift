@@ -1,8 +1,8 @@
 @testable import CustardKit
-import XCTest
+import Testing
 
-final class CustardInterfaceLayoutTest: XCTestCase {
-    func testDecode() {
+struct CustardInterfaceLayoutTest {
+    @Test func decode() {
         do {
             let target = """
             {
@@ -11,7 +11,7 @@ final class CustardInterfaceLayoutTest: XCTestCase {
                 "column_count": 4
             }
             """
-            XCTAssertEqual(CustardInterfaceLayout.quickDecode(target: target), .gridFit(.init(rowCount: 5, columnCount: 4)))
+            #expect(CustardInterfaceLayout.quickDecode(target: target) == .gridFit(.init(rowCount: 5, columnCount: 4)))
         }
         do {
             let target = """
@@ -22,7 +22,7 @@ final class CustardInterfaceLayoutTest: XCTestCase {
                 "column_count": 4.9
             }
             """
-            XCTAssertEqual(CustardInterfaceLayout.quickDecode(target: target), .gridScroll(.init(direction: .vertical, rowCount: 8, columnCount: 4.9)))
+            #expect(CustardInterfaceLayout.quickDecode(target: target) == .gridScroll(.init(direction: .vertical, rowCount: 8, columnCount: 4.9)))
         }
         do {
             let target = """
@@ -33,22 +33,22 @@ final class CustardInterfaceLayoutTest: XCTestCase {
                 "column_count": 3.1
             }
             """
-            XCTAssertEqual(CustardInterfaceLayout.quickDecode(target: target), .gridFit(.init(rowCount: 4, columnCount: 3)))
+            #expect(CustardInterfaceLayout.quickDecode(target: target) == .gridFit(.init(rowCount: 4, columnCount: 3)))
         }
     }
 
-    func testEncode() {
+    @Test func encode() {
         do {
             let target = CustardInterfaceLayout.gridFit(.init(rowCount: 3, columnCount: 5))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterfaceLayout.gridScroll(.init(direction: .horizontal, rowCount: 3.1, columnCount: 2.9))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
         do {
             let target = CustardInterfaceLayout.gridScroll(.init(direction: .vertical, rowCount: 10, columnCount: 1))
-            XCTAssertEqual(target.quickEncodeDecode(), target)
+            #expect(target.quickEncodeDecode() == target)
         }
     }
 }
