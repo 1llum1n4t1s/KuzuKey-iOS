@@ -57,8 +57,21 @@ final class VolitionalExpressionTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(result.first).reads(as: "りょこうとしよう"))
     }
 
+    func testLeadsWhenACorrectionToAnotherWordIsFirst() {
+        let candidates = [
+            candidate([("旅行", "リョコウ"), ("途上", "トジョウ")]),
+            candidate([("旅行", "リョコウ"), ("と", "ト"), ("小", "ショウ")]),
+        ]
+        XCTAssertEqual(texts(candidates, reading: "りょこうとしよう"), ["旅行としよう", "旅行途上", "旅行と小"])
+        XCTAssertEqual(texts([candidate([("今年", "コトシ"), ("用", "ヨウ")]), candidate([("こと", "コト"), ("使用", "シヨウ")])], reading: "ことしよう").first, "今年用")
+    }
+
     func testLeavesAWordWhoseReadingEndsLikeAParticle() {
         XCTAssertEqual(texts([candidate([("ポイント", "ポイント"), ("使用", "シヨウ")])], reading: "ぽいんとしよう"), ["ポイント使用"])
+        // 下の候補だけが助詞で終わっていても、上の候補に従う
+        let candidates = [candidate([("ソフト", "ソフト"), ("使用", "シヨウ")]), candidate([("祖父", "ソフ"), ("と", "ト"), ("使用", "シヨウ")])]
+        XCTAssertEqual(texts(candidates, reading: "そふとしよう").first, "ソフト使用")
+        XCTAssertEqual(texts([candidate([("ソフト", "ソフト"), ("賞", "ショウ")])] + candidates, reading: "そふとしよう").first, "ソフト賞")
     }
 
     func testLeavesOtherSentences() {

@@ -40,9 +40,12 @@ final class InputManager {
     /// 画面に出している、読み全体の変換
     private struct ShownConversion {
         var reading: String
-        var first: Candidate
+        /// 先頭の表記。予測や誤字の訂正のこともある
+        var top: String
         /// 選び直しを反映する前に先頭だった表記
         var converted: String
+        /// 打ったとおりに読む候補のうち、いちばん上のもの
+        var first: Candidate?
     }
     private var shownConversion: ShownConversion?
 
@@ -388,28 +391,38 @@ final class InputManager {
         @KeyboardSetting(.learningType) var learningType
         // 選択した文章の再変換では、読みが推定なので使わない
         guard learningType == .inputAndOutput, !self.isSelected, candidate.isLearningTarget,
-              let shown = self.shownConversion, candidate.reads(as: shown.reading) else {
+              let shown = self.shownConversion, self.reads(candidate, as: shown.reading) else {
             return
         }
         if candidate.isSingleClause {
-            self.chosenWordStore.record(reading: shown.reading, shown: shown.first.text, converted: shown.converted, committed: candidate.text)
-        }
-        guard candidate.text != shown.first.text else {
-            return
-        }
-        if !candidate.isSingleClause, self.chosenWordStore.word(for: shown.reading) == shown.first.text {
+            self.chosenWordStore.record(reading: shown.reading, shown: shown.top, converted: shown.converted, committed: candidate.text)
+        } else if candidate.text != shown.top, self.chosenWordStore.word(for: shown.reading) == shown.top {
             // 複数の文節に直したのに、前に選び直した表記が先頭に戻らないようにする
             self.chosenWordStore.forget(reading: shown.reading)
         }
-        let phrases = shown.first.rejectedPhrases(committed: candidate.text)
+        guard var rejected = shown.first, candidate.text != rejected.text else {
+            return
+        }
+        let phrases = rejected.rejectedPhrases(committed: candidate.text)
         guard !phrases.isEmpty else {
             return
         }
-        var rejected = shown.first
         rejected.data = self.excludingDictionaryWords(phrases)
         if !rejected.data.isEmpty {
             self.kanaKanjiConverter.forgetMemory(rejected)
         }
+    }
+
+    /// 候補が、打ったとおりの読みの変換かどうか。「はし」の「橋」が誤字の訂正の「バシ」で並んでいても、辞書に「ハシ」があれば含める
+    @MainActor private func reads(_ candidate: Candidate, as reading: String) -> Bool {
+        if candidate.reads(as: reading) {
+            return true
+        }
+        guard candidate.readsLoosely(as: reading), candidate.data.count == 1, var element = candidate.data.first else {
+            return false
+        }
+        element.ruby = reading.toKatakana()
+        return self.excludingDictionaryWords([element]).isEmpty
     }
 
     /// 付属の辞書とユーザ辞書にある語を除く
@@ -443,20 +456,22 @@ final class InputManager {
             return candidates
         }
         var candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
-        guard let converted = candidates.first(where: { $0.reads(as: reading) }) else {
+        guard let converted = candidates.first?.text else {
             return candidates
         }
-        var first = converted
         @KeyboardSetting(.learningType) var learningType
         if learningType != .nothing, let word = self.chosenWordStore.word(for: reading),
-           let index = candidates.firstIndex(where: { $0.text == word && $0.reads(as: reading) }) {
-            first = candidates.remove(at: index)
-            candidates.insert(first, at: 0)
+           let index = candidates.firstIndex(where: { $0.text == word && $0.readsLoosely(as: reading) }) {
+            candidates.insert(candidates.remove(at: index), at: 0)
             // 「仕様」を選び直したことがあっても、「明日に」の後の「しよう」は動詞を先にする
             candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
-            first = candidates.first ?? first
         }
-        self.shownConversion = ShownConversion(reading: reading, first: first, converted: converted.text)
+        self.shownConversion = ShownConversion(
+            reading: reading,
+            top: candidates.first?.text ?? converted,
+            converted: converted,
+            first: candidates.first { $0.reads(as: reading) }
+        )
         return candidates
     }
 

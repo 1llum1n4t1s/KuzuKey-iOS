@@ -23,6 +23,12 @@ final class CandidateReadingTests: XCTestCase {
         XCTAssertFalse(value.reads(as: "はし"))
     }
 
+    func testReadsLooselyIgnoresCorrectionsButNotPredictions() {
+        XCTAssertTrue(candidate([("橋", "バシ", noun)]).readsLoosely(as: "はし"))
+        XCTAssertTrue(candidate([("賞", "ショウ", noun)]).readsLoosely(as: "しよう"))
+        XCTAssertFalse(candidate([("柱", "ハシラ", noun)]).readsLoosely(as: "はし"))
+    }
+
     func testSingleClause() {
         XCTAssertTrue(candidate([("橋", "ハシ", noun), ("は", "ハ", particle)]).isSingleClause)
         XCTAssertFalse(candidate([("橋", "ハシ", noun), ("は", "ハ", particle), ("端", "ハシ", noun)]).isSingleClause)
