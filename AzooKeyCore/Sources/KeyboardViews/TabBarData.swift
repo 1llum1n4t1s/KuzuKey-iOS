@@ -66,7 +66,7 @@ struct TabBarItem {
     /// 数字と記号のタブで、何も入力していないときに並べる記号。
     static var symbolItems: [Self] {
         ["→", "♪", "♡", "☆", "@", "「」", "&", "*", "#"].map {
-            .init(label: .text($0), title: LocalizedStringKey($0), actions: [.input($0)])
+            .init(label: .text($0), title: LocalizedStringKey($0), actions: ActionType.inputSymbol($0))
         }
     }
 }

@@ -50,6 +50,15 @@ struct CandidateCharacterWidthTests {
         }
     }
 
+    /// カッコの組を選ぶと、カーソルが間に入ること
+    @Test func bracketPairsMoveTheCursorInside() {
+        for symbol in Set(SymbolListCategory.allCases.flatMap(\.symbols)) {
+            let isPair = symbol.count == 2 && SymbolListCategory.brackets.symbols.contains(symbol)
+            let expected: [ActionType] = isPair ? [.input(symbol, simplyInsert: true), .moveCursor(-1)] : [.input(symbol)]
+            #expect(ActionType.inputSymbol(symbol) == expected, Comment(rawValue: symbol))
+        }
+    }
+
     /// 印が見えなくても、記号の幅を読み上げで区別できること
     @MainActor @Test func symbolsTellTheirWidth() {
         #expect(CandidateCharacterWidth.half.mark == "半")

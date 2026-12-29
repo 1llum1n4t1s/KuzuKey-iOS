@@ -76,7 +76,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
             variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
                 value.setUsed(base: symbol, for: .system(.symbol))
             }
-            self.action.registerAction(.input(symbol), variableStates: variableStates)
+            self.action.registerActions(ActionType.inputSymbol(symbol), variableStates: variableStates)
         } label: {
             Text(symbol)
                 .font(.system(size: symbol.count > 2 ? 15 : 21))

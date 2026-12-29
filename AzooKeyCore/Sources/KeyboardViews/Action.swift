@@ -92,6 +92,24 @@ public struct LongpressActionType: Equatable, Sendable {
 }
 
 public extension ActionType {
+    /// 開きと閉じの組。入力したあと、間に文字を打てるようにカーソルを戻す。
+    private static let bracketPairs: Set<String> = [
+        "「」", "｢｣", "（）", "()", "［］", "[]", "｛｝", "{}", "＜＞", "<>",
+        "“”", "\"\"", "‘’", "''", "『』", "【】", "〔〕", "〈〉", "《》", "〝〟",
+    ]
+
+    /// 文字を入力したあとの、カーソルの移動。カッコの組なら間に戻す。
+    static func cursorActions(afterInserting text: String) -> [Self] {
+        bracketPairs.contains(text) ? [.moveCursor(-1)] : []
+    }
+
+    /// 一覧から選んだ記号を入力する操作。
+    /// カッコの組は未確定にすると、ライブ変換でカーソルを戻せないので、直接入力する。
+    static func inputSymbol(_ symbol: String) -> [Self] {
+        let cursorActions = self.cursorActions(afterInserting: symbol)
+        return [.input(symbol, simplyInsert: !cursorActions.isEmpty)] + cursorActions
+    }
+
     /// 直前の削除を取り消せなくする操作かどうか。
     /// 未確定の変更では`textChangedCount`が増えないことがあるので、文字やカーソルを変える操作で取り消しを捨てる。
     var invalidatesDeletionUndo: Bool {

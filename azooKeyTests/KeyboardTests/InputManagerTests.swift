@@ -238,6 +238,21 @@ extension KeyboardExtensionTests {
             }
         }
 
+        @Test func cursorMovesInsideInsertedBrackets() {
+            withLiveConversion {
+                // 未確定があれば確定してから入力する
+                for prefix in ["", "今日は"] {
+                    let (manager, proxy) = makeComposition(prefix: prefix)
+                    manager.input(text: "「」", requireSetResult: false, simpleInsert: true, inputStyle: .direct)
+                    manager.moveCursor(count: -1)
+
+                    #expect(manager.composingText.isEmpty)
+                    #expect(proxy.documentContextBeforeInput == prefix + "桜の花「")
+                    #expect(proxy.documentContextAfterInput == "」")
+                }
+            }
+        }
+
         @Test func deleteBunsetsuFollowsTheDisplayedClauseAndTheDocument() {
             withLiveConversion {
                 let (manager, _) = makeComposition(prefix: "")
