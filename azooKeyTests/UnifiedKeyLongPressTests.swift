@@ -1,5 +1,6 @@
 import AzooKeyUtils
 import CustardKit
+import KeyboardExtensionUtils
 @testable import KeyboardViews
 import SwiftUI
 import Testing
@@ -24,6 +25,16 @@ extension KeyboardExtensionTests {
             }
             var reservations: [Reservation] = []
             var inputs: [ActionType] = []
+            var slidDeletions: [[String]] = []
+            var isSelection = false
+
+            override func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) {
+                (SlidingDeletionUnit.units(in: "今日は天気がいい"), isSelection)
+            }
+
+            override func deleteBySliding(_ units: [SlidingDeletionUnit], count: Int, variableStates: VariableStates) {
+                slidDeletions.append(units.prefix(count).map(\.source))
+            }
 
             override func registerActions(_ actions: [ActionType], variableStates: VariableStates) {
                 inputs += actions
@@ -46,6 +57,10 @@ extension KeyboardExtensionTests {
             }
         }
 
+        @MainActor private final class SlidingFlag {
+            var isSliding = false
+        }
+
         private final class Touch: UITouch {
             var point = CGPoint(x: 100, y: 100)
             override func location(in view: UIView?) -> CGPoint { point }
@@ -57,6 +72,7 @@ extension KeyboardExtensionTests {
             let window: UIWindow
             let surface: ImmediateKeyGesture.TouchSurface
             let actions: RecordingActions
+            let sliding: SlidingFlag
             let touch = Touch()
 
             func down() { surface.recognizer.touchesBegan([touch], with: UIEvent()) }
@@ -66,6 +82,11 @@ extension KeyboardExtensionTests {
             }
             func up() { surface.recognizer.touchesEnded([touch], with: UIEvent()) }
             func cancel() { surface.recognizer.touchesCancelled([touch], with: UIEvent()) }
+            /// 続けて押すときに使う。UIKitが終わった押下を片付けるまで待たないと、次の押下が取り消される。
+            func finish(_ end: (Fixture) -> Void) async throws {
+                end(self)
+                try await Task.sleep(for: .milliseconds(50))
+            }
             func close() { window.rootViewController = nil; window.isHidden = true }
         }
 
@@ -102,8 +123,9 @@ extension KeyboardExtensionTests {
         @available(iOS 27.0, *)
         private func fixture(model: any UnifiedKeyModelProtocol<AzooKeyKeyboardViewExtension>, states: VariableStates) async throws -> Fixture {
             let actions = RecordingActions()
+            let sliding = SlidingFlag()
             let design = TabDependentDesign(width: 5, height: 4, interfaceSize: .init(width: 320, height: 200), layoutContext: .init(containerWidth: 320, orientation: .vertical, idiom: .phone))
-            let key = UnifiedGenericKeyView<AzooKeyKeyboardViewExtension>(model: model, tabDesign: design, size: .init(width: 60, height: 40), isSuggesting: .constant(false))
+            let key = UnifiedGenericKeyView<AzooKeyKeyboardViewExtension>(model: model, tabDesign: design, size: .init(width: 60, height: 40), isSuggesting: .constant(false), isSliding: Binding(get: { sliding.isSliding }, set: { sliding.isSliding = $0 }))
                 .environment(states)
                 .environment(\.userActionManager, actions)
             let controller = UIHostingController(rootView: key)
@@ -120,7 +142,7 @@ extension KeyboardExtensionTests {
                 }
             }
             let surface = try #require(surfaces(in: controller.view).first)
-            return Fixture(window: window, surface: surface, actions: actions)
+            return Fixture(window: window, surface: surface, actions: actions, sliding: sliding)
         }
 
         @available(iOS 27.0, *)
@@ -213,6 +235,122 @@ extension KeyboardExtensionTests {
             key.actions.fire(try #require(key.actions.reservations.first))
             key.up()
             #expect(key.actions.inputs == [.delete(1)])
+        }
+
+        @available(iOS 27.0, *)
+        private func deleteKeyFixture(custard: Custard, states: VariableStates) async throws -> Fixture {
+            let models = custard.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self)
+            let model = try #require(models.first { $0.model.pressActions(variableStates: states) == [.delete(1)] }).model
+            #expect(!model.hasLongPressAction(variableStates: states))
+            return try await fixture(model: model, states: states)
+        }
+
+        /// 押し続けても続けて消さず、離したときに選んでいた範囲だけを消すこと
+        @available(iOS 27.0, *)
+        @Test func deleteKeySlidesInFlickAndQwerty() async throws {
+            @KeyboardSetting(.deleteKeyFlick) var deleteKeyFlick
+            let previous = deleteKeyFlick
+            deleteKeyFlick = true
+            defer { deleteKeyFlick = previous }
+            for custard in [Custard.flickJapanese, .qwertyJapanese] {
+                let states = makeStates()
+                let key = try await deleteKeyFixture(custard: custard, states: states)
+                defer { key.close() }
+
+                key.down()
+                try await key.finish { $0.up() }
+                #expect(key.actions.inputs == [.delete(1)])
+
+                key.down()
+                try await Task.sleep(for: .milliseconds(600))
+                #expect(states.slidingDeletion?.steps == 0)
+                #expect(key.actions.inputs == [.delete(1)])
+                key.move(to: .init(x: -20, y: 100))
+                #expect(states.slidingDeletion?.steps == 3)
+                key.move(to: .init(x: 30, y: 100))
+                #expect(states.slidingDeletion?.deletedText == "天気がいい")
+                #expect(key.actions.slidDeletions.isEmpty)
+                try await key.finish { $0.up() }
+                #expect(key.actions.slidDeletions == [["いい", "天気が"]])
+                #expect(states.slidingDeletion == nil)
+
+                // 右へ戻してから離すと、何も消さない
+                key.touch.point = .init(x: 100, y: 100)
+                key.down()
+                key.move(to: .init(x: 20, y: 100))
+                key.move(to: .init(x: 100, y: 100))
+                try await key.finish { $0.up() }
+                key.touch.point = .init(x: 100, y: 100)
+                key.down()
+                key.move(to: .init(x: 20, y: 100))
+                try await key.finish { $0.cancel() }
+                #expect(states.slidingDeletion == nil)
+                #expect(key.actions.slidDeletions.count == 1)
+                #expect(key.actions.inputs == [.delete(1)])
+
+                // 滑らせている間にキーボードが閉じても、キーの表示を元に戻し、何も消さない
+                key.touch.point = .init(x: 100, y: 100)
+                key.down()
+                key.move(to: .init(x: 20, y: 100))
+                #expect(key.sliding.isSliding)
+                states.closeKeyboard()
+                try await Task.sleep(for: .milliseconds(100))
+                key.move(to: .init(x: 10, y: 100))
+                key.move(to: .init(x: 0, y: 100))
+                try await key.finish { $0.up() }
+                #expect(!key.sliding.isSliding)
+                #expect(key.actions.slidDeletions.count == 1)
+                #expect(key.actions.inputs == [.delete(1)])
+
+                // 押し続けてから上へ滑らせて離すと全部を消し、戻してから離すと消さない
+                for (end, expected) in [(CGFloat(100), [ActionType]()), (40, [.deleteAll])] {
+                    key.actions.inputs = []
+                    key.touch.point = .init(x: 100, y: 100)
+                    key.down()
+                    try await Task.sleep(for: .milliseconds(600))
+                    key.move(to: .init(x: 90, y: 40))
+                    #expect(states.slidingDeletion?.deletesAll == true)
+                    #expect(states.slidingDeletion?.remainingText == "")
+                    #expect(key.actions.inputs.isEmpty)
+                    key.move(to: .init(x: 100, y: end))
+                    try await key.finish { $0.up() }
+                    #expect(key.actions.inputs == expected)
+                }
+                // 選択中の「全部」は、調べたときの選択だけを消す
+                key.actions.isSelection = true
+                key.touch.point = .init(x: 100, y: 100)
+                key.down()
+                key.move(to: .init(x: 100, y: 40))
+                try await key.finish { $0.up() }
+                #expect(key.actions.inputs == [.deleteAll])
+                #expect(key.actions.slidDeletions.last?.reversed().joined() == "今日は天気がいい")
+                key.actions.isSelection = false
+                key.actions.inputs = [.delete(1)]
+
+                // 動かさずに長く押したときは、1文字だけ消す
+                key.touch.point = .init(x: 100, y: 100)
+                key.down()
+                try await Task.sleep(for: .milliseconds(600))
+                try await key.finish { $0.up() }
+                #expect(key.actions.inputs == [.delete(1), .delete(1)])
+            }
+        }
+
+        @available(iOS 27.0, *)
+        @Test func heldDeleteKeyDeletesOnceWithoutFlicks() async throws {
+            @KeyboardSetting(.deleteKeyFlick) var deleteKeyFlick
+            let previous = deleteKeyFlick
+            deleteKeyFlick = false
+            defer { deleteKeyFlick = previous }
+            for custard in [Custard.flickJapanese, .qwertyJapanese] {
+                let key = try await deleteKeyFixture(custard: custard, states: makeStates())
+                defer { key.close() }
+                key.down()
+                try await Task.sleep(for: .milliseconds(600))
+                #expect(key.actions.inputs.isEmpty)
+                key.up()
+                #expect(key.actions.inputs == [.delete(1)])
+            }
         }
 
         @available(iOS 27.0, *)

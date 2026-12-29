@@ -308,7 +308,14 @@ final class InputManager {
     /// 検索結果の更新
     func getSearchResult(query: String, target: [ConverterBehaviorSemantics.ReplacementTarget]) -> [any ResultViewItemData] {
         let results = self.textReplacer.getSearchResult(query: query, target: target)
-        return results
+        guard results.isEmpty, !self.composingText.isEmpty else {
+            return results
+        }
+        // 検索中は変換候補を選べないので、ライブ変換の漢字で見つからなければ、読みで探す
+        let reading = self.composingText.convertTarget
+        let displayed = self.displayedTextManager.displayedLiveConversionText ?? reading
+        let confirmed = query.hasSuffix(displayed) ? String(query.dropLast(displayed.count)) : ""
+        return self.textReplacer.getSearchResult(query: confirmed + reading, target: target)
     }
 
     /// 絵文字候補のクリーニング
@@ -811,7 +818,7 @@ final class InputManager {
         if !self.composingText.isEmpty {
             let before = String(self.composingText.convertTargetBeforeCursor)
             // ライブ変換をしているときは、画面に見えている変換の文節に合わせる
-            let count = min(before.count, self.liveConversionManager.lastClauseReadingCount(convertTarget: before) ?? BunsetsuBoundary.trailingCount(in: before))
+            let count = min(before.count, self.liveConversionManager.clauses(convertTarget: before)?.last?.readingCount ?? BunsetsuBoundary.trailingCount(in: before))
             self.deleteBackward(convertTargetCount: count, requireSetResult: requireSetResult)
             return (String(before.suffix(count)), true)
         }
@@ -824,14 +831,65 @@ final class InputManager {
         return (self.displayedTextManager.deleteBackwardRecordingText(count: count), false)
     }
 
-    /// 選択しているときだけ削除して、画面で選択していた文字列を返す
+    /// 削除キーを左へ滑らせたときに消せる範囲。カーソルに近い順に並べる。
+    /// 選択しているときは選択した文字列、入力中は入力中の文字だけを範囲にする。
+    @MainActor func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) {
+        if let selectedText = self.textToDeleteAsSelection {
+            return (selectedText.isEmpty ? [] : [.init(displayText: selectedText, source: selectedText)], true)
+        }
+        guard !self.composingText.isEmpty else {
+            return (SlidingDeletionUnit.units(in: self.displayedTextManager.documentContextBeforeInput() ?? ""), false)
+        }
+        let before = String(self.composingText.convertTargetBeforeCursor)
+        // ライブ変換をしているときは、画面に見えている変換の文節に合わせる
+        guard self.displayedTextManager.displayedLiveConversionText != nil,
+              let clauses = self.liveConversionManager.clauses(convertTarget: before) else {
+            return (SlidingDeletionUnit.units(in: before), false)
+        }
+        var rest = before
+        let units = clauses.reversed().map { clause in
+            let source = String(rest.suffix(clause.readingCount))
+            rest.removeLast(source.count)
+            return SlidingDeletionUnit(displayText: clause.text, source: source)
+        }
+        return (units, false)
+    }
+
+    /// 滑らせて選んだ、先頭から`count`個の範囲を削除する。
+    /// 末尾だけを比べると、同じ文字が続くときに変化を見落とすので、範囲の全体を比べる。
+    ///  - returns: 削除した文字列と、それが入力中の読みだったかどうか
+    @MainActor func deleteBySliding(_ units: [SlidingDeletionUnit], count: Int) -> (text: String, wasComposing: Bool) {
+        let text = units.prefix(count).reversed().map(\.source).joined()
+        // ライブ変換の表記と区切りは後から変わることがあるので、読みで比べる
+        let current = self.slidingDeletionScope().units
+        guard !text.isEmpty, current.reversed().map(\.source).joined() == units.reversed().map(\.source).joined() else {
+            return ("", false)
+        }
+        if let selectedText = self.deleteSelectedText() {
+            return (selectedText, false)
+        }
+        if !self.composingText.isEmpty {
+            self.deleteBackward(convertTargetCount: text.count)
+            return (text, true)
+        }
+        return (self.displayedTextManager.deleteBackwardRecordingText(count: text.count), false)
+    }
+
+    /// 選択しているときに、削除で消える文字列。選択していなければnil
     /// 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
-    @MainActor func deleteSelectedText() -> String? {
+    @MainActor private var textToDeleteAsSelection: String? {
         let selectedText = self.displayedTextManager.selectedText ?? ""
         guard self.isSelected || !selectedText.isEmpty else {
             return nil
         }
-        let targetText = selectedText.isEmpty ? self.composingText.convertTarget : selectedText
+        return selectedText.isEmpty ? self.composingText.convertTarget : selectedText
+    }
+
+    /// 選択しているときだけ削除して、画面で選択していた文字列を返す
+    @MainActor func deleteSelectedText() -> String? {
+        guard let targetText = self.textToDeleteAsSelection else {
+            return nil
+        }
         self.displayedTextManager.deleteBackward(count: 1)
         self.stopComposition()
         return targetText

@@ -105,7 +105,7 @@ struct OneHandedModeBottomOffsetTests {
                 Design.keyboardBarHeight(interfaceHeight: states.interfaceSize.height, context: states.layoutContext)
             }
             func searchHeight() -> CGFloat {
-                Design.upsideComponentHeight(.search([]), context: states.layoutContext)
+                Design.upsideComponentHeight(.supplementaryCandidates, context: states.layoutContext)
             }
             let (keys, bar, search) = (keysHeight(rows: 4), barHeight(), searchHeight())
 

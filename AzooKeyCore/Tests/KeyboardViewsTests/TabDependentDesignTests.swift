@@ -39,23 +39,6 @@ struct TabDependentDesignTests {
         }
     }
 
-    @Test func horizontalSizingPreservesExistingFormulaBelowTenKeysOnPad() {
-        let verticalDesign = design(horizontalKeyCount: 5, orientation: .vertical, idiom: .pad)
-        let horizontalDesign = design(horizontalKeyCount: 5, orientation: .horizontal, idiom: .pad)
-        let keyCount: CGFloat = 5
-        let verticalKeyWidth = interfaceSize.width / keyCount * (5 / (5.1 + keyCount / 10))
-        let verticalSpacing = (interfaceSize.width - verticalKeyWidth * keyCount) / (keyCount - 1)
-            * ((5 + keyCount) / (7.5 + keyCount))
-        let horizontalKeyWidth = interfaceSize.width / keyCount * (10 / (10.2 + keyCount * 0.28))
-        let horizontalSpacing = (interfaceSize.width - horizontalKeyWidth * keyCount) / (keyCount - 1)
-            * ((8 + keyCount) / (10 + keyCount * 1.3))
-
-        #expect(abs(verticalDesign.keyViewWidth - verticalKeyWidth) <= 0.001)
-        #expect(abs(verticalDesign.horizontalSpacing - verticalSpacing) <= 0.001)
-        #expect(abs(horizontalDesign.keyViewWidth - horizontalKeyWidth) <= 0.001)
-        #expect(abs(horizontalDesign.horizontalSpacing - horizontalSpacing) <= 0.001)
-    }
-
     @MainActor @Test func verticalSizingKeepsFourKeyRatiosForLargerLayouts() {
         for orientation in [KeyboardOrientation.vertical, .horizontal] {
             let fourKeyDesign = design(verticalKeyCount: 4, orientation: orientation)
@@ -70,12 +53,44 @@ struct TabDependentDesignTests {
         }
     }
 
-    @Test func verticalSpacingPreservesExistingFormulaUpToFourKeysOnPad() {
-        let verticalDesign = design(verticalKeyCount: 3, orientation: .vertical, idiom: .pad)
-        let horizontalDesign = design(verticalKeyCount: 3, orientation: .horizontal, idiom: .pad)
+    /// 11インチのiPad Airで測ったiPadOS標準のキーボードのすき間と一致すること
+    @MainActor @Test func padSpacingMatchesSystemKeyboard() {
+        for columns in [CGFloat(5), 10] {
+            let portrait = design(horizontalKeyCount: columns, orientation: .vertical, idiom: .pad, size: CGSize(width: 820, height: 409))
+            #expect(abs(portrait.horizontalSpacing - 10) <= 0.5)
+            #expect(abs(portrait.verticalSpacing - 9) <= 0.5)
+            #expect(abs(portrait.horizontalMargin - portrait.horizontalSpacing) <= 0.001)
 
-        #expect(abs(verticalDesign.verticalSpacing - interfaceSize.width / 50) <= 0.001)
-        #expect(abs(horizontalDesign.verticalSpacing - interfaceSize.width / 107) <= 0.001)
+            let landscape = design(horizontalKeyCount: columns, orientation: .horizontal, idiom: .pad, size: CGSize(width: 1_180, height: 340))
+            #expect(abs(landscape.horizontalSpacing - 14) <= 0.5)
+            #expect(abs(landscape.verticalSpacing - 12) <= 0.5)
+            #expect(abs(landscape.horizontalMargin - landscape.horizontalSpacing) <= 0.001)
+        }
+    }
+
+    /// iPadでは、キーに対する文字の大きさがiPhoneと同じになること
+    @MainActor @Test func padKeyLabelsGrowWithKeys() {
+        for (width, orientation) in [(CGFloat(744), KeyboardOrientation.vertical), (820, .vertical), (1_032, .vertical), (1_180, .horizontal), (1_376, .horizontal)] {
+            let context = KeyboardLayoutContext(containerWidth: width, orientation: orientation, idiom: .pad)
+            let size = CGSize(width: width, height: Design.keyboardHeight(context: context))
+            let scale = Design.keyLabelScale(interfaceSize: size, context: context)
+            let keys = design(horizontalKeyCount: 5, orientation: orientation, idiom: .pad, size: size)
+            #expect(scale > 1.2)
+            #expect(abs(scale - keys.keysHeight / 209) <= 0.001)
+
+            // 数字の段を出しても、文字の大きさは変わらない
+            var numberRow = context
+            numberRow.hasNumberRow = true
+            let taller = CGSize(width: width, height: Design.keyboardHeight(context: numberRow))
+            #expect(abs(Design.keyLabelScale(interfaceSize: taller, context: numberRow) - scale) <= 0.001)
+        }
+        // 片手モードで幅を縮めたときは、幅に合わせて抑える
+        let pad = KeyboardLayoutContext(containerWidth: 820, orientation: .vertical, idiom: .pad)
+        #expect(Design.keyLabelScale(interfaceSize: CGSize(width: 300, height: 409), context: pad) == 1)
+        // iPhoneとフローティング表示では変えない
+        for context in [KeyboardLayoutContext(containerWidth: 402, orientation: .vertical, idiom: .phone), .init(containerWidth: 320, orientation: .vertical, idiom: .pad)] {
+            #expect(Design.keyLabelScale(interfaceSize: CGSize(width: context.containerWidth, height: 400), context: context) == 1)
+        }
     }
 
     /// iPhone 17 Pro（幅402pt）で測ったiOS標準のキーボードの寸法と一致すること

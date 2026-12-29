@@ -336,7 +336,7 @@ private enum DefaultQwertyCustards {
                     color: .special
                 ),
                 press_actions: [.delete(1)],
-                longpress_actions: .init(repeat: [.delete(1)]),
+                longpress_actions: .none,
                 variations: [],
                 shows_tap_bubble: false
             )

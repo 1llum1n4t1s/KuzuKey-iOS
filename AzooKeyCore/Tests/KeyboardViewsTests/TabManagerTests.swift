@@ -256,15 +256,23 @@ struct TabManagerTests {
         #expect(states.keyboardLanguage == .en_US)
     }
 
-    @Test func backAfterReopeningOnSpecialTabReturnsToTheTextTab() {
-        let states = makeStates()
-        states.setTab(.system(.user_english))
-        states.setTab(.system(.emoji_tab))
-        states.closeKeyboard()
-        states.initialize()
-        #expect(states.tabManager.existentialTab() == .special(.emoji))
-        states.setTab(.system(.last_tab))
-        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+    /// 絵文字の検索の途中で閉じても、検索用の日本語のタブではなく、絵文字を開く前のタブから始まること
+    @Test func closingDuringEmojiSearchReturnsToTheTabBeforeThePanel() {
+        for opensPanelAgain in [false, true] {
+            let states = makeStates()
+            states.setTab(.system(.user_english))
+            states.setTab(.system(.emoji_tab))
+            states.setTab(.system(.user_japanese))
+            states.upsideComponent = .search([.emoji])
+            if opensPanelAgain {
+                states.setTab(.system(.symbol_list_tab))
+            }
+            states.closeKeyboard()
+            #expect(states.tabManager.existentialTab() == .qwerty_abc)
+            #expect(states.keyboardLanguage == .en_US)
+            #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_abc.inputStyle)
+            #expect(states.upsideComponent == nil)
+        }
     }
 
     @Test func backReturnsToTheTemporaryTabOnlyWhileTheKeyboardStaysOpen() {
@@ -333,6 +341,34 @@ struct TabManagerTests {
         #expect(temporary.tabManager.existentialTab() == .qwerty_abc)
     }
 
+    /// 検索の途中で本文へ移ると、絵文字を開く前のタブで入力を続けられること
+    @Test func leavingTheSearchReturnsToTheTabBeforeThePanel() {
+        let states = makeStates()
+        states.setTab(.system(.user_english))
+        states.setTab(.system(.emoji_tab))
+        states.setTab(.system(.user_japanese))
+        states.upsideComponent = .search([.emoji])
+        states.leaveSearch()
+        states.upsideComponent = nil
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+        #expect(states.keyboardLanguage == .en_US)
+        #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_abc.inputStyle)
+    }
+
+    /// 検索を始めても、キーボード全体の高さが変わらないこと
+    @Test func searchKeepsTheHeightOfTheKeyboard() {
+        let states = makeStates()
+        #expect(Design.upsideComponentHeight(.search([.emoji]), context: states.layoutContext) == 0)
+        let layout = EmojiSearchLayout(states)
+        #expect(!layout.isInline)
+        var design = TabDependentDesign(width: 5, height: 4, interfaceSize: states.interfaceSize, layoutContext: states.layoutContext)
+        let height = design.keysHeight
+        design.heightAboveKeys = layout.fieldRowHeight
+        #expect(abs(design.keysHeight + layout.fieldRowHeight - height) <= 0.01)
+        // 検索中も、押しやすいキーの高さを残す
+        #expect(design.keyViewHeight + design.verticalSpacing >= 40)
+    }
+
     @Test func closingDropsTheTemporaryTabWithoutReloading() {
         let states = makeStates()
         states.setKeyboardType(.numberPad)
@@ -345,24 +381,24 @@ struct TabManagerTests {
         let states = makeStates()
         states.setTab(.system(.user_english))
         states.setTab(.system(.emoji_tab))
-        states.closeKeyboard()
-        states.initialize()
-        states.setKeyboardType(.numberPad)
+        states.moveToField(keyboardType: .numberPad)
         states.setTab(.system(.symbol_list_tab))
         states.closeKeyboard()
         states.initialize()
-        states.setTab(.system(.last_tab))
         #expect(states.tabManager.existentialTab() == .qwerty_abc)
     }
 
-    @Test func settingPanelsAreNotReopenedWithTheKeyboard() {
-        let states = makeStates()
-        states.setTab(.system(.user_english))
-        states.setTab(.system(.quick_settings_tab))
-        states.closeKeyboard()
-        states.initialize()
-        #expect(states.tabManager.existentialTab() == .qwerty_abc)
-        #expect(states.keyboardLanguage == .en_US)
+    @Test func panelsAreNotReopenedWithTheKeyboard() {
+        for panel in [TabData.SystemTab.quick_settings_tab, .symbol_list_tab, .emoji_tab, .clipboard_history_tab] {
+            let states = makeStates()
+            states.setTab(.system(.user_english))
+            states.setTab(.system(panel))
+            states.closeKeyboard()
+            #expect(states.tabManager.existentialTab() == .qwerty_abc)
+            states.initialize()
+            #expect(states.tabManager.existentialTab() == .qwerty_abc)
+            #expect(states.keyboardLanguage == .en_US)
+        }
     }
 
     @Test func closingOnASettingPanelRestoresTheInputStyleWithoutReloading() {

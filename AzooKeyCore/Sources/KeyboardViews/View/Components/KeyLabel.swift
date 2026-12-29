@@ -101,10 +101,14 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         Design.usesPhoneLayout(context: variableStates.layoutContext) ? variableStates.keyboardOrientation : .vertical
     }
 
+    private var scale: CGFloat {
+        Design.keyLabelScale(interfaceSize: variableStates.interfaceSize, context: variableStates.layoutContext)
+    }
+
     public var body: some View {
         switch self.labelType {
         case let .text(text):
-            let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, orientation: orientation, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme)
             Text(text)
                 .font(font)
                 .foregroundStyle(mainKeyColor)
@@ -113,9 +117,9 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         case let .symbols(symbols):
             let mainText = symbols.first!
             // 下に添える文字があるので、主の文字を一段小さくする
-            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize == .large ? .medium : self.textSize, orientation: orientation, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize == .large ? .medium : self.textSize, orientation: orientation, scale: scale, theme: theme)
             let subText = symbols.dropFirst().joined()
-            let subFont = Design.fonts.keyLabelFont(text: subText, width: width, fontSize: .xsmall, orientation: orientation, theme: theme)
+            let subFont = Design.fonts.keyLabelFont(text: subText, width: width, fontSize: .xsmall, orientation: orientation, scale: scale, theme: theme)
             VStack {
                 Text(mainText)
                     .font(font)
@@ -127,7 +131,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             .allowsHitTesting(false)
 
         case let .mainAndDirections(mainText, directions):
-            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, orientation: orientation, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme)
             let directionLabels = [
                 directions.top,
                 directions.left,
@@ -137,7 +141,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             let subFontText = directionLabels.max(by: { $0.count < $1.count }) ?? ""
-            let subFont = Design.fonts.keyLabelFont(text: subFontText, width: width, fontSize: .xsmall, orientation: orientation, theme: theme)
+            let subFont = Design.fonts.keyLabelFont(text: subFontText, width: width, fontSize: .xsmall, orientation: orientation, scale: scale, theme: theme)
             if let top = directions.top, directionLabels == [top] {
                 // 上フリックの文字だけを添えるキー。高さが足りないときは主の文字だけを表示する。
                 ViewThatFits(in: .vertical) {
@@ -170,26 +174,26 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                     image
                 }
             }
-            .font(Design.fonts.iconImageFont(self.textSize, theme: theme))
+            .font(Design.fonts.iconImageFont(self.textSize, scale: scale, theme: theme))
             .foregroundStyle(mainKeyColor)
             .allowsHitTesting(false)
 
         case let .customImage(imageName):
             Image(imageName)
                 .resizable()
-                .frame(width: 30, height: 30, alignment: .leading)
+                .frame(width: 30 * scale, height: 30 * scale, alignment: .leading)
                 .allowsHitTesting(false)
 
         case .changeKeyboard:
-            (self.action.makeChangeKeyboardButtonView() as ChangeKeyboardButtonView<Extension>)
+            (self.action.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize(scale: scale)) as ChangeKeyboardButtonView<Extension>)
                 .foregroundStyle(mainKeyColor)
         }
     }
 
     /// 横向きの iPhone のような低いキーでも、縦に並ぶ3文字が重ならない大きさにする。
     private func flickGuideLabel(main: String, directions: CustardKeyDirectionalLabel, longestSub: String, keyHeight: CGFloat) -> some View {
-        let mainMaximum: CGFloat = Design.fonts.standardKeyFontSize(for: main, strategy: .medium, orientation: orientation)
-        let subMaximum: CGFloat = Design.fonts.standardKeyFontSize(for: longestSub, strategy: .xsmall, orientation: orientation)
+        let mainMaximum: CGFloat = Design.fonts.standardKeyFontSize(for: main, strategy: .medium, orientation: orientation, scale: scale)
+        let subMaximum: CGFloat = Design.fonts.standardKeyFontSize(for: longestSub, strategy: .xsmall, orientation: orientation, scale: scale)
         let mainSize: CGFloat = min(mainMaximum, keyHeight * 0.42)
         let subSize: CGFloat = min(subMaximum, keyHeight * 0.22)
         return DirectionalKeyLabel(

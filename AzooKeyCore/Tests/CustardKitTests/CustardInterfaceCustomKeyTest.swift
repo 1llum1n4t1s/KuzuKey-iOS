@@ -110,7 +110,7 @@ struct CustardInterfaceCustomKeyTest {
             let target = CustardInterfaceCustomKey.flickDelete()
             #expect(target.design == .init(label: .systemImage("delete.left"), color: .special))
             #expect(target.press_actions == [.delete(1)])
-            #expect(target.longpress_actions == .init(repeat: [.delete(1)]))
+            #expect(target.longpress_actions == .none)
             #expect(target.variations.count == 1)
         }
     }

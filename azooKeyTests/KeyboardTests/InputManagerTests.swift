@@ -271,6 +271,35 @@ extension KeyboardExtensionTests {
             #expect(manager.deleteBunsetsu().text == "")
         }
 
+        @Test func slidingDeletesOnlyTheSelectedPhrases() {
+            withLiveConversion {
+                // 入力中は、入力中の文字だけを範囲にする
+                let (manager, proxy) = makeComposition(prefix: "今日は")
+                let units = manager.slidingDeletionScope().units
+                #expect(units.reversed().map(\.source).joined() == "さくらのはな")
+                #expect(units.reversed().map(\.displayText).joined() == "桜の花")
+                #expect(manager.deleteBySliding(units, count: units.count) == ("さくらのはな", true))
+                #expect(manager.composingText.isEmpty)
+                #expect(proxy.documentContextBeforeInput == "今日は")
+            }
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            proxy.insertText("今日は天気がいい")
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            let units = manager.slidingDeletionScope().units
+            #expect(manager.deleteBySliding(units, count: 2) == ("天気がいい", false))
+            #expect(proxy.documentContextBeforeInput == "今日は")
+            // 選んだ後に本文が変わっていたら、消さない
+            #expect(manager.deleteBySliding(units, count: 1) == ("", false))
+            #expect(proxy.documentContextBeforeInput == "今日は")
+            // 同じ文字が増えて、末尾が同じままでも消さない
+            proxy.insertText("www")
+            let repeated = manager.slidingDeletionScope().units
+            proxy.insertText("w")
+            #expect(manager.deleteBySliding(repeated, count: 1) == ("", false))
+            #expect(proxy.documentContextBeforeInput == "今日はwwww")
+        }
+
         /// `body`の間だけ、空の保存先で学習を使う
         private func withLearning(_ body: (InputManager, () -> [Candidate]) throws -> Void) throws {
             @KeyboardSetting(.learningType) var learningType

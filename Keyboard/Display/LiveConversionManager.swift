@@ -60,23 +60,23 @@ final class LiveConversionManager {
         }
     }
 
-    /// 表示している変換の、最後の文節の読みの文字数
-    func lastClauseReadingCount(convertTarget: String) -> Int? {
+    /// 表示している変換の文節と、それぞれの読みの文字数
+    func clauses(convertTarget: String) -> [(text: String, readingCount: Int)]? {
         guard let candidate = self.lastUsedCandidate,
               candidate.data.reduce(0, { $0 + $1.ruby.count }) == convertTarget.count else {
             return nil
         }
         var data = candidate.data[...]
-        var count: Int?
+        var clauses: [(text: String, readingCount: Int)] = []
         while !data.isEmpty {
             let clause = Candidate.makePrefixClauseCandidate(data: data)
             guard !clause.data.isEmpty else {
                 return nil
             }
-            count = clause.data.reduce(0) { $0 + $1.ruby.count }
+            clauses.append((clause.text, clause.data.reduce(0) { $0 + $1.ruby.count }))
             data = data.dropFirst(clause.data.count)
         }
-        return count
+        return clauses
     }
 
     /// かな漢字変換結果を受け取ってライブ変換状態の更新を行う関数

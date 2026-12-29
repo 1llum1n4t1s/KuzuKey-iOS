@@ -112,6 +112,10 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .init(variableStates)
     }
 
+    private var searchLayout: EmojiSearchLayout {
+        .init(variableStates)
+    }
+
     private var gridWidth: CGFloat {
         metrics.gridWidth
     }
@@ -198,6 +202,11 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if !searchLayout.isInline {
+                EmojiSearchFieldButton<Extension>(action: startSearch)
+                    .padding(.horizontal, 7.5)
+                    .frame(height: searchLayout.fieldRowHeight)
+            }
             emojiGrid
                 .frame(maxHeight: .infinity)
             // 続けて押す絵文字に重ならず、一覧の位置も動かないよう、肌の色などの候補は分類と入れ替えて出す
@@ -265,10 +274,12 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .buttonStyle(EmojiButtonStyle<Extension>())
     }
 
-    /// 分類の左右に、検索と大きさのボタンを並べる。
+    /// 分類の右に、大きさのボタンを並べる。上に検索欄を置けない低い画面では、検索も左に並べる。
     private var genreBar: some View {
         HStack(spacing: 0) {
-            searchButton
+            if searchLayout.isInline {
+                inlineSearchField
+            }
             ForEach(allGenre) { genre in
                 // 履歴は、まだ空でも場所が分かるように出しておく
                 if genre == .recent || !self.emojis[genre, default: []].isEmpty {
@@ -302,17 +313,26 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         variableStates.isComposing ? [] : variableStates.resultModel.results
     }
 
-    private var searchButton: some View {
-        PaletteCategoryButton<Extension, _>(title: "絵文字を検索", isSelected: false) {
-            self.action.finishComposition()
-            self.action.registerActions([
-                .moveTab(.system(.user_japanese)),
-                .setUpsideComponent(.search([.emoji])),
-            ], variableStates: variableStates)
-        } label: {
-            Image(systemName: "magnifyingglass")
-                .font(.system(size: barIconSize))
+    @ViewBuilder
+    private var inlineSearchField: some View {
+        if variableStates.interfaceSize.width >= 500 {
+            EmojiSearchFieldButton<Extension>(action: startSearch)
+                .frame(width: 180)
+                .padding(.trailing, 8)
+        } else {
+            PaletteCategoryButton<Extension, _>(title: "絵文字を検索", isSelected: false, action: startSearch) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: barIconSize))
+            }
         }
+    }
+
+    private func startSearch() {
+        self.action.finishComposition()
+        self.action.registerActions([
+            .moveTab(.system(.user_japanese)),
+            .setUpsideComponent(.search([.emoji])),
+        ], variableStates: variableStates)
     }
 
     private var variantBar: some View {
@@ -421,7 +441,7 @@ private enum EmojiFileCache {
     }
 }
 
-private struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
     @Environment(Extension.Theme.self) private var theme
 
     func makeBody(configuration: Configuration) -> some View {

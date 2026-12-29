@@ -94,7 +94,7 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
                         } touchUpCallBack: {state in
                             isPressed = false
                             endReservedLongPress()
-                            if !isPressAbandoned && state.distance <= 15 && Date().timeIntervalSince(pressStartDate) < longpressDuration {
+                            if !isPressAbandoned && state.distance <= 15, self.model.longPressActions(variableStates: variableStates).isEmpty || Date().timeIntervalSince(pressStartDate) < longpressDuration {
                                 action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
                                 self.model.additionalOnPress(variableStates: variableStates)
                             }

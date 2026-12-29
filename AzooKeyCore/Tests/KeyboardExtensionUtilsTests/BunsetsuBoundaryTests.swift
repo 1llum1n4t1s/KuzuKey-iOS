@@ -31,6 +31,17 @@ struct BunsetsuBoundaryTests {
         #expect(deleting("") == "")
     }
 
+    @Test func slidingUnitsCoverTheTextFromTheCursorWithinTheLimit() {
+        let text = "See you Friday\n今日は天気が"
+        let units = SlidingDeletionUnit.units(in: text)
+        #expect(units.map(\.source) == ["天気が", "今日は", "\n", "Friday", "you ", "See "])
+        #expect(units.reversed().map(\.source).joined() == text)
+        #expect(SlidingDeletionUnit.units(in: "").isEmpty)
+        let long = SlidingDeletionUnit.units(in: String(repeating: "今日は", count: 100))
+        #expect(long.reduce(0) { $0 + $1.source.count } <= 200)
+        #expect(long.count > 50)
+    }
+
     /// 繰り返すと必ず空になり、途中で止まらないこと
     @Test func alwaysMakesProgress() {
         var text = "お茶を3杯、ｶﾞｷﾞ🇯🇵と〜〜\r\n　(笑) e\u{301}!!ー"

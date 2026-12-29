@@ -3242,6 +3242,16 @@
         }
       }
     },
+    "絵文字が見つかりません" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No emoji found"
+          }
+        }
+      }
+    },
     "絵文字を検索" : {
       "localizations" : {
         "en" : {
@@ -5459,24 +5469,35 @@
         }
       }
     },
-    "削除キーを左へフリックすると、カーソルの前の1文節が消えます。続けてフリックすると、文節ごとに前へ消していきます。" : {
+    "削除キーを押したまま左へ滑らせると、消す範囲が文節ごとに広がり、キーの上に見本が出ます。右へ戻すと範囲が狭まり、指を離すと消えます。素早く左へ払うと、1文節だけ消えます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flick left on the delete key to delete the phrase before the cursor. Keep flicking to delete one phrase at a time."
+            "value" : "Hold the delete key and slide left to select phrases to delete, with a preview above the keys. Slide back to the right to select fewer, and lift your finger to delete. A quick flick left deletes just one phrase."
           }
         }
       }
     },
-    "削除キーを上へフリックすると、入力欄の文字が全部消えます。" : {
+    "入力欄の文字を全部消す" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flick up on the delete key to delete all text in the field."
+            "value" : "Delete all text in the field"
+          }
+        }
+      }
+    },
+    "削除キーを押したまま、上に出る「全部」へ滑らせて指を離すと、入力欄の文字が全部消えます。素早く上へ払っても消えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hold the delete key, slide up to \"全部\" (All), and lift your finger to delete all text in the field. A quick flick up works too."
           }
         }
       }
@@ -5492,13 +5513,13 @@
         }
       }
     },
-    "削除キーを左へフリックすると文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。" : {
+    "削除キーを左へ滑らせると選んだ範囲を文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flick left on the delete key to delete one phrase at a time, or up to delete all text in the field. Turn this off if you delete text by mistake."
+            "value" : "Slide left on the delete key to choose how many phrases to delete, or flick up to delete all text in the field. Turn this off if you delete text by mistake."
           }
         }
       }

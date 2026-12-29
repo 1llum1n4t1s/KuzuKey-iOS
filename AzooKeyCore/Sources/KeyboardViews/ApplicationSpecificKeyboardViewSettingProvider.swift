@@ -97,7 +97,7 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
     static var flickOnly: Bool { get }
     /// フリックのキーに、上下左右で入る文字を添える
     static var showsFlickGuide: Bool { get }
-    /// 削除キーの左フリックで文節ごとに、上フリックで全部を消すかどうか
+    /// 削除キーを左へ滑らせて文節ごとに、上フリックで全部を消すかどうか
     static var deleteKeyFlick: Bool { get }
     static var hideResetButtonInOneHandedMode: Bool { get }
     static var useNextCandidateKey: Bool { get }

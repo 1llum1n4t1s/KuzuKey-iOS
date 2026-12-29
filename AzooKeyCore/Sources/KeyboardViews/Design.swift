@@ -20,6 +20,8 @@ public struct TabDependentDesign {
 
     private var interfaceWidth: CGFloat
     private var interfaceHeight: CGFloat
+    /// 候補バーとキーの間に置く部品の高さ。全体の高さは変えずに、キーの並びを縮める。
+    var heightAboveKeys: CGFloat = 0
 
     /// Keep the total key and spacing ratios at the standard QWERTY layout once
     /// the layout has more than ten horizontal keys.
@@ -55,15 +57,20 @@ public struct TabDependentDesign {
         self.interfaceHeight = interfaceSize.height
     }
 
-    /// iPhoneでは、キー同士のすき間と左右の余白をiOS標準のキーボードに合わせる。
-    /// 値はiOS 26の標準キーボードをiPhone 17 Proで測ったもの。端末の幅が変わっても一定にする。
-    private var usesStandardSpacing: Bool {
+    private var usesPhoneLayout: Bool {
         Design.usesPhoneLayout(context: layoutContext)
     }
 
     /// 片手モードなどで幅を縮めたときだけ、すき間も同じ割合で縮める。
-    private var standardSpacingScale: CGFloat {
+    private var phoneSpacingScale: CGFloat {
         min(1, interfaceWidth / 320)
+    }
+
+    /// キー同士の横のすき間。iOS標準のキーボードに合わせる。
+    /// iPhoneはiOS 26をiPhone 17 Proで測った値で、端末の幅が変わっても一定にする。
+    /// iPadはiPadOS 27を11インチのiPad Airで測った値（縦向き10pt、横向き14pt）で、どちらの向きも幅の1.2%。
+    private var standardHorizontalSpacing: CGFloat {
+        usesPhoneLayout ? 6 * phoneSpacingScale : interfaceWidth * 0.012
     }
 
     private var isQwertySizing: Bool {
@@ -71,27 +78,17 @@ public struct TabDependentDesign {
     }
 
     private var standardHorizontalMargin: CGFloat {
-        (isQwertySizing ? 20 / 3 : 7.5) * standardSpacingScale
+        // iPadの標準のキーボードの余白は、すき間とほぼ同じ
+        usesPhoneLayout ? (isQwertySizing ? 20 / 3 : 7.5) * phoneSpacingScale : standardHorizontalSpacing
     }
 
     private var standardTotalHorizontalSpacing: CGFloat {
-        max(0, horizontalKeyCountForSizing - 1) * 6 * standardSpacingScale
+        max(0, horizontalKeyCountForSizing - 1) * standardHorizontalSpacing
     }
 
     /// screenWidthとhorizontalKeyCountに依存
     var keyViewWidth: CGFloat {
-        if usesStandardSpacing {
-            return (interfaceWidth - standardHorizontalMargin * 2 - standardTotalHorizontalSpacing) / horizontalKeyCount
-        }
-        let horizontalKeyCountForSizing = self.horizontalKeyCountForSizing
-        let coefficient: CGFloat
-        switch orientation {
-        case .vertical:
-            coefficient = 5 / (5.1 + horizontalKeyCountForSizing / 10)
-        case .horizontal:
-            coefficient = 10 / (10.2 + horizontalKeyCountForSizing * 0.28)
-        }
-        return interfaceWidth / horizontalKeyCount * coefficient
+        (interfaceWidth - standardHorizontalMargin * 2 - standardTotalHorizontalSpacing) / horizontalKeyCount
     }
 
     /// This property calculate suitable height for normal keyView.
@@ -136,7 +133,7 @@ public struct TabDependentDesign {
 
     // resultViewの幅を全体から引いたもの。キーを配置して良い部分の高さ。
     @MainActor var keysHeight: CGFloat {
-        interfaceHeight - Design.keyboardBarAreaHeight(interfaceHeight: interfaceHeight, context: layoutContext)
+        interfaceHeight - Design.keyboardBarAreaHeight(interfaceHeight: interfaceHeight, context: layoutContext) - heightAboveKeys
     }
 
     /// This property is equivarent to `CGSize(width: keyViewWidth, height: keyViewHeight)`. if you want to use only either of two, call `keyViewWidth` or `keyViewHeight` directly.
@@ -145,17 +142,14 @@ public struct TabDependentDesign {
     }
 
     var verticalSpacing: CGFloat {
-        let spacing: CGFloat = if usesStandardSpacing {
-            // 高さを縮めたときに、キーがつぶれないようにする
-            min(isQwertySizing && orientation == .vertical ? 11 : 7, interfaceHeight * 0.05)
+        let standardSpacing: CGFloat = if usesPhoneLayout {
+            isQwertySizing && orientation == .vertical ? 11 : 7
         } else {
-            switch orientation {
-            case .vertical:
-                interfaceWidth / 50
-            case .horizontal:
-                interfaceWidth / 107
-            }
+            // 標準は縦向きが9pt、横向きが12pt
+            interfaceWidth * (orientation == .vertical ? 0.011 : 0.0102)
         }
+        // 高さを縮めたときに、キーがつぶれないようにする
+        let spacing: CGFloat = min(standardSpacing, interfaceHeight * 0.05)
         guard verticalKeyCount > 4 else {
             return spacing
         }
@@ -167,18 +161,7 @@ public struct TabDependentDesign {
         if horizontalKeyCount <= 1 {
             return 0
         }
-        if usesStandardSpacing {
-            return standardTotalHorizontalSpacing / (horizontalKeyCount - 1)
-        }
-        let horizontalKeyCountForSizing = self.horizontalKeyCountForSizing
-        let coefficient: CGFloat
-        switch orientation {
-        case .vertical:
-            coefficient = (5 + horizontalKeyCountForSizing) / (7.5 + horizontalKeyCountForSizing)
-        case .horizontal:
-            coefficient = (8 + horizontalKeyCountForSizing) / (10 + horizontalKeyCountForSizing * 1.3)
-        }
-        return (interfaceWidth - keyViewWidth * horizontalKeyCount) / (horizontalKeyCount - 1) * coefficient
+        return standardTotalHorizontalSpacing / (horizontalKeyCount - 1)
     }
 
     func keyViewWidth(widthCount: CGFloat) -> CGFloat {
@@ -229,9 +212,9 @@ public enum Design {
         }
     }
 
-    /// iOS 26以降の縦向きのiPhoneでは、キーボードの表示域の上に、iOSが約18ptの余白を足す。
+    /// iOS 26以降の縦向きのiPhoneでは、キーボードの表示域の上に、iOSが約17ptの余白を足すことがある。
     /// 標準のキーボードとキーの位置をそろえるため、キーの下の余白を無くす。
-    /// iPhone 17 Pro（幅402pt）の画面で測ったもの。横向きとiPadは測っていないので変えない。
+    /// 幅402ptのiPhoneの画面で測ったもの。横向きとiPadは測っていないので変えない。
     private static func isBelowSystemTopMargin(context: KeyboardLayoutContext) -> Bool {
         guard #available(iOS 26, *), context.idiom == .phone else {
             return false
@@ -246,6 +229,13 @@ public enum Design {
 
     /// バーの上下に空ける余白の合計。候補とタブバーを押しやすいように、iOS 標準のバーに合わせて詰めない。
     private static let barVerticalMargin: CGFloat = 12
+
+    /// iOSが表示域の上に余白を足しているときに、バーの中身を動かす量。
+    /// 足された余白は拡張機能から消せないので、中身を上へ寄せて、上だけが大きく空いて見えないようにする。
+    /// 余白が無いのに寄せても欠けないように、バーの上の余白の中に収める。
+    static func barContentOffset(hasSystemTopMargin: Bool, context: KeyboardLayoutContext) -> CGFloat {
+        hasSystemTopMargin && isBelowSystemTopMargin(context: context) ? -barVerticalMargin / 2 : 0
+    }
 
     /// This property calculate suitable width for normal keyView.
     public static func keyboardScreenHeight(
@@ -321,7 +311,8 @@ public enum Design {
     private static func upsideComponentScale(_ component: UpsideComponent) -> (vertical: CGFloat, horizontal: CGFloat) {
         switch component {
         case .search:
-            return (vertical: 0.5, horizontal: 0.5)
+            // 検索欄はキーボードの中に置き、全体の高さを変えない
+            return (vertical: 0, horizontal: 0)
         case .supplementaryCandidates:
             return (vertical: 0.15, horizontal: 0.15)
         case .reportSuggestion:
@@ -352,6 +343,19 @@ public enum Design {
         keyboardBarHeight(interfaceHeight: interfaceHeight, context: context) + barVerticalMargin
     }
 
+    /// キーの文字を、iPhoneでの大きさの何倍にするか。
+    /// iPadでは、キーに対する文字の大きさがiPhoneと同じになるように、キーの高さに合わせて大きくする。
+    static func keyLabelScale(interfaceSize: CGSize, context: KeyboardLayoutContext) -> CGFloat {
+        guard !usesPhoneLayout(context: context) else {
+            return 1
+        }
+        // 数字の段の有無や配列の切り替えで、文字の大きさを変えない
+        let height: CGFloat = heightRemovingNumberRow(interfaceSize.height, context: context)
+        let keysHeight: CGFloat = (height - barVerticalMargin) * (1 - barHeightRatio(context: context))
+        // 幅402ptのiPhoneでの、キーの並びの高さと幅を基準にする
+        return max(1, min(keysHeight / 209, interfaceSize.width / 402))
+    }
+
     /// 数字の段が無いときの、バーの上下の余白を除いた高さに占めるバーの割合
     private static func barHeightRatio(context: KeyboardLayoutContext) -> CGFloat {
         switch layoutMode(context: context) {
@@ -377,12 +381,12 @@ public enum Design {
         case `default`
 
         /// 標準のキーボードと同じく、システムの文字サイズが変わっても同じ大きさにする。
-        public func iconFontSize(_ strategy: LabelFontSizeStrategy = .large) -> CGFloat {
-            strategy == .small ? 16.5 : 18.5
+        public func iconFontSize(_ strategy: LabelFontSizeStrategy = .large, scale: CGFloat = 1) -> CGFloat {
+            (strategy == .small ? 16.5 : 18.5) * scale
         }
 
-        @MainActor func iconImageFont(_ strategy: LabelFontSizeStrategy = .large, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
-            Font.system(size: self.iconFontSize(strategy), weight: theme.textFont.weight)
+        @MainActor func iconImageFont(_ strategy: LabelFontSizeStrategy = .large, scale: CGFloat = 1, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+            Font.system(size: self.iconFontSize(strategy, scale: scale), weight: theme.textFont.weight)
         }
 
         func resultViewFontSize(userPrefrerence: CGFloat) -> CGFloat {
@@ -425,7 +429,7 @@ public enum Design {
 
         /// iOS 26の標準キーボードをiPhone 17 Proで測った、キーの文字の大きさ。
         /// 標準と同じく、システムの文字サイズが変わっても同じ大きさにする。
-        func standardKeyFontSize(for text: String, strategy: LabelFontSizeStrategy, orientation: KeyboardOrientation) -> CGFloat {
+        func standardKeyFontSize(for text: String, strategy: LabelFontSizeStrategy, orientation: KeyboardOrientation, scale: CGFloat = 1) -> CGFloat {
             let base: CGFloat = if text.count <= 1 {
                 if text.unicodeScalars.allSatisfy({ (0x3040 ... 0x30FF).contains($0.value) }) {
                     // かな
@@ -446,11 +450,11 @@ public enum Design {
             }
             return switch strategy {
             case .max: 100
-            case .xlarge: base * 1.2
-            case .large: base
-            case .medium: min(base, 20)
-            case .small: min(base, orientation == .vertical ? 18 : 16)
-            case .xsmall: 12
+            case .xlarge: base * 1.2 * scale
+            case .large: base * scale
+            case .medium: min(base, 20) * scale
+            case .small: min(base, orientation == .vertical ? 18 : 16) * scale
+            case .xsmall: 12 * scale
             }
         }
 
@@ -474,8 +478,8 @@ public enum Design {
             return CGFloat(lowerBound)
         }
 
-        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, orientation: KeyboardOrientation, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
-            let maxFontSize = standardKeyFontSize(for: text, strategy: fontSize, orientation: orientation)
+        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, orientation: KeyboardOrientation, scale: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+            let maxFontSize = standardKeyFontSize(for: text, strategy: fontSize, orientation: orientation, scale: scale)
             return keyLabelFont(text: text, width: width, maxFontSize: maxFontSize, theme: theme)
         }
 

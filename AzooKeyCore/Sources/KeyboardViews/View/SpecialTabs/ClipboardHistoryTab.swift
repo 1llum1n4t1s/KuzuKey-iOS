@@ -7,7 +7,6 @@
 //
 
 import SwiftUI
-import SwiftUIUtils
 import SwiftUtils
 
 @Observable
@@ -58,27 +57,19 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
     @Environment(\.userActionManager) private var action
 
     init() {}
-    // キーボードのキーと同じ配色を使用
-    private var keyBackgroundColor: Extension.Theme.ColorData {
-        theme.normalKeyFillColor
+
+    /// 続きがあると分かるように、縦向きでは次のカードの端が見える幅にする。
+    private var cardWidth: CGFloat {
+        min(220, max(130, variableStates.interfaceSize.width * 0.42))
     }
 
-    private var keyTextColor: Color {
-        theme.textColor.color
-    }
-
-    @ViewBuilder
-    private func tileView(_ item: ClipboardHistoryItem, index: Int?, pinned: Bool = false) -> some View {
-        ClipboardTileView<Extension>(
+    private func cardView(_ item: ClipboardHistoryItem) -> some View {
+        ClipboardCard<Extension>(
             item: item,
-            index: index,
-            pinned: pinned,
-            background: keyBackgroundColor,
-            textColor: keyTextColor,
+            width: cardWidth,
             onTap: { handleTileInput(item) },
-            onPin: { pinItem(item: item, at: $0) },
-            onUnpin: { unpinItem(item: item, at: $0) },
-            onDelete: { deleteItem(at: $0, pinned: pinned) }
+            onTogglePin: { togglePin(item) },
+            onDelete: { deleteItem(item) }
         )
     }
 
@@ -91,73 +82,48 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
         }
     }
 
-    private func deleteItem(at index: Int, pinned: Bool) {
-        if pinned {
-            self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
-                $0.remove(at: index)
-            }
-        } else {
-            self.target.updateNotPinnedItems(manager: &variableStates.clipboardHistoryManager) {
-                $0.remove(at: index)
-            }
+    private func deleteItem(_ item: ClipboardHistoryItem) {
+        self.target.updateBothItems(manager: &variableStates.clipboardHistoryManager) { (pinned, notPinned) in
+            pinned.removeAll { $0 == item }
+            notPinned.removeAll { $0 == item }
         }
     }
 
     @ViewBuilder
-    private var tileGridView: some View {
-        // ピン留めがない場合は縦スクロールを無効にする
-        let scrollAxes: Axis.Set = self.target.pinnedItems.isEmpty ? [] : .vertical
-
-        ScrollView(scrollAxes) {
-            VStack(spacing: 12) {
-                if !self.target.pinnedItems.isEmpty {
-                    ClipboardSection(
-                        title: "ピン留め",
-                        items: self.target.pinnedItems,
-                        isPinned: true,
-                        tileView: tileView,
-                        menuView: {
-                            Menu("詳細", systemImage: "ellipsis") {
-                                Button("全て解除", systemImage: "pin.slash", role: .destructive) {
-                                    self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
-                                        $0.mutatingForEach {
-                                            $0.pinnedDate = nil
-                                        }
-                                    }
-                                }
-                                Button("全て削除", systemImage: "trash", role: .destructive) {
-                                    self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
-                                        $0.removeAll()
+    private var historyList: some View {
+        if self.target.pinnedItems.isEmpty && self.target.notPinnedItems.isEmpty {
+            EmptyHistoryView(loadFailed: variableStates.clipboardHistoryManager.collapsed)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 14) {
+                    if !self.target.pinnedItems.isEmpty {
+                        ClipboardSection(title: "ピン留め", items: self.target.pinnedItems, cardView: cardView) {
+                            Button("全て解除", systemImage: "pin.slash", role: .destructive) {
+                                self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
+                                    $0.mutatingForEach {
+                                        $0.pinnedDate = nil
                                     }
                                 }
                             }
-                            .labelStyle(.iconOnly)
-                        }
-                    )
-                }
-
-                if self.target.notPinnedItems.isEmpty {
-                    EmptyHistoryView(loadFailed: variableStates.clipboardHistoryManager.collapsed)
-                } else {
-                    ClipboardSection(
-                        title: "履歴",
-                        items: self.target.notPinnedItems,
-                        isPinned: false,
-                        tileView: tileView,
-                        menuView: {
-                            Menu("詳細", systemImage: "ellipsis") {
-                                Button("全て削除", systemImage: "trash", role: .destructive) {
-                                    self.target.updateNotPinnedItems(manager: &variableStates.clipboardHistoryManager) {
-                                        $0.removeAll()
-                                    }
+                            Button("全て削除", systemImage: "trash", role: .destructive) {
+                                self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
+                                    $0.removeAll()
                                 }
                             }
-                            .labelStyle(.iconOnly)
                         }
-                    )
+                    }
+                    if !self.target.notPinnedItems.isEmpty {
+                        ClipboardSection(title: "履歴", items: self.target.notPinnedItems, cardView: cardView) {
+                            Button("全て削除", systemImage: "trash", role: .destructive) {
+                                self.target.updateNotPinnedItems(manager: &variableStates.clipboardHistoryManager) {
+                                    $0.removeAll()
+                                }
+                            }
+                        }
+                    }
                 }
+                .padding(.horizontal, 7.5)
             }
-            .padding(.vertical, 12)
         }
     }
 
@@ -165,7 +131,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
         SimpleKeyView<Extension>(model: SimpleEnterKeyModel<Extension>(), tabDesign: design)
     }
     private func deleteKey(_ design: TabDependentDesign) -> some View {
-        SimpleKeyView<Extension>(model: SimpleKeyModel<Extension>(keyLabelType: .image("delete.left"), unpressedKeyColorType: .special, pressActions: [.delete(1)], longPressActions: .init(repeat: [.delete(1)])), tabDesign: design)
+        SimpleKeyView<Extension>(model: SimpleKeyModel<Extension>(keyLabelType: .image("delete.left"), unpressedKeyColorType: .special, pressActions: [.delete(1)]), tabDesign: design)
     }
 
     var body: some View {
@@ -173,7 +139,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
             switch variableStates.keyboardOrientation {
             case .vertical:
                 VStack {
-                    tileGridView
+                    historyList
                     HStack {
                         let design = TabDependentDesign(
                             width: 2,
@@ -187,7 +153,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
                 }
             case .horizontal:
                 HStack {
-                    tileGridView
+                    historyList
                     VStack {
                         let design = TabDependentDesign(
                             width: 8,
@@ -211,129 +177,122 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
         }
     }
 
-    private func unpinItem(item: ClipboardHistoryItem, at index: Int) {
+    private func togglePin(_ item: ClipboardHistoryItem) {
         self.target.updateBothItems(manager: &variableStates.clipboardHistoryManager) { (pinned, notPinned) in
-            pinned.remove(at: index)
+            pinned.removeAll { $0 == item }
+            notPinned.removeAll { $0 == item }
             var item = item
-            item.pinnedDate = nil
-            notPinned.append(item)
-            notPinned.sort(by: >)
-        }
-    }
-    private func pinItem(item: ClipboardHistoryItem, at index: Int) {
-        self.target.updateBothItems(manager: &variableStates.clipboardHistoryManager) { (pinned, notPinned) in
-            notPinned.remove(at: index)
-            var item = item
-            item.pinnedDate = .now
-            pinned.append(item)
-            pinned.sort(by: >)
+            if item.pinnedDate == nil {
+                item.pinnedDate = .now
+                pinned.append(item)
+                pinned.sort(by: >)
+            } else {
+                item.pinnedDate = nil
+                notPinned.append(item)
+                notPinned.sort(by: >)
+            }
         }
     }
 }
 
-private struct ClipboardTileView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
+/// 履歴の1件。上下に隙間が空かないように、高さは一覧いっぱいに広げる。
+private struct ClipboardCard<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let item: ClipboardHistoryItem
-    let index: Int?
-    let pinned: Bool
-    let background: Extension.Theme.ColorData
-    let textColor: Color
+    let width: CGFloat
     let onTap: () -> Void
-    let onPin: (Int) -> Void
-    let onUnpin: (Int) -> Void
-    let onDelete: (Int) -> Void
+    let onTogglePin: () -> Void
+    let onDelete: () -> Void
+
+    @Environment(Extension.Theme.self) private var theme
+
+    private var isPinned: Bool {
+        item.pinnedDate != nil
+    }
+
+    /// 前後の空白や改行は見せない。長い文章は、見える分だけを渡す。
+    private var preview: String {
+        switch item.content {
+        case .text(let string):
+            String(string.prefix(500)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+    }
 
     var body: some View {
-        RoundedRectangle(cornerRadius: 8)
-            .strokeAndFill(
-                fillContent: self.background.color.blendMode(self.background.blendMode),
-                strokeContent: pinned ? Color.orange : Color.clear,
-                lineWidth: pinned ? 2 : 0
-            )
-            .padding(2)
-            .overlay {
-                switch item.content {
-                case .text(let string):
-                    TextTileContent(string: string, textColor: textColor)
-                }
+        VStack(spacing: 0) {
+            Button(action: onTap) {
+                Text(preview)
+                    .font(.system(size: 15))
+                    .multilineTextAlignment(.leading)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    .contentShape(Rectangle())
             }
-            .frame(width: 140, height: 80)
-            .onTapGesture {
-                onTap()
-            }
-            .contextMenu {
-                if pinned {
-                    Button {
-                        guard let index else {
-                            return
-                        }
-                        onUnpin(index)
-                    } label: {
-                        Label("固定解除", systemImage: "pin.slash")
-                    }
-                } else {
-                    Button {
-                        guard let index else {
-                            return
-                        }
-                        onPin(index)
-                    } label: {
-                        Label("固定", systemImage: "pin")
-                    }
-                }
-                Button(role: .destructive) {
-                    guard let index else {
-                        return
-                    }
-                    onDelete(index)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
+                Menu {
+                    itemActions
                 } label: {
-                    Label("削除", systemImage: "trash")
+                    Label("詳細", systemImage: "ellipsis")
+                        .frame(width: 44, height: 36)
+                        .contentShape(Rectangle())
+                }
+                Button(action: onTogglePin) {
+                    Label(isPinned ? "固定解除" : "固定", systemImage: isPinned ? "pin.fill" : "pin")
+                        .frame(width: 44, height: 36)
+                        .contentShape(Rectangle())
                 }
             }
+        }
+        .frame(width: width)
+        .labelStyle(.iconOnly)
+        .font(.system(size: 15))
+        .buttonStyle(.plain)
+        .foregroundStyle(theme.textColor.color)
+        .background {
+            RoundedRectangle(cornerRadius: 8)
+                .fill(theme.normalKeyFillColor.color)
+                .blendMode(theme.normalKeyFillColor.blendMode)
+        }
+        .contextMenu {
+            itemActions
+        }
+    }
+
+    @ViewBuilder
+    private var itemActions: some View {
+        Button(isPinned ? "固定解除" : "固定", systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
+        Button("削除", systemImage: "trash", role: .destructive, action: onDelete)
     }
 }
 
-private struct TextTileContent: View {
-    let string: String
-    let textColor: Color
-
-    var body: some View {
-        Text(string)
-            .font(.system(size: 12))
-            .foregroundStyle(textColor)
-            .lineLimit(5)
-            .multilineTextAlignment(.leading)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(8)
-            .frame(height: 80)
-    }
-}
-
-private struct ClipboardSection<TileView: View, MenuView: View>: View {
+private struct ClipboardSection<CardView: View, MenuItems: View>: View {
     let title: LocalizedStringKey
     let items: [ClipboardHistoryItem]
-    let isPinned: Bool
-    let tileView: (ClipboardHistoryItem, Int?, Bool) -> TileView
-    let menuView: () -> MenuView
+    let cardView: (ClipboardHistoryItem) -> CardView
+    @ViewBuilder let menuItems: () -> MenuItems
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 0) {
                 Text(title)
-                Spacer()
-                menuView()
+                Menu {
+                    menuItems()
+                } label: {
+                    Label("詳細", systemImage: "ellipsis")
+                        .labelStyle(.iconOnly)
+                        .frame(width: 44, height: 24)
+                        .contentShape(Rectangle())
+                }
             }
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(.secondary)
-            .padding(.horizontal, 12)
+            .padding(.leading, 4)
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                LazyHStack(spacing: 10) {
-                    ForEach(items.indices, id: \.self) { index in
-                        let item = items[index]
-                        tileView(item, index, isPinned)
-                    }
+            LazyHStack(spacing: 8) {
+                ForEach(items, id: \.self) { item in
+                    cardView(item)
                 }
-                .padding(.horizontal, 12)
             }
         }
     }
@@ -350,6 +309,6 @@ private struct EmptyHistoryView: View {
                 .multilineTextAlignment(.center)
                 .padding(16)
         }
-        .frame(maxWidth: .infinity, minHeight: 80)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

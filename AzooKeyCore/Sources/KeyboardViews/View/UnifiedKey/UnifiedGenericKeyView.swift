@@ -19,6 +19,8 @@ private struct PressLifecycle: Sendable {
         case longFlicked(FlickDirection)
         // Linear-specific
         case linearVariations(selection: Int?)
+        /// 削除キーを左へ滑らせている。`threshold`は1段目が始まる距離。
+        case slidingDeletion(threshold: CGFloat, pressedAt: Date)
 
         var isActive: Bool {
             switch self {
@@ -137,6 +139,13 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     /// キーの並びの中での上端の位置
     private let minY: CGFloat
     @Binding private var isSuggesting: Bool
+    /// 削除キーを左へ滑らせているかどうか
+    @Binding private var isSliding: Bool
+    /// 滑らせている間に出す溝の幅と、上へ折れた部分の長さ
+    private let trackWidth: CGFloat
+    private let trackRise: CGFloat
+    /// つまみが左と上へ動いた距離。シフトノブのように、どちらか一方にだけ動かす。
+    @State private var slidingTranslation: CGSize = .zero
     // サジェストの種類（View側の表示用）
     @State private var flickSuggestType: FlickSuggestType?
     @State private var qwertySuggestType: QwertySuggestType?
@@ -145,13 +154,16 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
-    public init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, isSuggesting: Binding<Bool>, hitRect: CGRect? = nil, minY: CGFloat = .infinity) {
+    public init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, isSuggesting: Binding<Bool>, hitRect: CGRect? = nil, minY: CGFloat = .infinity, isSliding: Binding<Bool> = .constant(false), trackWidth: CGFloat = 0, trackRise: CGFloat = 0) {
         self.model = model
         self.tabDesign = tabDesign
         self.size = size
         self.hitRect = hitRect
         self.minY = minY
         self._isSuggesting = isSuggesting
+        self._isSliding = isSliding
+        self.trackWidth = trackWidth
+        self.trackRise = trackRise
     }
 
     // Unified lifecycle state
@@ -179,6 +191,10 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
 
     private func commitFlickLongPress() {
         guard case .started = lifecycle.state else { return }
+        if slidesToDelete {
+            beginSlidingDeletion(threshold: model.flickSensitivity(to: .left), pressedAt: .distantPast)
+            return
+        }
         lifecycle.longPressTask = nil
         lifecycle.state = .longPressed
         guard lifecycle.lockedOutcome == nil else { return }
@@ -247,6 +263,95 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         } else {
             return nil
         }
+    }
+
+    // MARK: Sliding deletion
+    /// 削除キーは、離すまで消す範囲を選べるようにする
+    private var slidesToDelete: Bool {
+        variation(for: .left)?.pressActions == [.deleteBunsetsu]
+    }
+
+    private func beginSlidingDeletion(threshold: CGFloat, pressedAt: Date) {
+        self.lifecycle.longPressTask?.cancel()
+        self.lifecycle.longPressTask = nil
+        self.lifecycle.flickAllSuggestTask?.cancel()
+        self.endReservedLongPress()
+        self.qwertySuggestType = nil
+        self.flickSuggestType = nil
+        // 目盛りを、ほかのキーより手前に出す
+        self.isSuggesting = true
+        self.lifecycle.state = .slidingDeletion(threshold: threshold, pressedAt: pressedAt)
+        let scope = self.action.slidingDeletionScope()
+        var deletion = SlidingDeletion(units: scope.units, isSelection: scope.isSelection)
+        if minY < trackRise {
+            deletion.trailingInset = size.width + 16
+        }
+        self.variableStates.slidingDeletion = deletion
+        self.isSliding = true
+    }
+
+    private func beginSlidingDeletion(from start: CGPoint, to location: CGPoint, pressedAt: Date) {
+        let sensitivity = self.model.flickSensitivity(to: .left)
+        // 斜めに動かしても、左へのフリックが成立した時点で1段目に入れる
+        let threshold = start.direction(to: location) == .left ? min(sensitivity, start.x - location.x) : sensitivity
+        self.beginSlidingDeletion(threshold: threshold, pressedAt: pressedAt)
+        self.updateSlidingDeletion(from: start, to: location)
+    }
+
+    private func updateSlidingDeletion(from start: CGPoint, to location: CGPoint) {
+        guard case let .slidingDeletion(threshold, pressedAt) = lifecycle.state, var deletion = variableStates.slidingDeletion else {
+            return
+        }
+        let offset = start.x - location.x
+        let isRising = start.direction(to: location) == .top
+        self.slidingTranslation = isRising ? CGSize(width: 0, height: start.y - location.y) : CGSize(width: offset, height: 0)
+        let previous = (deletion.selectedUnits.count, deletion.deletesAll)
+        let deletesAll = isRising && start.distance(to: location) > self.model.flickSensitivity(to: .top)
+        deletion.deletesAll = deletesAll
+        deletion.steps = deletesAll ? 0 : SlidingDeletion.steps(offset: offset, threshold: threshold, elapsed: Date().timeIntervalSince(pressedAt))
+        guard deletion != variableStates.slidingDeletion else {
+            return
+        }
+        variableStates.slidingDeletion = deletion
+        if (deletion.selectedUnits.count, deletion.deletesAll) != previous {
+            KeyboardFeedback<Extension>.impactOnMainActor(intensity: 0.5)
+        }
+    }
+
+    private func commitSlidingDeletion() {
+        let current = variableStates.slidingDeletion
+        // 滑らせている間にキーボードが閉じて値が消えていても、キーの表示は元に戻す
+        self.endSlidingDeletion()
+        guard let deletion = current else {
+            return
+        }
+        if deletion.deletesAll, !deletion.isSelection || deletion.units.isEmpty {
+            self.action.registerActions(variation(for: .top)?.pressActions ?? [], variableStates: variableStates)
+            return
+        }
+        let count = deletion.selectedUnits.count
+        guard deletion.steps > 0 || count > 0 else {
+            // 選んでから右へ戻したときは、何も消さない
+            if !deletion.hasAdvanced {
+                self.action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
+            }
+            return
+        }
+        if deletion.units.isEmpty {
+            // 行の先頭などで前の文字列が見えないときも、1文字の削除は試す。離すまでに見えるようになったら、消さない。
+            if self.action.slidingDeletionScope().units.isEmpty {
+                self.action.registerActions([.deleteBunsetsu], variableStates: variableStates)
+            }
+        } else {
+            KeyboardFeedback<Extension>.smoothDelete()
+            self.action.deleteBySliding(deletion.units, count: count, variableStates: variableStates)
+        }
+    }
+
+    private func endSlidingDeletion() {
+        self.variableStates.slidingDeletion = nil
+        self.isSliding = false
+        self.slidingTranslation = .zero
     }
 
     // MARK: FourWay (Flick) gesture
@@ -321,8 +426,12 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                         }
                     }
                     self.lifecycle.flickAllSuggestTask = task
-                case .started:
+                case let .started(pressedAt):
                     if self.model.isFlickAble(to: d, variableStates: variableStates), startLocation.distance(to: value.location) > self.model.flickSensitivity(to: d) {
+                        if slidesToDelete {
+                            beginSlidingDeletion(from: startLocation, to: value.location, pressedAt: pressedAt)
+                            return
+                        }
                         self.lifecycle.longPressTask?.cancel()
                         self.lifecycle.longPressTask = nil
                         // 一方向サジェスト表示に切り替えるため小バブルを閉じる
@@ -396,6 +505,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 case .linearVariations:
                     // Flickハンドラでは特に処理しない
                     break
+                case .slidingDeletion:
+                    updateSlidingDeletion(from: startLocation, to: value.location)
                 }
             },
             onEnded: {
@@ -424,6 +535,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     }
                 case .longPressed:
                     break
+                case .slidingDeletion:
+                    commitSlidingDeletion()
                 case .longFlicked:
                     do {
                         let map = flickMap()
@@ -547,9 +660,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     self.qwertySuggestType = .variation(selection: selection)
                     self.isSuggesting = true
                     self.lifecycle.state = .linearVariations(selection: selection)
-                case .flickOneSuggested:
-                    break
-                case .longFlicked:
+                case .flickOneSuggested, .longFlicked, .slidingDeletion:
                     break
                 }
             },
@@ -582,7 +693,11 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                         self.action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
                     }
                 case .longPressed:
-                    break
+                    // 削除キーは、ゆっくり押しても1文字消す
+                    let pressActions = self.model.pressActions(variableStates: variableStates)
+                    if self.lifecycle.lockedOutcome == nil, pressActions == [.delete(1)] {
+                        self.action.registerActions(pressActions, variableStates: variableStates)
+                    }
                 case let .linearVariations(selection):
                     let (arr, _) = linearVariations()
                     if !arr.isEmpty {
@@ -595,9 +710,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     } else {
                         self.action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
                     }
-                case .flickOneSuggested:
-                    break
-                case .longFlicked:
+                case .flickOneSuggested, .longFlicked, .slidingDeletion:
                     break
                 }
                 // ダブルタップ判定のため、直近のUp情報は維持
@@ -609,6 +722,9 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     private func cancelPress() {
         // 通常の終了後に呼ばれても、doublePressと拡大表示の終了処理を壊さない
         guard lifecycle.state.isActive else { return }
+        if case .slidingDeletion = lifecycle.state {
+            self.endSlidingDeletion()
+        }
         self.endReservedLongPress()
         self.lifecycle.reset()
         self.flickSuggestType = nil
@@ -634,12 +750,12 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
             height: size.height + tabDesign.verticalSpacing
         )
         KeyBackground(
-            backgroundColor: keyBackgroundStyle.color,
-            borderColor: theme.borderColor.color,
+            backgroundColor: isSliding ? .clear : keyBackgroundStyle.color,
+            borderColor: isSliding ? .clear : theme.borderColor.color,
             borderWidth: theme.borderWidth,
             size: size,
             shadow: (
-                color: theme.keyShadow?.color.color ?? .clear,
+                color: isSliding ? .clear : theme.keyShadow?.color.color ?? .clear,
                 radius: theme.keyShadow?.radius ?? 0.0,
                 x: theme.keyShadow?.x ?? 0,
                 y: theme.keyShadow?.y ?? 0
@@ -657,7 +773,23 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
             // 長押しでタブが替わると、指を離した通知がこのViewに届かない
             cancelPress()
         }
-        .overlay { self.model.label(width: size.width, theme: theme, states: variableStates, color: nil) }
+        .onChange(of: isSliding && variableStates.slidingDeletion == nil) { _, isClosed in
+            // キーボードが閉じると、指を離した通知が届かないことがある。
+            // 押下の状態は残す。待機に戻すと、まだ離れていない指の動きが新しい押下になり、本文を消す。
+            if isClosed {
+                endSlidingDeletion()
+                isSuggesting = false
+            }
+        }
+        .overlay {
+            self.model.label(width: size.width, theme: theme, states: variableStates, color: nil)
+                .opacity(isSliding ? 0 : 1)
+        }
+        .overlay(alignment: .bottomTrailing) {
+            if isSliding, case let .slidingDeletion(threshold, _) = lifecycle.state {
+                SlidingDeletionTrack<Extension>(width: trackWidth, keySize: size, rise: trackRise, translation: slidingTranslation, threshold: threshold, deletesAll: variableStates.slidingDeletion?.deletesAll == true)
+            }
+        }
         .overlay(alignment: .center) {
             if let flickSuggestType, !self.flickMap().isEmpty {
                 UnifiedFlickSuggestView<Extension>(model: model, tabDesign: tabDesign, size: size, keyMinY: minY, suggestType: flickSuggestType)

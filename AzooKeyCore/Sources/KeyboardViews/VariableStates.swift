@@ -199,10 +199,30 @@ public final class VariableStates {
 
     public var barState: BarState = .none
 
+    /// キーボードの表示域の上に、iOSが余白を足しているとみられるかどうか
+    public var hasSystemTopMargin = false
+
+    /// バーの中身を縦に動かす量
+    @MainActor var barContentOffset: CGFloat {
+        guard resizingState != .resizing else {
+            return 0
+        }
+        switch upsideComponent {
+        case nil, .search:
+            return Design.barContentOffset(hasSystemTopMargin: hasSystemTopMargin, context: layoutContext)
+        case .supplementaryCandidates, .reportSuggestion:
+            // バーの上に別の部品がある
+            return 0
+        }
+    }
+
     /// 設定のパネルで最後に開いた分類
     var settingsSection = KeyboardSettingsSection.input
 
     var magnifyingText = ""
+
+    /// 削除キーを左へ滑らせている間だけ値を持つ
+    var slidingDeletion: SlidingDeletion?
 
     public var upsideComponent: UpsideComponent? {
         didSet {
@@ -349,6 +369,12 @@ public final class VariableStates {
         self.tabManager.returnToTabBeforeSearch(variableStates: self)
     }
 
+    /// 検索の途中で本文へ移ったときに呼ぶ。検索用のタブではなく、パネルを開く前のタブで本文に入力できるようにする。
+    @MainActor public func leaveSearch() {
+        self.tabManager.returnToTabBeforeSearch(variableStates: self)
+        self.tabManager.updateInputStyle(variableStates: self)
+    }
+
     @MainActor public func closeKeyboard() {
         // 同じ画面が再び表示されたときに、入力できない状態から始めない
         if self.resizingState == .resizing {
@@ -356,6 +382,7 @@ public final class VariableStates {
         }
         self.tabManager.closeKeyboard(variableStates: self)
         self.barState = .none
+        self.slidingDeletion = nil
         self.upsideComponent = nil
         // 次の入力欄では、前の欄への取り消しと予測を使わない
         self.undoAction = nil
@@ -411,7 +438,7 @@ public final class VariableStates {
         guard let keyboardType, keyboardType != self.keyboardType else {
             return
         }
-        self.tabManager.closeKeyboard(variableStates: self)
+        self.tabManager.moveToAnotherField(variableStates: self)
         self.setKeyboardType(keyboardType)
         self.tabManager.updateTemporalTabBeforeSearch()
     }

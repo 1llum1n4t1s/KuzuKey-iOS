@@ -43,8 +43,6 @@ struct InKeyboardSearchBar<Extension: ApplicationSpecificKeyboardViewExtension>:
     }
 }
 
-private final class IKSearchBar: UISearchBar {}
-
 private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtension>: UIViewRepresentable {
     @Binding var proxyWrapper: IKTextDocumentProxyWrapper
     @Binding var text: String
@@ -53,14 +51,14 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
     var configuration: InKeyboardSearchBar<Extension>.Configuration
     var initiallyFocused: Bool
 
-    func makeUIView(context: UIViewRepresentableContext<Self>) -> IKSearchBar {
-        let view = IKSearchBar(frame: .zero)
+    func makeUIView(context: UIViewRepresentableContext<Self>) -> UISearchTextField {
+        let view = UISearchTextField(frame: .zero)
 
-        view.searchTextField.delegate = context.coordinator
+        view.delegate = context.coordinator
         // MARK: `inputView`に空の`UIView`を入れないと、フォーカスが当たったタイミングで標準のキーボードを開こうとしてエラーになることがある。
-        view.searchTextField.inputView = UIView()
+        view.inputView = UIView()
         // inputDelegateの調整
-        view.searchTextField.inputDelegate = context.coordinator
+        view.inputDelegate = context.coordinator
 
         if let placeholder = configuration.placeholder, let theme = configuration.theme {
             let weight: UIFont.Weight
@@ -84,41 +82,38 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
             case .black:
                 weight = .black
             }
-            let font = UIFont.systemFont(ofSize: UIFont.smallSystemFontSize, weight: weight)
-            view.searchTextField.attributedPlaceholder = .init(string: placeholder, attributes: [
-                .foregroundColor: UIColor(theme.resultTextColor.color),
+            let font = UIFont.systemFont(ofSize: 15, weight: weight)
+            view.attributedPlaceholder = .init(string: placeholder, attributes: [
+                .foregroundColor: UIColor(theme.resultTextColor.color.opacity(0.7)),
                 .font: font,
             ])
-            view.searchTextField.textColor = UIColor(theme.resultTextColor.color)
-            view.searchTextField.rightView?.tintColor = UIColor(theme.resultTextColor.color)
-            view.searchTextField.leftView?.tintColor = UIColor(theme.resultTextColor.color)
+            view.textColor = UIColor(theme.resultTextColor.color)
+            view.rightView?.tintColor = UIColor(theme.resultTextColor.color)
+            view.leftView?.tintColor = UIColor(theme.resultTextColor.color.opacity(0.7))
         } else {
             view.placeholder = configuration.placeholder
         }
 
         if let mode = configuration.clearButtonMode {
-            view.searchTextField.clearButtonMode = mode
+            view.clearButtonMode = mode
         }
 
-        view.barStyle = .default
-        view.searchBarStyle = .minimal
-        if let theme = configuration.theme {
-            view.searchTextField.backgroundColor = UIColor(theme.prominentBackgroundColor)
-        }
+        // 背景は、置く側で付ける
+        view.borderStyle = .none
+        view.backgroundColor = .clear
 
         // 検索欄の高さは決まっているので、虫眼鏡がはみ出さない大きさで止める
         view.maximumContentSizeCategory = .extraExtraExtraLarge
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        view.searchTextField.addTarget(context.coordinator, action: #selector(context.coordinator.textFieldDidChange), for: .editingChanged)
-        view.sizeToFit()
+        view.addTarget(context.coordinator, action: #selector(context.coordinator.textFieldDidChange), for: .editingChanged)
         if initiallyFocused {
-            view.searchTextField.becomeFirstResponder()
+            view.becomeFirstResponder()
         }
-        proxyWrapper.proxy = IKTextDocumentProxy(input: view.searchTextField)
+        proxyWrapper.proxy = IKTextDocumentProxy(input: view)
         return view
     }
 
-    func updateUIView(_ view: IKSearchBar, context: UIViewRepresentableContext<Self>) {
+    func updateUIView(_ view: UISearchTextField, context: UIViewRepresentableContext<Self>) {
         if view.text != text {
             Task {
                 view.text = text

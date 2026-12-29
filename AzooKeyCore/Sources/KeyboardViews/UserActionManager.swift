@@ -25,6 +25,10 @@ open class UserActionManager: @unchecked Sendable {
     @MainActor open func notifyKeyboardTextFieldDidEdit(variableStates: VariableStates) {}
     /// 削除の取り消し。消した文字を、大文字の固定などで変えずに戻す。
     @MainActor open func undoDeletion(_ action: ActionType, variableStates: VariableStates) {}
+    /// 削除キーを左へ滑らせたときに消せる範囲と、それが選択した文字列かどうか。範囲はカーソルに近い順に並べる。
+    @MainActor open func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) { ([], false) }
+    /// 滑らせて選んだ、先頭から`count`個の範囲を消す。`units`を調べた後に本文が変わっていたら、何も消さない。
+    @MainActor open func deleteBySliding(_ units: [SlidingDeletionUnit], count: Int, variableStates: VariableStates) {}
     /// 貼り付けの取り消し。直前に`text`があると確かめられるときだけ消す。
     @MainActor open func undoPaste(_ text: String, variableStates: VariableStates) {}
     @MainActor open func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {}
@@ -39,7 +43,7 @@ open class UserActionManager: @unchecked Sendable {
     @MainActor open func notifySomethingWillChange(left: String, center: String, right: String) {}
     @MainActor open func notifySomethingDidChange(a_left: String, a_center: String, a_right: String, variableStates: VariableStates) {}
 
-    @MainActor open func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>() -> ChangeKeyboardButtonView<Extension> {
-        ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize())
+    @MainActor open func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>(size: CGFloat) -> ChangeKeyboardButtonView<Extension> {
+        ChangeKeyboardButtonView(selector: nil, size: size)
     }
 }

@@ -364,10 +364,14 @@ extension CustardInterfaceKey {
 struct CustomKeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     private let custard: Custard
     private var tabDesign: TabDependentDesign {
-        custard.interface.tabDesign(
+        var design = custard.interface.tabDesign(
             interfaceSize: variableStates.interfaceSize,
             layoutContext: variableStates.layoutContext
         )
+        if case .search = variableStates.upsideComponent {
+            design.heightAboveKeys = EmojiSearchLayout(variableStates).fieldRowHeight
+        }
+        return design
     }
     @Environment(VariableStates.self) private var variableStates
     @State private var activeSuggestKeys: Set<String> = []

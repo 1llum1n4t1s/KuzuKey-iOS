@@ -146,6 +146,7 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         }
         .padding(.horizontal, 4)
         .frame(height: barHeight)
+        .offset(y: variableStates.barContentOffset)
         .onChange(of: isNumberOrSymbolTab) { (_, _) in
             self.hidesSymbols = false
         }

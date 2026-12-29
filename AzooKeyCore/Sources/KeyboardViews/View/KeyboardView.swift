@@ -8,6 +8,7 @@
 
 import CustardKit
 import Foundation
+import enum KanaKanjiConverterModule.ConverterBehaviorSemantics
 import SwiftUI
 import SwiftUIUtils
 
@@ -98,7 +99,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
 
     @ViewBuilder
     private var extendedBackground: some View {
-        if variableStates.upsideComponent != nil {
+        if componentOverlayHeight > 0 {
             Rectangle()
                 .fill(theme.backgroundColor.color)
                 .blendMode(theme.backgroundColor.blendMode)
@@ -123,11 +124,12 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                 }
             }
             VStack(spacing: 0) {
-                if let upsideComponent = variableStates.upsideComponent {
+                if let upsideComponent = variableStates.upsideComponent, componentOverlayHeight > 0 {
                     Group {
                         switch upsideComponent {
-                        case let .search(target):
-                            UpsideSearchView<Extension>(target: target)
+                        case .search:
+                            // 候補バーの位置に出す
+                            EmptyView()
                         case .supplementaryCandidates:
                             SupplementaryCandidateView<Extension>()
                         case let .reportSuggestion(content):
@@ -148,19 +150,24 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                     } else if isResultViewExpanded {
                         ExpandedResultView<Extension>(isResultViewExpanded: $isResultViewExpanded)
                     } else {
+                        let tab = defaultTab ?? variableStates.tabManager.existentialTab()
+                        let searchTarget = searchTarget(tab: tab)
                         ReservedRegionAvoidingContent {
-                            KeyboardBarView<Extension>(isResultViewExpanded: $isResultViewExpanded)
-                                .id(variableStates.settingsRevision)
+                            if let searchTarget {
+                                EmojiSearchView<Extension>(target: searchTarget)
+                            } else {
+                                KeyboardBarView<Extension>(isResultViewExpanded: $isResultViewExpanded)
+                                    .id(variableStates.settingsRevision)
+                            }
                         }
                             .frame(
                                 height: Design.keyboardBarAreaHeight(
                                     interfaceHeight: variableStates.interfaceSize.height,
                                     context: variableStates.layoutContext
-                                )
+                                ) + (searchTarget == nil ? 0 : EmojiSearchLayout(variableStates).fieldRowHeight)
                             )
                             // 上下の余白もタップできるよう、候補バーに含めています。
                             .contentShape(Rectangle())
-                        let tab = defaultTab ?? variableStates.tabManager.existentialTab()
                         keyboardView(tab: tab)
                             .id(tab.isSpecial ? 0 : variableStates.settingsRevision)
                             .zIndex(1)
@@ -212,6 +219,14 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             // 本体アプリで先に選んだときは、もう聞かない
             self.needsLayoutChoice = Extension.SettingProvider.needsLayoutChoice
         }
+    }
+
+    /// 検索の対象。検索していないときと、パネルを表示しているときは`nil`
+    private func searchTarget(tab: KeyboardTab.ExistentialTab) -> [ConverterBehaviorSemantics.ReplacementTarget]? {
+        guard case let .search(target) = variableStates.upsideComponent, !tab.isSpecial else {
+            return nil
+        }
+        return target
     }
 
     /// 数字だけの入力欄では、入力方法が関わらないので聞かない。

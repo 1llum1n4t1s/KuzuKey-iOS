@@ -182,10 +182,10 @@ public extension KeyboardSettingKey where Self == ShowsFlickGuide {
     static var showsFlickGuide: Self { .init() }
 }
 
-/// 削除キーのフリックで、文節ごとや全部をまとめて消す設定
+/// 削除キーを左へ滑らせて文節ごとに、上フリックで全部をまとめて消す設定
 public struct DeleteKeyFlick: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "削除キーのフリック"
-    public static let explanation: LocalizedStringResource = "削除キーを左へフリックすると文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。"
+    public static let explanation: LocalizedStringResource = "削除キーを左へ滑らせると選んだ範囲を文節ごとに、上へフリックすると入力欄の文字を全部消します。誤って消してしまうときは、オフにしてください。"
     public static let defaultValue = true
     public static let key: String = "delete_key_flick"
 }

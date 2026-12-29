@@ -752,7 +752,7 @@ public extension CustardInterfaceCustomKey {
         .init(
             design: .init(label: .systemImage("delete.left"), color: .special),
             press_actions: [.delete(1)],
-            longpress_actions: .init(repeat: [.delete(1)]),
+            longpress_actions: .none,
             variations: [
                 .init(
                     type: .flickVariation(.left),

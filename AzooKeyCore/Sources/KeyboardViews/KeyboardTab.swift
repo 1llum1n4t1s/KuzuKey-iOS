@@ -117,8 +117,8 @@ public enum KeyboardTab: Equatable {
         case symbol_list
         case quick_settings
 
-        /// 開いたままキーボードを閉じたとき、次は文字のタブから始めるかどうか
-        var closesWithKeyboard: Bool {
+        /// キーボードを開いたまま別の入力欄へ移ったときに、文字のタブへ戻すかどうか。キーボードを閉じたときは、どのパネルも戻す
+        var closesOnFieldChange: Bool {
             switch self {
             case .quick_settings: true
             case .clipboard_history_tab, .emoji, .symbol_list: false

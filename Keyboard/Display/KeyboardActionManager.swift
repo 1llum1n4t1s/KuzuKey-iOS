@@ -13,6 +13,7 @@ import enum KeyboardExtensionUtils.AnyTextDocumentProxy
 import class KeyboardExtensionUtils.FullTextDeletion
 import struct KeyboardExtensionUtils.HostNotificationFilter
 import struct KeyboardExtensionUtils.ObservedTextState
+import struct KeyboardExtensionUtils.SlidingDeletionUnit
 import struct KeyboardExtensionUtils.TextChangeContext
 import KeyboardViews
 import SwiftUI
@@ -94,6 +95,23 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         self.registerActions([action], variableStates: variableStates)
     }
 
+    override func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) {
+        self.inputManager.slidingDeletionScope()
+    }
+
+    override func deleteBySliding(_ units: [SlidingDeletionUnit], count: Int, variableStates: VariableStates) {
+        self.cancelDeleteAll()
+        self.multiTapInput.reset()
+        self.syncKeyboardLanguage(variableStates: variableStates)
+        self.textEditingActionDidBegin(variableStates: variableStates)
+        self.shiftStateOff(variableStates: variableStates)
+        let previousUndoAction = variableStates.availableDeletionUndo
+        let deleted = self.inputManager.deleteBySliding(units, count: count)
+        // 何も消えなければ、直前の削除をまだ戻せる
+        let undoAction = deleted.text.isEmpty ? previousUndoAction : variableStates.undoAction(deletedText: deleted.text, simplyInsert: !deleted.wasComposing)
+        self.reflectActionResult(undoAction: undoAction, variableStates: variableStates)
+    }
+
     override func undoPaste(_ text: String, variableStates: VariableStates) {
         self.cancelDeleteAll()
         self.multiTapInput.reset()
@@ -138,8 +156,8 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
     }
 
-    override func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>() -> ChangeKeyboardButtonView<Extension> {
-        delegate?.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize()) ?? ChangeKeyboardButtonView(selector: nil, size: Design.fonts.iconFontSize())
+    override func makeChangeKeyboardButtonView<Extension: ApplicationSpecificKeyboardViewExtension>(size: CGFloat) -> ChangeKeyboardButtonView<Extension> {
+        delegate?.makeChangeKeyboardButtonView(size: size) ?? ChangeKeyboardButtonView(selector: nil, size: size)
     }
 
     /// 変換を確定した場合に呼ばれる。
@@ -852,6 +870,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             return false
         }
         self.handleTextDidChange(a_left: left, a_center: center, a_right: right, source: .host(isNewDocument: isNewDocument), variableStates: variableStates)
+        // 検索中は候補バーが無いので、本文へ移ったら検索を終える
+        if case .search = variableStates.upsideComponent, !self.inputManager.displayedTextManager.isEditingInKeyboardTextField {
+            variableStates.leaveSearch()
+            self.syncKeyboardLanguage(variableStates: variableStates)
+            self.applyUpsideComponent(nil, variableStates: variableStates)
+        }
         return true
     }
 

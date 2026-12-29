@@ -9,6 +9,7 @@
 import AzooKeyUtils
 import Contacts
 import KanaKanjiConverterModule
+import KeyboardExtensionUtils
 import KeyboardViews
 import SwiftUI
 import SwiftUtils
@@ -73,6 +74,13 @@ private func loadContactDictionary() -> [DicdataElement] {
 final class KeyboardViewController: UIInputViewController {
     private static var keyboardViewHost: KeyboardHostingController<Keyboard>?
     private static var loadedInstanceCount: Int = 0
+    /// 表示してから、閉じる処理をまだ行っていない
+    private static var needsClosing = false
+    private static var topMarginTracker = SystemTopMarginTracker<ObjectIdentifier>()
+    private static let hostObservers: [any NSObjectProtocol] = [
+        observeHost(.NSExtensionHostWillResignActive) { topMarginTracker.resignActive(host: $0) },
+        observeHost(.NSExtensionHostDidBecomeActive) { topMarginTracker.becomeActive(host: $0) },
+    ]
     private static let action = KeyboardActionManager()
     private static let variableStates = VariableStates(
         clipboardHistoryManagerConfig: ClipboardHistoryManagerConfig(),
@@ -182,6 +190,7 @@ final class KeyboardViewController: UIInputViewController {
         // 変換の管理が設定を読み始める前に呼ぶ
         SharedStore.useKeyboardLocalSettings()
         KeyboardViewController.loadedInstanceCount += 1
+        _ = KeyboardViewController.hostObservers
         // 初期化の順序としてこの位置に置くこと
         KeyboardViewController.variableStates.initialize()
 
@@ -313,6 +322,15 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
+        // 入力先のアプリが終了すると閉じる通知が届かないので、前の入力やパネルが残っていれば先に片付ける
+        if KeyboardViewController.needsClosing {
+            KeyboardViewController.closeSharedKeyboard()
+        }
+        KeyboardViewController.needsClosing = true
+        if let extensionContext {
+            KeyboardViewController.topMarginTracker.appear(host: ObjectIdentifier(extensionContext))
+            KeyboardViewController.variableStates.hasSystemTopMargin = KeyboardViewController.topMarginTracker.hasMargin
+        }
         if #available(iOS 26, *) {
             let size = self.currentKeyboardViewSize()
             self.applySizeUpdate(size: size)
@@ -447,10 +465,31 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
         self.dictionaryImportTask?.cancel()
-        KeyboardViewController.action.closeKeyboard()
-        KeyboardViewController.variableStates.closeKeyboard()
+        KeyboardViewController.closeSharedKeyboard()
         KeyboardViewController.loadedInstanceCount -= 1
         super.viewWillDisappear(animated)
+    }
+
+    /// 通知の`object`は、表示のたびに変わる`extensionContext`
+    private static func observeHost(
+        _ name: Notification.Name,
+        update: @escaping @MainActor @Sendable (ObjectIdentifier) -> Void
+    ) -> any NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { notification in
+            guard let host = notification.object.map({ ObjectIdentifier($0 as AnyObject) }) else {
+                return
+            }
+            MainActor.assumeIsolated {
+                update(host)
+                variableStates.hasSystemTopMargin = topMarginTracker.hasMargin
+            }
+        }
+    }
+
+    private static func closeSharedKeyboard() {
+        action.closeKeyboard()
+        variableStates.closeKeyboard()
+        needsClosing = false
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {

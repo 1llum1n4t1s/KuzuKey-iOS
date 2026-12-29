@@ -142,9 +142,22 @@ public struct TabManager {
         variableStates.setInputStyle(existentialTab().inputStyle)
     }
 
+    /// キーボードを閉じたときは、次に文字のタブから始める。絵文字の検索の途中なら、検索を始める前のタブへ戻す。
     @MainActor mutating func closeKeyboard(variableStates: VariableStates) {
-        var changesTab = false
-        if case let .existential(.special(tab)) = self.currentTab, tab.closesWithKeyboard {
+        let isSearching = self.tabBeforeSearch != nil
+        self.returnToTabBeforeSearch(variableStates: variableStates)
+        self.tabBeforeSearch = nil
+        self.leaveField(variableStates: variableStates, closesAllPanels: true, changesTab: isSearching)
+    }
+
+    /// キーボードを開いたまま別の入力欄へ移ったときに呼ぶ。絵文字などのパネルは開いたままにする。
+    @MainActor mutating func moveToAnotherField(variableStates: VariableStates) {
+        self.leaveField(variableStates: variableStates, closesAllPanels: false, changesTab: false)
+    }
+
+    @MainActor private mutating func leaveField(variableStates: VariableStates, closesAllPanels: Bool, changesTab: Bool) {
+        var changesTab = changesTab
+        if case let .existential(.special(tab)) = self.currentTab, closesAllPanels || tab.closesOnFieldChange {
             self.currentTab = self.lastTab ?? Self.getDefaultTab(config: config).managerTab
             self.lastTab = nil
             changesTab = true
