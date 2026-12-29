@@ -24,10 +24,10 @@ A clear and concise description of what you expected to happen.
 If applicable, add screenshots to help explain your problem.
 
 **Environment (環境を詳しく教えてください):**
- - Device: [e.g. iPhone12]
- - iOS / iPadOS and its version: [e.g. iOS 16.2]
+ - Device: [e.g. iPhone 17]
+ - iOS / iPadOS and its version: [e.g. iOS 26.2]
  - App Running Keyboard [e.g. LINE, notes, Slack]
- - App Version [e.g. 1.9]
+ - App Version [e.g. 1.0.0]
 
 **Is it possible to keep in touch with you on an ongoing basis to fix this bug? (バグの修正のため、継続的なやり取りは可能ですか？)**
 Yes/No
