@@ -182,6 +182,23 @@ public extension KeyboardSettingKey where Self == ShowsFlickGuide {
     static var showsFlickGuide: Self { .init() }
 }
 
+/// キーの地を、iOSのリキッドグラスで描く設定。どの着せ替えにも効く。
+public struct LiquidGlass: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "リキッドグラス"
+    public static let explanation: LocalizedStringResource = "キーを、背景が透けるガラスのように表示します。色や写真の背景でよく映えます。"
+    public static let defaultValue = false
+    public static let key: String = "liquid_glass"
+
+    /// ガラスの効果はiOS 26からなので、それより前では設定も出さない
+    public static var isSupported: Bool {
+        if #available(iOS 26, macOS 26, *) { true } else { false }
+    }
+}
+
+public extension KeyboardSettingKey where Self == LiquidGlass {
+    static var liquidGlass: Self { .init() }
+}
+
 /// 削除キーを左へ滑らせて文節ごとに、上フリックで全部をまとめて消す設定
 public struct DeleteKeyFlick: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "削除キーのフリック"

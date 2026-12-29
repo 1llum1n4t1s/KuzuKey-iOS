@@ -49,6 +49,30 @@ extension KeyboardSceneTests {
             }
         }
 
+        /// リキッドグラスは最初はオフで、使えるiOSでだけ着せ替えのパネルに出ること
+        @Test func liquidGlassToggleAppearsOnlyWhereSupported() throws {
+            #expect(!LiquidGlass.defaultValue)
+            let previous = LiquidGlass.value
+            defer { LiquidGlass.value = previous }
+            LiquidGlass.value = false
+            let toggle = AzooKeySettingProvider.quickToggles.first { $0.section == .theme }
+            #expect((toggle != nil) == LiquidGlass.isSupported)
+            LiquidGlass.value = true
+            #expect(AzooKeySettingProvider.usesLiquidGlass == LiquidGlass.isSupported)
+        }
+
+        /// ガラスにしても、確定キーだけは押している間も濃い色のままにすること
+        @Test func onlyAccentKeysKeepTheirColorOnGlass() throws {
+            for theme in [AzooKeyKeyboardViewExtension.ThemeExtension.native, AzooKeyKeyboardViewExtension.ThemeExtension.default] {
+                let accent = try #require(theme.keyAccentColor)
+                #expect(theme.keyGlassStyle(fill: accent, isPressed: false).isAccent)
+                #expect(theme.keyGlassStyle(fill: UnifiedEnterKeyModel<AzooKeyKeyboardViewExtension>().backgroundStyleWhenPressed(theme: theme).color, isPressed: true).isAccent)
+                for color in [theme.normalKeyFillColor, theme.specialKeyFillColor, theme.pushedKeyFillColor] {
+                    #expect(!theme.keyGlassStyle(fill: color.color, isPressed: false).isAccent)
+                }
+            }
+        }
+
         /// フリックガイドは最初はオフで、オンにすると文字を選ぶキーにだけ出ること
         @Test func flickGuideAppearsOnlyOnCharacterKeysWhenEnabled() throws {
             #expect(!ShowsFlickGuide.defaultValue)

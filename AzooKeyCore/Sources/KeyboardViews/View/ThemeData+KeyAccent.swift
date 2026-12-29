@@ -11,6 +11,16 @@ extension ThemeData where ApplicationExtension: ApplicationSpecificKeyboardViewE
         return self == ApplicationExtension.default || self == ApplicationExtension.native ? Design.colors.keyAccentColor : nil
     }
 
+    /// 確定キーを押している間の色。
+    var pressedKeyAccentColor: Color? {
+        keyAccentColor?.opacity(0.7)
+    }
+
+    /// ガラスのキーに載せる色。文字の色に合わせて、ガラスの明るさも決める。
+    func keyGlassStyle(fill: Color, isPressed: Bool) -> KeyGlassStyle {
+        .init(textColor: textColor.color, isAccent: fill == keyAccentColor || fill == pressedKeyAccentColor, isPressed: isPressed)
+    }
+
     /// 選択中のタブと言語の文字の色。
     /// 付属の配色のアクセントは、機能キーの上に文字として置くと読みにくいため、キーの文字の色を混ぜて差を付ける。
     var keyAccentLabelColor: Color? {

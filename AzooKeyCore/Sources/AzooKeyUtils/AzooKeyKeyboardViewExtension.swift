@@ -96,6 +96,9 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         if SemiStaticStates.shared.hapticsAvailable {
             toggles.append(quickToggle(EnableKeyHaptics.self, in: .sizeAndSound, systemImage: "iphone.radiowaves.left.and.right"))
         }
+        if LiquidGlass.isSupported {
+            toggles.append(quickToggle(LiquidGlass.self, in: .theme, systemImage: "drop"))
+        }
         return toggles
     }
 
@@ -144,6 +147,10 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
 
     public static var showsFlickGuide: Bool {
         ShowsFlickGuide.value
+    }
+
+    public static var usesLiquidGlass: Bool {
+        LiquidGlass.isSupported && LiquidGlass.value
     }
 
     public static var deleteKeyFlick: Bool {

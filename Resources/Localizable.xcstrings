@@ -6211,6 +6211,39 @@
         }
       }
     },
+    "リキッドグラス" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Glass"
+          }
+        }
+      }
+    },
+    "キーを、背景が透けるガラスのように表示します。色や写真の背景でよく映えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shows the keys as glass that lets the background through. It looks best over a colorful background or a photo."
+          }
+        }
+      }
+    },
+    "効果" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effects"
+          }
+        }
+      }
+    },
     "フリックガイドを表示する" : {
       "extractionState" : "manual",
       "localizations" : {

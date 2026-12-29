@@ -20,6 +20,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
 
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.showMessage) private var showMessage
+    @Environment(\.allowsLiquidGlass) private var allowsLiquidGlass
     @Environment(VariableStates.self) private var variableStates
 
     private let defaultTab: KeyboardTab.ExistentialTab?
@@ -34,6 +35,12 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         } else {
             theme.backgroundColor.color
         }
+    }
+
+    private var usesLiquidGlass: Bool {
+        // 設定が変わったら読み直す
+        _ = variableStates.settingsRevision
+        return allowsLiquidGlass && Extension.SettingProvider.usesLiquidGlass
     }
 
     private var resolvedInterfaceHeight: CGFloat {
@@ -215,6 +222,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         }
         .frame(height: totalBackgroundHeight)
         .withoutScrollEdgeEffect()
+        .environment(\.usesLiquidGlass, usesLiquidGlass)
         .onChange(of: variableStates.settingsRevision) {
             // 本体アプリで先に選んだときは、もう聞かない
             self.needsLayoutChoice = Extension.SettingProvider.needsLayoutChoice

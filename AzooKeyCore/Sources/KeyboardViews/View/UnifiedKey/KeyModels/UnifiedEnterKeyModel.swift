@@ -38,8 +38,8 @@ struct UnifiedEnterKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>
     }
 
     func backgroundStyleWhenPressed<ThemeExtension>(theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        if let accent = theme.keyAccentColor {
-            return (accent.opacity(0.7), .normal)
+        if let accent = theme.pressedKeyAccentColor {
+            return (accent, .normal)
         }
         return (theme.pushedKeyFillColor.color, theme.pushedKeyFillColor.blendMode)
     }

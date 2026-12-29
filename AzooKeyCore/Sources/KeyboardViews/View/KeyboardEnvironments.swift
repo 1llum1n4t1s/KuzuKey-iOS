@@ -62,6 +62,38 @@ public extension EnvironmentValues {
     }
 }
 
+struct AllowsLiquidGlassEnvironmentKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+public extension EnvironmentValues {
+    /// ガラスの効果は画像への書き出しに写らず、キーの地が消える。書き出す見本では`false`にする。
+    var allowsLiquidGlass: Bool {
+        get {
+            self[AllowsLiquidGlassEnvironmentKey.self]
+        }
+        set {
+            self[AllowsLiquidGlassEnvironmentKey.self] = newValue
+        }
+    }
+}
+
+struct UsesLiquidGlassEnvironmentKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    /// キーの地をガラスで描くかどうか。`KeyboardView`が設定から決める。
+    var usesLiquidGlass: Bool {
+        get {
+            self[UsesLiquidGlassEnvironmentKey.self]
+        }
+        set {
+            self[UsesLiquidGlassEnvironmentKey.self] = newValue
+        }
+    }
+}
+
 struct UserActionManagerEnvironmentKey: EnvironmentKey {
     typealias Value = UserActionManager
 

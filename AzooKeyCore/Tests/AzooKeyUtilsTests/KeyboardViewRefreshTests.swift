@@ -96,6 +96,19 @@ extension KeyboardSceneTests {
             try await assertRefreshes(tab: .flick_hira) { _ in SemiStaticStates.shared.setNeedsInputModeSwitchKey(!original) }
         }
 
+        @Test func liquidGlassChangeRefreshesKeysOnlyWhereSupported() async throws {
+            let original = LiquidGlass.value
+            defer { LiquidGlass.value = original }
+            LiquidGlass.value = false
+            let screen = Screen(tab: .flick_hira)
+            defer { screen.close() }
+            let before = try await screen.image()
+            LiquidGlass.value = true
+            screen.states.settingsDidChange()
+            let after = try await screen.image()
+            #expect((before != after) == LiquidGlass.isSupported)
+        }
+
         @Test func settingsChangeRefreshesKeys() async throws {
             let original = UseNextCandidateKey.value
             defer { UseNextCandidateKey.value = original }

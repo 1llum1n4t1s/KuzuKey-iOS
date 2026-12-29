@@ -69,6 +69,9 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
             toggleGrid
             settingsAppLink
         case .theme:
+            ForEach(toggles.filter { $0.section == section }) { toggle in
+                toggleButton(toggle)
+            }
             ThemeChoiceGrid<Extension>()
             appLink("アプリで作る", url: "kuzukey://theme")
         case .sizeAndSound:

@@ -70,7 +70,8 @@ public struct SimpleKeyView<Extension: ApplicationSpecificKeyboardViewExtension>
                         x: theme.keyShadow?.x ?? 0,
                         y: theme.keyShadow?.y ?? 0
                     ),
-                    blendMode: keyBackground.blendMode
+                    blendMode: keyBackground.blendMode,
+                    glass: theme.keyGlassStyle(fill: keyBackground.color, isPressed: isPressed)
                 )
             }
             .frame(width: keyViewWidth, height: keyViewHeight)

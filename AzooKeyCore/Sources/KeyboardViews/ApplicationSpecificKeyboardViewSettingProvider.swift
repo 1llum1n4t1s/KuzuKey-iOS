@@ -99,6 +99,8 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
     static var flickOnly: Bool { get }
     /// フリックのキーに、上下左右で入る文字を添える
     static var showsFlickGuide: Bool { get }
+    /// キーの地をリキッドグラスで描く。使えないiOSでは`false`
+    static var usesLiquidGlass: Bool { get }
     /// 削除キーを左へ滑らせて文節ごとに、上フリックで全部を消すかどうか
     static var deleteKeyFlick: Bool { get }
     static var hideResetButtonInOneHandedMode: Bool { get }

@@ -316,6 +316,11 @@ struct ThemeHomeView: View {
                         path.append(.edit(index: nil))
                     }
                 }
+                if LiquidGlass.isSupported {
+                    Section(header: Text("効果")) {
+                        BoolSettingView(.liquidGlass)
+                    }
+                }
                 Section {
                     listSection
                 } header: {

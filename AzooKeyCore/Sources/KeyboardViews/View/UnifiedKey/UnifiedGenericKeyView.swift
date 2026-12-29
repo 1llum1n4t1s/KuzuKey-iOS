@@ -797,7 +797,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 x: theme.keyShadow?.x ?? 0,
                 y: theme.keyShadow?.y ?? 0
             ),
-            blendMode: keyBackgroundStyle.blendMode
+            blendMode: keyBackgroundStyle.blendMode,
+            glass: theme.keyGlassStyle(fill: keyBackgroundStyle.color, isPressed: lifecycle.state.isActive)
         )
         .modifier(KeyPressGestureModifier(
             hitSize: hitRect.size,

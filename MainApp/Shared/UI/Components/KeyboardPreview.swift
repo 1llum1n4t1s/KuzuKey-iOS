@@ -115,6 +115,7 @@ struct KeyboardPreview: View {
     @State private var variableStates: VariableStates
     @State private var showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
     @State private var keyboardFont = AzooKeySettingProvider.keyboardFont
+    @State private var usesLiquidGlass = AzooKeySettingProvider.usesLiquidGlass
 
     init(
         theme: AzooKeyTheme? = nil,
@@ -167,6 +168,7 @@ struct KeyboardPreview: View {
                         .environment(variableStates)
                         .themeEnvironment(theme)
                         .environment(\.showMessage, false)
+                        .environment(\.allowsLiquidGlass, sizing.measuresAvailableWidth)
                         .frame(
                             width: availableWidth,
                             height: keyboardHeight
@@ -208,16 +210,19 @@ struct KeyboardPreview: View {
                 updateCurrentLayout()
             }
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
-                // 同じ画面で変えられる数字の段、フリックガイド、書体を、すぐに見本へ反映する
+                // 同じ画面で変えられる数字の段、フリックガイド、書体、リキッドグラスを、すぐに見本へ反映する
                 let showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
                 let keyboardFont = AzooKeySettingProvider.keyboardFont
+                let usesLiquidGlass = AzooKeySettingProvider.usesLiquidGlass
                 guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow
                     || self.showsFlickGuide != showsFlickGuide
-                    || self.keyboardFont != keyboardFont else {
+                    || self.keyboardFont != keyboardFont
+                    || self.usesLiquidGlass != usesLiquidGlass else {
                     return
                 }
                 self.showsFlickGuide = showsFlickGuide
                 self.keyboardFont = keyboardFont
+                self.usesLiquidGlass = usesLiquidGlass
                 variableStates.settingsDidChange()
                 updateCurrentLayout()
             }

@@ -115,7 +115,7 @@ struct SimpleEnterKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
     }
 
     func backgroundStyleWhenPressed(theme: Extension.Theme) -> SimpleKeyBackgroundStyleValue {
-        theme.keyAccentColor.map { ($0.opacity(0.7), .normal) } ?? theme.pushedKeyFillColor.simpleKeyBackgroundStyle
+        theme.pressedKeyAccentColor.map { ($0, .normal) } ?? theme.pushedKeyFillColor.simpleKeyBackgroundStyle
     }
 
     func feedback(variableStates: VariableStates) {
