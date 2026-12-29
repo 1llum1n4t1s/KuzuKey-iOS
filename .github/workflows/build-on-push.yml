@@ -141,7 +141,7 @@ jobs:
   build:
     name: Build
     if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    # iOS 27.1 SDKが入っているGitHub公式のプレビューイメージを使っています。
+    # iOS 27.3 SDKが入っているGitHub公式のプレビューイメージを使っています。
     runs-on: xcode-27
     timeout-minutes: 60
 
@@ -157,7 +157,7 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "27.1"
+          xcode-version: "27.3"
 
       - name: Build Project
         run: |
@@ -198,15 +198,15 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "27.1"
+          xcode-version: "27.3"
 
       - name: Cache DerivedData
         uses: actions/cache@v6
         with:
           path: DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-simulator-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-simulator-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-27.1-simulator-tests-
+            ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-simulator-tests-
 
       - name: Run keyboard regression tests
         run: |

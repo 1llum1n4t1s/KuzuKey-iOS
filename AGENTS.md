@@ -20,7 +20,7 @@
 * ビルドとテストには macOS の Xcode が要ります。他の OS では GitHub Actions の `Build on push` の結果で確認し、手元で未確認の点は報告します。
 * テストは Swift Testing（`@Test`・`#expect`）で書きます。XCTest を使うのは UI テスト（`MainAppUITests`）だけです。設定や画面をテストどうしで共有するものは、`KeyboardSceneTests` か `KeyboardExtensionTests`（`.serialized`）の中に置きます。
 * テストの型に置く補助の関数は `private` にするか値を返す形にします。それ以外の関数は CI の `Tools/check-test-attributes.swift` がテストとみなし、`@Test` が無いと失敗します（付け忘れたテストは実行されないまま成功するため）。
-* PR と `main` への push の CI は、GitHub の環境（Xcode 27.1）で動かします。完了を待たずに次の作業へ進んで構いません。
+* PR と `main` への push の CI は、GitHub の環境（Xcode 27.3）で動かします。完了を待たずに次の作業へ進んで構いません。
 * 結果を待って次の作業へ進む確認には、自前の Mac（M3MB14）を使います。エージェントの動作確認は、SSH で隔離した複製とシミュレータを作って行います。リリースの前は、`Build on push` を `main` で手動実行（workflow_dispatch）し、runner（ラベル `kuzukey-ios`）で iOS 27 のテストを流します。iOS 27 の UI テストはこの手動の実行だけで、iOS 18 の UI テストは `main` への push の実行だけで動くので、両方の結果を確認します。公開リポジトリなので、Mac 側の開始時のスクリプトは `main` 以外と PR を断ります。
 * iOS 18 の UI テストと Swift の CodeQL は、GitHub の Xcode 26.3 で動かします。長い関数やクロージャーは一方の版だけで型の推論に失敗することがあるので、式に型を書くか処理を別のプロパティや関数に分けます。`Binding` の `set:` にはメソッドを直接渡さず、クロージャーで包みます。直接渡すと Xcode 26.3 のコンパイラーが異常終了することがあります。
 * 配列や画面の大きさに関わる回帰テスト、キーボード拡張のテスト（`azooKeyTests`）、UI テストは `main` への push か手動の実行でだけ実行されます。PR の成功だけでは確認できません。
