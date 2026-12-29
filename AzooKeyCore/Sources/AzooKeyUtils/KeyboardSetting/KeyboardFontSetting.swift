@@ -16,7 +16,7 @@ extension KeyboardFont: Savable {
 public struct KeyboardFontSetting: KeyboardSettingKey, StoredInUserDefault {
     public static let title: LocalizedStringResource = "キーボードのフォント"
     public static let explanation: LocalizedStringResource = "キーと変換候補の文字のフォントを選びます。"
-    public static let defaultValue: KeyboardFont = .system
+    public static let defaultValue: KeyboardFont = .ibmPlexSansJP
     public static let key = "keyboard_font"
 
     @MainActor public static var value: KeyboardFont {

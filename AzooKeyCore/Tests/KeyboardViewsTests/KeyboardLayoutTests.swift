@@ -14,10 +14,10 @@ struct KeyboardLayoutTests {
         // iOS 26以降は、キーの下に余白を足さない
         let bottomPadding: CGFloat = if #available(iOS 26, *) { 0 } else { 2 }
         for width: CGFloat in [320, 375, 390, 402] {
-            #expect(abs(height(width, .vertical) - (260 + bottomPadding)) <= 0.001)
+            #expect(abs(height(width, .vertical) - (254 + bottomPadding)) <= 0.001)
         }
         for width: CGFloat in [414, 440] {
-            #expect(abs(height(width, .vertical) - (270 + bottomPadding)) <= 0.001)
+            #expect(abs(height(width, .vertical) - (264 + bottomPadding)) <= 0.001)
         }
         for width: CGFloat in [568, 750] {
             #expect(abs(height(width, .horizontal) - 188) <= 0.001)

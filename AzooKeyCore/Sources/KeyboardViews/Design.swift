@@ -234,14 +234,17 @@ public enum Design {
         isBelowSystemTopMargin(context: context) ? 0 : 2
     }
 
-    /// バーの上下に空ける余白の合計。候補とタブバーを押しやすいように、iOS 標準のバーに合わせて詰めない。
-    private static let barVerticalMargin: CGFloat = 12
+    /// バーの上下に空ける余白の合計。候補とタブバーを押しやすいように、バー全体を44ptより細くしない。
+    /// 縦向きのiPhoneは、上にiOSの余白が付くことがあるので詰める。
+    private static func barVerticalMargin(context: KeyboardLayoutContext) -> CGFloat {
+        context.idiom == .phone && layoutMode(context: context) == .phoneVertical ? 6 : 12
+    }
 
     /// iOSが表示域の上に余白を足しているときに、バーの中身を動かす量。
     /// 足された余白は拡張機能から消せないので、中身を上へ寄せて、上だけが大きく空いて見えないようにする。
     /// 余白が無いのに寄せても欠けないように、バーの上の余白の中に収める。
     static func barContentOffset(hasSystemTopMargin: Bool, context: KeyboardLayoutContext) -> CGFloat {
-        hasSystemTopMargin && isBelowSystemTopMargin(context: context) ? -barVerticalMargin / 2 : 0
+        hasSystemTopMargin && isBelowSystemTopMargin(context: context) ? -barVerticalMargin(context: context) / 2 : 0
     }
 
     /// This property calculate suitable width for normal keyView.
@@ -276,7 +279,7 @@ public enum Design {
         case .padHorizontal: 5 / 18 * width
         }
         // 上に出す部品の高さは、数字の段で変えない
-        return contentHeight * (scale + numberRowScale(context: context) - 1) + barVerticalMargin
+        return contentHeight * (scale + numberRowScale(context: context) - 1) + barVerticalMargin(context: context)
     }
 
     /// 数字の段を出したときに、バーの上下の余白を除いた高さを何倍にするか。キーの並びだけを4段分から5段分に広げる。
@@ -286,11 +289,11 @@ public enum Design {
 
     /// 数字の段が無いときの高さを、今の表示での高さに直す。保存する高さは、数字の段が無いときの値にそろえる。
     public static func heightAddingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
-        (height - barVerticalMargin) * numberRowScale(context: context) + barVerticalMargin
+        (height - barVerticalMargin(context: context)) * numberRowScale(context: context) + barVerticalMargin(context: context)
     }
 
     public static func heightRemovingNumberRow(_ height: CGFloat, context: KeyboardLayoutContext) -> CGFloat {
-        (height - barVerticalMargin) / numberRowScale(context: context) + barVerticalMargin
+        (height - barVerticalMargin(context: context)) / numberRowScale(context: context) + barVerticalMargin(context: context)
     }
 
     /// キーの並びの高さを、iOS標準のキーボードとそろえる。幅402ptのiPhoneで測ると209ptで、残りの39ptがバー。
@@ -339,7 +342,7 @@ public enum Design {
         interfaceHeight: CGFloat,
         context: KeyboardLayoutContext
     ) -> CGFloat {
-        (heightRemovingNumberRow(interfaceHeight, context: context) - barVerticalMargin) * barHeightRatio(context: context)
+        (heightRemovingNumberRow(interfaceHeight, context: context) - barVerticalMargin(context: context)) * barHeightRatio(context: context)
     }
 
     /// バーと、その上下の余白を合わせた高さ。この全体を、候補を押せる範囲にする。
@@ -347,7 +350,7 @@ public enum Design {
         interfaceHeight: CGFloat,
         context: KeyboardLayoutContext
     ) -> CGFloat {
-        keyboardBarHeight(interfaceHeight: interfaceHeight, context: context) + barVerticalMargin
+        keyboardBarHeight(interfaceHeight: interfaceHeight, context: context) + barVerticalMargin(context: context)
     }
 
     /// キーの文字を、iPhoneでの大きさの何倍にするか。
@@ -358,7 +361,7 @@ public enum Design {
         }
         // 数字の段の有無や配列の切り替えで、文字の大きさを変えない
         let height: CGFloat = heightRemovingNumberRow(interfaceSize.height, context: context)
-        let keysHeight: CGFloat = (height - barVerticalMargin) * (1 - barHeightRatio(context: context))
+        let keysHeight: CGFloat = (height - barVerticalMargin(context: context)) * (1 - barHeightRatio(context: context))
         // 幅402ptのiPhoneでの、キーの並びの高さと幅を基準にする
         return max(1, min(keysHeight / 209, interfaceSize.width / 402))
     }

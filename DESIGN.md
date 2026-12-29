@@ -88,7 +88,7 @@ components:
 
 ## Typography
 
-既定はシステムフォントで、キーと変換候補など、入力する文字だけは書体を選べる。文字の大きさはキーボードでは固定し、本体アプリでは Dynamic Type に従う。書体、大きさ、太さ、添える記号を変える前に [docs/design/typography.md](docs/design/typography.md) を読む。
+キーと変換候補など、入力する文字の書体は選べて、最初は IBM Plex Sans JP にする。ほかの文字はシステムフォントにする。文字の大きさはキーボードでは固定し、本体アプリでは Dynamic Type に従う。書体、大きさ、太さ、添える記号を変える前に [docs/design/typography.md](docs/design/typography.md) を読む。
 
 ## Layout
 

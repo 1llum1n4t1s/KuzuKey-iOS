@@ -244,19 +244,24 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
         EdgeInsets(top: 0, leading: max(0, 44 - (buttonWidth + 10) - 10), bottom: 0, trailing: 10)
     }
 
+    /// 背景と同じ色は塗らない。塗ると、端の候補がキーボードの角の丸みからはみ出して見えるため。
+    private var unselectedBackground: Color {
+        theme.picture == .none && theme.resultBackgroundColor == theme.backgroundColor ? .clear : theme.resultBackgroundColor.color
+    }
+
     private func background(configuration: Configuration) -> any ShapeStyle {
         if configuration.isPressed {
             theme.highlightFillColor
         } else {
             switch self.selected {
-            case .nothing: theme.resultBackgroundColor.color
+            case .nothing: unselectedBackground
             case .this:
                 if let accentColor = theme.accentColor {
                     accentColor.color
                 } else {
                     Material.thin
                 }
-            case .other: theme.resultBackgroundColor.color.opacity(0.5)
+            case .other: unselectedBackground.opacity(0.5)
             }
         }
     }

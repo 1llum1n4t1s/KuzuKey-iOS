@@ -59,11 +59,11 @@ extension KeyboardExtensionTests {
             let original = SharedStore.userDefaults.object(forKey: KeyboardFontSetting.key)
             defer { SharedStore.userDefaults.set(original, forKey: KeyboardFontSetting.key) }
             SharedStore.userDefaults.removeObject(forKey: KeyboardFontSetting.key)
-            #expect(KeyboardFontSetting.value == .system)
+            #expect(KeyboardFontSetting.value == .ibmPlexSansJP)
             KeyboardFontSetting.value = .plemolJP
             #expect(KeyboardFontSetting.value == .plemolJP)
             SharedStore.userDefaults.set("removed-font", forKey: KeyboardFontSetting.key)
-            #expect(KeyboardFontSetting.value == .system)
+            #expect(KeyboardFontSetting.value == .ibmPlexSansJP)
         }
     }
 }

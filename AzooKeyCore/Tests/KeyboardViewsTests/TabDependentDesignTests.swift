@@ -103,8 +103,8 @@ struct TabDependentDesignTests {
         #expect(abs(flick.keyViewWidth - 72.6) <= 0.1)
         #expect(abs(flick.keyViewHeight - 47) <= 0.1)
         #expect(abs(flick.keysHeight - 209) <= 0.1)
-        // 候補とタブバーは、標準に合わせて細くしない
-        #expect(abs(size.height - flick.keysHeight - 51) <= 0.1)
+        // 候補とタブバーは、押しやすいように44ptより細くしない
+        #expect(abs(size.height - flick.keysHeight - 45) <= 0.1)
 
         let qwerty = design(horizontalKeyCount: 10, orientation: .vertical, size: size)
         #expect(abs(qwerty.horizontalSpacing - 6) <= 0.001)
