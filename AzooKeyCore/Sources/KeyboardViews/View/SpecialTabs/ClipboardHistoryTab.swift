@@ -221,7 +221,7 @@ private struct ClipboardCard<Extension: ApplicationSpecificKeyboardViewExtension
         VStack(spacing: 0) {
             Button(action: onTap) {
                 Text(preview)
-                    .font(.system(size: 15))
+                    .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: 15))
                     .multilineTextAlignment(.leading)
                     .padding(.horizontal, 10)
                     .padding(.top, 8)

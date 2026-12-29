@@ -53,6 +53,11 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
         .frame(height: variableStates.interfaceSize.height)
     }
 
+    /// 候補の文字の書体
+    private var candidateFont: KeyboardTextFont {
+        Design.fonts.resultTextFont(Extension.SettingProvider.keyboardFont, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize)
+    }
+
     private func content(availableWidth: CGFloat) -> some View {
         let showsWidth = CandidateCharacterWidth.needsMarks(in: variableStates.resultModel.results)
         return VStack {
@@ -78,7 +83,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
             .padding(.top, 10 + variableStates.barContentOffset)
             ScrollView {
                 LazyVStack(alignment: .leading) {
-                    ForEach(Self.registerResults(results: variableStates.resultModel.results, interfaceWidth: availableWidth, showsWidth: showsWidth), id: \.id) {results in
+                    ForEach(registerResults(results: variableStates.resultModel.results, interfaceWidth: availableWidth, showsWidth: showsWidth), id: \.id) {results in
                         Divider()
                         HStack {
                             ForEach(results.results, id: \.id) {datum in
@@ -87,7 +92,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                                 } label: {
                                     switch datum.candidate.label {
                                     case .text(let value):
-                                        CandidateText(text: value, attributedText: Design.fonts.forceJapaneseFont(text: value), showsWidth: showsWidth)
+                                        CandidateText(text: value, font: candidateFont, showsWidth: showsWidth)
                                     case .systemImage(let name, let accessibilityLabel):
                                         Image(systemName: name)
                                             .accessibilityLabel(accessibilityLabel ?? name)
@@ -118,11 +123,12 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
         isResultViewExpanded = false
     }
 
-    private static func registerResults(results: [ResultData], interfaceWidth: CGFloat, showsWidth: Bool) -> [SplitedResultData] {
+    private func registerResults(results: [ResultData], interfaceWidth: CGFloat, showsWidth: Bool) -> [SplitedResultData] {
         var curSum: CGFloat = .zero
         var splited: [SplitedResultData] = []
         var curResult: [ResultData] = []
-        let font = UIFont.systemFont(ofSize: Design.fonts.resultViewFontSize(userPrefrerence: Extension.SettingProvider.resultViewFontSize) + 1)
+        let fontSize: CGFloat = Design.fonts.resultViewFontSize(userPrefrerence: Extension.SettingProvider.resultViewFontSize) + 1
+        let font: UIFont = Extension.SettingProvider.keyboardFont.customFont(size: fontSize, weight: theme.textFont) ?? .systemFont(ofSize: fontSize)
         results.forEach {[unowned font] datum in
             let width: CGFloat
             switch datum.candidate.label {

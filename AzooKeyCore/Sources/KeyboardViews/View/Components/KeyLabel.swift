@@ -20,7 +20,7 @@ public enum KeyLabelType: Sendable, Equatable {
 }
 
 public struct DirectionalKeyLabel: View {
-    public init(main: String, directions: CustardKeyDirectionalLabel, font: Font = .body, subFont: Font = .caption) {
+    public init(main: String, directions: CustardKeyDirectionalLabel, font: KeyboardTextFont, subFont: KeyboardTextFont) {
         self.main = main
         self.directions = directions
         self.font = font
@@ -29,14 +29,14 @@ public struct DirectionalKeyLabel: View {
 
     let main: String
     let directions: CustardKeyDirectionalLabel
-    let font: Font
-    let subFont: Font
+    let font: KeyboardTextFont
+    let subFont: KeyboardTextFont
 
     @ViewBuilder
-    private func optionalLabel(_ label: String?, font: Font) -> some View {
+    private func optionalLabel(_ label: String?, font: KeyboardTextFont) -> some View {
         if let label {
             Text(label)
-                .font(font)
+                .keyboardFont(font)
                 .opacity(0.6)
                 .accessibilityHidden(true)
         }
@@ -61,7 +61,7 @@ public struct DirectionalKeyLabel: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Text(main)
-                .font(font)
+                .keyboardFont(font)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -105,33 +105,37 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         Design.keyLabelScale(interfaceSize: variableStates.interfaceSize, context: variableStates.layoutContext)
     }
 
+    private var keyboardFont: KeyboardFont {
+        Extension.SettingProvider.keyboardFont
+    }
+
     public var body: some View {
         switch self.labelType {
         case let .text(text):
-            let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme, font: keyboardFont)
             Text(text)
-                .font(font)
+                .keyboardFont(font)
                 .foregroundStyle(mainKeyColor)
                 .allowsHitTesting(false)
 
         case let .symbols(symbols):
             let mainText = symbols.first!
             // 下に添える文字があるので、主の文字を一段小さくする
-            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize == .large ? .medium : self.textSize, orientation: orientation, scale: scale, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize == .large ? .medium : self.textSize, orientation: orientation, scale: scale, theme: theme, font: keyboardFont)
             let subText = symbols.dropFirst().joined()
-            let subFont = Design.fonts.keyLabelFont(text: subText, width: width, fontSize: .xsmall, orientation: orientation, scale: scale, theme: theme)
+            let subFont = Design.fonts.keyLabelFont(text: subText, width: width, fontSize: .xsmall, orientation: orientation, scale: scale, theme: theme, font: keyboardFont)
             VStack {
                 Text(mainText)
-                    .font(font)
+                    .keyboardFont(font)
                 Text(subText)
-                    .font(subFont)
+                    .keyboardFont(subFont)
                     .accessibilityHidden(true)
             }
             .foregroundStyle(mainKeyColor)
             .allowsHitTesting(false)
 
         case let .mainAndDirections(mainText, directions):
-            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme)
+            let font = Design.fonts.keyLabelFont(text: mainText, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme, font: keyboardFont)
             let directionLabels = [
                 directions.top,
                 directions.left,
@@ -141,20 +145,20 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             .compactMap { $0 }
             .filter { !$0.isEmpty }
             let subFontText = directionLabels.max(by: { $0.count < $1.count }) ?? ""
-            let subFont = Design.fonts.keyLabelFont(text: subFontText, width: width, fontSize: .xsmall, orientation: orientation, scale: scale, theme: theme)
+            let subFont = Design.fonts.keyLabelFont(text: subFontText, width: width, fontSize: .xsmall, orientation: orientation, scale: scale, theme: theme, font: keyboardFont)
             if let top = directions.top, directionLabels == [top] {
                 // 上フリックの文字だけを添えるキー。高さが足りないときは主の文字だけを表示する。
                 ViewThatFits(in: .vertical) {
                     VStack(spacing: -2) {
                         Text(top)
-                            .font(subFont)
+                            .keyboardFont(subFont)
                             .opacity(0.6)
                             .accessibilityHidden(true)
                         Text(mainText)
-                            .font(font)
+                            .keyboardFont(font)
                     }
                     Text(mainText)
-                        .font(font)
+                        .keyboardFont(font)
                 }
                 .foregroundStyle(mainKeyColor)
                 .allowsHitTesting(false)
@@ -199,8 +203,8 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         return DirectionalKeyLabel(
             main: main,
             directions: directions,
-            font: Design.fonts.keyLabelFont(text: main, width: width, maxFontSize: mainSize, theme: theme),
-            subFont: Design.fonts.keyLabelFont(text: longestSub, width: width, maxFontSize: subSize, theme: theme)
+            font: Design.fonts.keyLabelFont(text: main, width: width, maxFontSize: mainSize, theme: theme, font: keyboardFont),
+            subFont: Design.fonts.keyLabelFont(text: longestSub, width: width, maxFontSize: subSize, theme: theme, font: keyboardFont)
         )
     }
 

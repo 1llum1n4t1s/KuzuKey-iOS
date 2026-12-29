@@ -19,6 +19,11 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
 
     private var horizontalSpacing: CGFloat { 12 }
 
+    /// 候補の文字の書体
+    private var candidateFont: KeyboardTextFont {
+        Design.fonts.resultTextFont(Extension.SettingProvider.keyboardFont, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize)
+    }
+
     var body: some View {
         Group {
             if candidates.isEmpty {
@@ -56,13 +61,7 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
                     KeyboardFeedback<Extension>.click()
                     pressed(candidate: data.candidate)
                 } label: {
-                    Text(
-                        Design.fonts.forceJapaneseFont(
-                            text: value,
-                            theme: theme,
-                            userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
-                        )
-                    )
+                    CandidateText(text: value, font: candidateFont, showsWidth: false)
                 }
                 .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
                 .contextMenu {
@@ -73,14 +72,9 @@ struct SupplementaryCandidateView<Extension: ApplicationSpecificKeyboardViewExte
                     )
                 }
             } else {
-                Text(
-                    Design.fonts.forceJapaneseFont(
-                        text: value,
-                        theme: theme,
-                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
-                    )
-                )
-                .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
+                Text(Design.fonts.forceJapaneseFont(text: value))
+                    .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
+                    .keyboardFont(candidateFont)
             }
         case .systemImage(let name, let accessibilityLabel):
             Button {

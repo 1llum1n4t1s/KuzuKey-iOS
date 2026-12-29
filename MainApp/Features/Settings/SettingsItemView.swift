@@ -60,6 +60,8 @@ struct SettingsItemView: View {
             NavigationLink(value: SettingsRoute.additionalDictionary) {
                 SettingLabel(title: item.title, explanation: "変換候補に出す絵文字と顔文字を選びます。")
             }
+        case .keyboardFont:
+            KeyboardFontSettingItemView()
         case .resultFontSize:
             FontSizeSettingView(.resultViewFontSize, availableValueRange: 12 ... 24)
         case .keySound:

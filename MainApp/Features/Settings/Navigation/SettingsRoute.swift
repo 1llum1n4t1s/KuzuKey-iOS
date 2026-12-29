@@ -3,6 +3,7 @@ import SwiftUI
 enum SettingsRoute: Hashable {
     case category(SettingsCategory)
     case zenzai
+    case keyboardFont
     case userDictionary
     case dictionarySync
     case additionalDictionary
@@ -17,6 +18,8 @@ enum SettingsRoute: Hashable {
             SettingsCategoryView(category: category)
         case .zenzai:
             ZenzaiSettingView()
+        case .keyboardFont:
+            KeyboardFontSettingView()
         case .userDictionary:
             AzooKeyUserDictionaryView()
         case .dictionarySync:

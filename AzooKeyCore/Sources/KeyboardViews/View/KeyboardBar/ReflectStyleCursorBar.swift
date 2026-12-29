@@ -222,7 +222,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     return hasher.finalize()
                 }()
                 Text(verbatim: item)
-                    .font(.system(size: fontSize).bold())
+                    .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: fontSize, weight: .bold))
                     .frame(width: itemWidth)
                     .id(hash)
             }

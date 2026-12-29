@@ -13,6 +13,7 @@
 * 情報の扱い（通信、保存、権限）を変えるときは、プライバシーポリシーの日本語と英語も直します。
 * 画面の文言を加えるときは、`Resources/Localizable.xcstrings` に英語訳も加えます。設定項目は分類・説明・検索の語を `SettingsItem` にそろえます。
 * `EmojiDictionary/` は生成物なので手で直さず、[Tools/emoji-dictionary](Tools/emoji-dictionary/README.md) で作り直します。中身を変えたら `UserDictionaryUpdater.buildSource` の番号を上げます。上げないと、既存の利用者の変換用の辞書が作り直されません。
+* `KeyboardFonts/` の書体は公式の配布物のままにし、変換や字の間引きをしません（書体の名前を使い続けられなくなるため）。版を上げるときは [Tools/keyboard-fonts](Tools/keyboard-fonts/README.md) を使います。
 
 ## 検証
 

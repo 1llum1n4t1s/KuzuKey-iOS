@@ -12,7 +12,7 @@ enum SettingsItem: String, Hashable, Identifiable {
     // 辞書
     case userDictionary, dictionarySync, osUserDictionary, contactImport, additionalDictionary
     // 見た目と操作感
-    case resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
+    case keyboardFont, resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
     // 使い方とサポート
     case tips, contact, contribution, version, updateHistory, urlScheme, privacyPolicy, termsOfService, sourceCode, licenses
 
@@ -41,6 +41,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .osUserDictionary: UseOSUserDict.title
         case .contactImport: EnableContactImport.title
         case .additionalDictionary: "絵文字と顔文字"
+        case .keyboardFont: KeyboardFontSetting.title
         case .resultFontSize: ResultViewFontSize.title
         case .keySound: EnableKeySound.title
         case .keyHaptics: EnableKeyHaptics.title
@@ -82,6 +83,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .dictionarySync: ["どうき", "クラウド", "共有", "バックアップ", "フォルダー", "iCloud Drive", "OneDrive", "Google ドライブ", "Google Drive", "ログイン", "Windows", "パソコン", "PC", "連絡先", "iOSのユーザ辞書", "sync"]
         case .contactImport: ["れんらくさき", "氏名", "人名", "知り合い", "フルアクセス", "contacts"]
         case .additionalDictionary: ["えもじ", "かおもじ", "特殊文字", "辞書", "emoji"]
+        case .keyboardFont: ["書体", "字体", "ふぉんと", "ゴシック", "丸ゴシック", "等幅", "font", "typeface"] + KeyboardFont.allCases.compactMap(\.name)
         case .resultFontSize: ["フォント", "大きさ", "もじさいず", "font"]
         case .keySound: ["サウンド", "クリック音", "おと", "sound"]
         case .keyHaptics: ["バイブ", "触覚", "しんどう", "フルアクセス", "haptics"]

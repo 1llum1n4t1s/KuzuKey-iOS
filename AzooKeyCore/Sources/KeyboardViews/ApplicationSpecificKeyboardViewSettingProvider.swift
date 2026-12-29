@@ -90,6 +90,8 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
 
     static var flickSensitivity: Double { get }
     static var resultViewFontSize: Double { get }
+    /// キーと変換候補の文字の書体
+    static var keyboardFont: KeyboardFont { get }
 
     static var enableSound: Bool { get }
     static var enableHaptics: Bool { get }

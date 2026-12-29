@@ -35,7 +35,7 @@ struct SlidingDeletionPreview<Extension: ApplicationSpecificKeyboardViewExtensio
             }
         }
         .lineLimit(1)
-        .font(.system(size: height * 0.38))
+        .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: height * 0.38))
         .foregroundStyle(theme.resultTextColor.color)
         .padding(.leading, 12)
         .padding(.trailing, max(12, deletion.trailingInset))

@@ -30,6 +30,11 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         ) * 0.6
     }
 
+    /// 候補の文字の書体
+    private var candidateFont: KeyboardTextFont {
+        Design.fonts.resultTextFont(Extension.SettingProvider.keyboardFont, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize)
+    }
+
     private var hitHeight: CGFloat {
         Design.keyboardBarAreaHeight(
             interfaceHeight: variableStates.interfaceSize.height,
@@ -72,11 +77,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                             }, label: {
                                                 CandidateText(
                                                     text: value,
-                                                    attributedText: Design.fonts.forceJapaneseFont(
-                                                        text: value,
-                                                        theme: theme,
-                                                        userSizePrefrerence: Extension.SettingProvider.resultViewFontSize
-                                                    ),
+                                                    font: candidateFont,
                                                     showsWidth: showsWidth
                                                 )
                                             })
@@ -88,8 +89,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                             }
                                             .id(data.id)
                                         } else {
-                                            Text(Design.fonts.forceJapaneseFont(text: value, theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
+                                            Text(Design.fonts.forceJapaneseFont(text: value))
                                                 .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
+                                                .keyboardFont(candidateFont)
                                                 .offset(y: variableStates.barContentOffset)
                                         }
                                     case .systemImage(let name, let accessibilityLabel):

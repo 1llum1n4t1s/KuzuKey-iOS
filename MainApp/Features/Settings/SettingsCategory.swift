@@ -31,7 +31,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .inputMethod, .dictionary: nil
         case .conversion: "ライブ変換、Zenzai、変換候補、学習"
-        case .appearance: "文字サイズ、音と振動、片手モード"
+        case .appearance: "フォント、文字サイズ、音と振動、片手モード"
         case .support: "使い方、お問い合わせ、アプリの情報"
         }
     }
@@ -65,7 +65,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
             .init(title: "絵文字と顔文字", items: [.additionalDictionary])
         ]
         case .appearance: [
-            .init(title: "文字サイズ", items: [.resultFontSize]),
+            .init(title: "文字", items: [.keyboardFont, .resultFontSize]),
             .init(title: "音と振動", items: [.keySound, .keyHaptics]),
             .init(title: "片手モード", items: [.oneHandedMode]),
             .init(title: "コピーの履歴", items: [.clipboardHistory, .pastePermission])

@@ -69,13 +69,18 @@ struct CandidateText: View {
     static let markWidth: CGFloat = 12
 
     let text: String
-    let attributedText: AttributedString
+    let font: KeyboardTextFont
     let showsWidth: Bool
+
+    private var label: some View {
+        Text(Design.fonts.forceJapaneseFont(text: text))
+            .keyboardFont(font)
+    }
 
     var body: some View {
         if showsWidth, let width = CandidateCharacterWidth(text) {
             HStack(alignment: .top, spacing: 2) {
-                Text(attributedText)
+                label
                 Text(verbatim: width.mark)
                     .font(.system(size: 9))
                     .fixedSize()
@@ -85,7 +90,7 @@ struct CandidateText: View {
             .accessibilityElement(children: .combine)
             .accessibilityValue(Text(width.name))
         } else {
-            Text(attributedText)
+            label
         }
     }
 }

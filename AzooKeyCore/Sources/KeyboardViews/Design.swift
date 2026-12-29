@@ -397,19 +397,14 @@ public enum Design {
             Font.system(size: fontSize ?? resultViewFontSize(userPrefrerence: userSizePrefrerence)).weight(theme.textFont.weight)
         }
 
+        /// 変換候補の文字の書体。候補に並ぶアイコンには`resultViewFont`を使う。
+        @MainActor func resultTextFont(_ font: KeyboardFont, theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat) -> KeyboardTextFont {
+            font.textFont(size: resultViewFontSize(userPrefrerence: userSizePrefrerence), weight: theme.textFont)
+        }
+
         func forceJapaneseFont(text: String) -> AttributedString {
             var attributedString = AttributedString(text)
             attributedString.languageIdentifier = "ja"
-            return attributedString
-        }
-
-        func forceJapaneseFont(text: String, theme: ThemeData<some ApplicationSpecificTheme>, userSizePrefrerence: CGFloat) -> AttributedString {
-            let baseFont = self.resultViewFont(theme: theme, userSizePrefrerence: userSizePrefrerence)
-
-            var attributedString = AttributedString(text)
-            attributedString.languageIdentifier = "ja"
-            attributedString.font = baseFont
-
             return attributedString
         }
 
@@ -458,9 +453,10 @@ public enum Design {
             }
         }
 
-        private func fittingFontSize(for text: String, width: CGFloat, maxFontSize: CGFloat) -> CGFloat {
+        @MainActor private func fittingFontSize(for text: String, width: CGFloat, maxFontSize: CGFloat, font: KeyboardFont, weight: ThemeFontWeight) -> CGFloat {
             func fits(_ size: CGFloat) -> Bool {
-                text.size(withAttributes: [.font: UIFont.systemFont(ofSize: size, weight: .regular)]).width < width * 0.95
+                let measured: UIFont = font.customFont(size: size, weight: weight) ?? .systemFont(ofSize: size, weight: .regular)
+                return text.size(withAttributes: [.font: measured]).width < width * 0.95
             }
             if fits(maxFontSize) {
                 return maxFontSize
@@ -478,13 +474,14 @@ public enum Design {
             return CGFloat(lowerBound)
         }
 
-        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, orientation: KeyboardOrientation, scale: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
+        @MainActor func keyLabelFont(text: String, width: CGFloat, fontSize: LabelFontSizeStrategy, orientation: KeyboardOrientation, scale: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>, font: KeyboardFont) -> KeyboardTextFont {
             let maxFontSize = standardKeyFontSize(for: text, strategy: fontSize, orientation: orientation, scale: scale)
-            return keyLabelFont(text: text, width: width, maxFontSize: maxFontSize, theme: theme)
+            return keyLabelFont(text: text, width: width, maxFontSize: maxFontSize, theme: theme, font: font)
         }
 
-        @MainActor func keyLabelFont(text: String, width: CGFloat, maxFontSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>) -> Font {
-            Font.system(size: fittingFontSize(for: text, width: width, maxFontSize: maxFontSize), weight: theme.textFont.weight, design: .default)
+        @MainActor func keyLabelFont(text: String, width: CGFloat, maxFontSize: CGFloat, theme: ThemeData<some ApplicationSpecificTheme>, font: KeyboardFont) -> KeyboardTextFont {
+            let size = fittingFontSize(for: text, width: width, maxFontSize: maxFontSize, font: font, weight: theme.textFont)
+            return font.textFont(size: size, weight: theme.textFont)
         }
     }
 

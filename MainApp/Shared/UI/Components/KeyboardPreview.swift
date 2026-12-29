@@ -114,6 +114,7 @@ struct KeyboardPreview: View {
     @State private var measuredDisplayWidth: CGFloat = 0
     @State private var variableStates: VariableStates
     @State private var showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
+    @State private var keyboardFont = AzooKeySettingProvider.keyboardFont
 
     init(
         theme: AzooKeyTheme? = nil,
@@ -207,12 +208,16 @@ struct KeyboardPreview: View {
                 updateCurrentLayout()
             }
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
-                // 同じ画面で変えられる数字の段とフリックガイドを、すぐに見本へ反映する
+                // 同じ画面で変えられる数字の段、フリックガイド、書体を、すぐに見本へ反映する
                 let showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
-                guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow || self.showsFlickGuide != showsFlickGuide else {
+                let keyboardFont = AzooKeySettingProvider.keyboardFont
+                guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow
+                    || self.showsFlickGuide != showsFlickGuide
+                    || self.keyboardFont != keyboardFont else {
                     return
                 }
                 self.showsFlickGuide = showsFlickGuide
+                self.keyboardFont = keyboardFont
                 variableStates.settingsDidChange()
                 updateCurrentLayout()
             }

@@ -236,6 +236,13 @@ struct OpenSourceSoftwaresLicenseView: View {
                     FallbackLink(verbatim: "Unicode CLDR", destination: "https://github.com/unicode-org/cldr")
                     Text(verbatim: license_unicode)
                 }
+                if let license = KeyboardFont.licenseText {
+                    Section {
+                        Text("フォント").font(.title).padding()
+                        Text("本アプリケーションはキーボードの文字に次のフォントを使用しています。")
+                        Text(verbatim: license)
+                    }
+                }
                 Section {
                     Text(verbatim: "japanese-word2vec-model-builder").font(.title).padding()
                     Text("本アプリケーションは変換精度の向上のためjapanese-word2vec-model-builderを使用しています。")

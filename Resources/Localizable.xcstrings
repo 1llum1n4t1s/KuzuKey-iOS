@@ -1991,16 +1991,6 @@
         }
       }
     },
-    "文字サイズ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text Size"
-          }
-        }
-      }
-    },
     "新しく覚えない" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2403,6 +2393,215 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Integers"
+          }
+        }
+      }
+    },
+    "キーボードのフォント" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keyboard Font"
+          }
+        }
+      }
+    },
+    "キーと変換候補の文字のフォントを選びます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the font for keys and conversion candidates."
+          }
+        }
+      }
+    },
+    "フォント、文字サイズ、音と振動、片手モード" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Font, text size, sound and vibration, one-handed mode"
+          }
+        }
+      }
+    },
+    "iOS標準" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS Standard"
+          }
+        }
+      }
+    },
+    "フォント" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonts"
+          }
+        }
+      }
+    },
+    "等幅フォント" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monospaced Fonts"
+          }
+        }
+      }
+    },
+    "文字の太さは、選んでいる着せ替えに合わせます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The font weight follows the theme you are using."
+          }
+        }
+      }
+    },
+    "iOSのキーボードと同じ文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The same letters as the iOS keyboard."
+          }
+        }
+      }
+    },
+    "読みやすく、現代的な印象の文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Easy to read, with a modern look."
+          }
+        }
+      }
+    },
+    "癖がなく、どの大きさでも整って見えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neutral and well balanced at any size."
+          }
+        }
+      }
+    },
+    "やや幅が広く、すっきりした丸みのある文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slightly wide, with clean, rounded shapes."
+          }
+        }
+      }
+    },
+    "線の端が丸い、柔らかな丸ゴシックです。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A soft rounded gothic with round stroke ends."
+          }
+        }
+      }
+    },
+    "直線的で、すっきりした文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Clean letters with straight strokes."
+          }
+        }
+      }
+    },
+    "伝統的なゴシック体を、今風に整えた文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A traditional gothic with a modern finish."
+          }
+        }
+      }
+    },
+    "丸みがあり、親しみやすい文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rounded and friendly."
+          }
+        }
+      }
+    },
+    "濁点と半濁点を見分けやすい文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes ゛ and ゜ easy to tell apart."
+          }
+        }
+      }
+    },
+    "IBM Plex Sans JPの仲間で、英数字の形がはっきりしています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A relative of IBM Plex Sans JP with distinct letters and digits."
+          }
+        }
+      }
+    },
+    "プログラミング用の英数字を組み合わせた文字です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Combines Japanese letters with a coding typeface."
+          }
+        }
+      }
+    },
+    "本アプリケーションはキーボードの文字に次のフォントを使用しています。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This application uses the following fonts for the keyboard."
           }
         }
       }
@@ -5795,17 +5994,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Size & Sound"
-          }
-        }
-      }
-    },
-    "文字サイズ、音と振動、片手モード" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Text size, sound and vibration, one-handed mode"
           }
         }
       }

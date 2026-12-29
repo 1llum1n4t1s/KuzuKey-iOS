@@ -18,7 +18,7 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 | `AzooKeyCore/SwiftUIUtils` | SwiftUI の共通部品 |
 | `azooKeyTests/`、`MainAppUITests/`、`AzooKeyCore/Tests/` | テスト |
 
-変換エンジンは外部パッケージ [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) で、`Package.swift` で revision を固定し、`ZenzaiCPU` trait を使う。Zenzai のモデルはサブモジュールから取り込む。絵文字の辞書（`EmojiDictionary/`）は、`Tools/emoji-dictionary` が Unicode・CLDR・Mozc のデータから作る。変換エンジンに付属する azooKey の絵文字辞書は使わず、`Keyboard` のビルドの最後に配布物から除く。
+変換エンジンは外部パッケージ [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) で、`Package.swift` で revision を固定し、`ZenzaiCPU` trait を使う。Zenzai のモデルはサブモジュールから取り込む。絵文字の辞書（`EmojiDictionary/`）は、`Tools/emoji-dictionary` が Unicode・CLDR・Mozc のデータから作る。変換エンジンに付属する azooKey の絵文字辞書は使わず、`Keyboard` のビルドの最後に配布物から除く。キーボードで選べる書体（`KeyboardFonts/`）は、`Tools/keyboard-fonts` が公式の配布物から取り出したもので、キーボード拡張にだけ入れる。本体アプリは、見本を描くときに拡張の中のファイルを読む。
 
 ## データの流れ
 
