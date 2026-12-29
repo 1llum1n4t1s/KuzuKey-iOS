@@ -516,11 +516,31 @@ struct TabManagerTests {
 
     @Test func symbolColumnsKeepHalfAndFullWidthPairsTogether() {
         for width: CGFloat in [105, 305, 345, 387, 859] {
-            #expect(SymbolListCategory.width.columnCount(gridWidth: width) % 2 == 0)
-            #expect(SymbolListCategory.domains.columnCount(gridWidth: width) > 0)
+            for section in SymbolListCategory.allCases.flatMap(\.sections) {
+                let count = section.columnCount(gridWidth: width)
+                #expect(section.isWide ? count > 0 : count % 2 == 0)
+            }
         }
         for category in SymbolListCategory.allCases {
             #expect(Set(category.symbols).count == category.symbols.count)
+            #expect(category.sections.flatMap(\.symbols) == category.symbols)
         }
+    }
+
+    /// 顔文字は、変換で別の字にならないように確定した文字として入れること
+    @Test func kaomojiIsInsertedDirectly() {
+        for face in SymbolListCategory.kaomoji.symbols {
+            #expect(ActionType.inputSymbol(face) == [.input(face, simplyInsert: true)])
+        }
+        #expect(ActionType.inputSymbol("α") == [.input("α")])
+    }
+
+    /// 履歴で、顔文字のような長い文字列が記号と同じ狭いボタンに入らないこと
+    @Test func recentSymbolsSeparateLongTexts() {
+        let sections = SymbolListSection.recent(["α", "(^_^)", "「」", ".com", "√"])
+        #expect(sections.map(\.symbols) == [["α", "「」", "√"], ["(^_^)", ".com"]])
+        #expect(sections.map(\.isWide) == [false, true])
+        #expect(SymbolListSection.recent(["(^_^)"]).map(\.isWide) == [true])
+        #expect(SymbolListSection.recent([]).isEmpty)
     }
 }

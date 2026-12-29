@@ -105,9 +105,10 @@ public extension ActionType {
 
     /// 一覧から選んだ記号を入力する操作。
     /// カッコの組は未確定にすると、ライブ変換でカーソルを戻せないので、直接入力する。
+    /// 顔文字も、中の英字や記号が変換で別の字にならないように直接入力する。
     static func inputSymbol(_ symbol: String) -> [Self] {
         let cursorActions = self.cursorActions(afterInserting: symbol)
-        return [.input(symbol, simplyInsert: !cursorActions.isEmpty)] + cursorActions
+        return [.input(symbol, simplyInsert: !cursorActions.isEmpty || Kaomoji.contains(symbol))] + cursorActions
     }
 
     /// 直前の削除を取り消せなくする操作かどうか。

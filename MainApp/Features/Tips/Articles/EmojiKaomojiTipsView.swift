@@ -9,7 +9,8 @@ struct EmojiKaomojiTipsView: View {
                 TipsStep(1, "キーの上に並ぶ顔のボタンを押すと絵文字、「記号」を押すと記号の一覧が開きます。") {
                     TipsKeyFigure(.image("face.smiling"), .press)
                 }
-                TipsStep(2, "同じボタンをもう一度押すと、元のキーボードに戻ります。")
+                TipsStep(2, "「記号」の下の段で「(^^)」を選ぶと、顔文字が並びます。")
+                TipsStep(3, "同じボタンをもう一度押すと、元のキーボードに戻ります。")
             } header: {
                 Text("一覧から選ぶ")
             }

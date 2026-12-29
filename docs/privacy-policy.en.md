@@ -1,6 +1,6 @@
 # KuzuKey Privacy Policy
 
-Last updated: December 28, 2026
+Last updated: December 30, 2026
 
 [日本語](privacy-policy.md)
 
@@ -19,7 +19,7 @@ Except for "User dictionary sync" below, the following information is used only 
 | Text being typed and the text around the cursor | Kana-kanji conversion, predictions, and emoji suggestions. On supported devices, emoji suggestions may use Apple's on-device language model | Not stored |
 | What the keyboard learns from the conversions you confirm | Ordering of conversion candidates | Stored. You can turn it off or reset it in the settings |
 | User dictionary, settings, and themes (including photos you choose) | Conversion and appearance | Stored. You can edit or delete them in the App |
-| Emoji and symbols you use often, and the skin tones you choose | Order and appearance of the lists | Stored |
+| Emoji, symbols, and kaomoji you use often, and the skin tones you choose | Order and appearance of the lists | Stored |
 | Words that iOS provides to keyboards (such as your text replacements and the first and last names in your contacts) | Conversion candidates. Not used if you turn off "Also use the iOS user dictionary" in the "Dictionaries" tab (on by default). Also used for syncing if you turn on "iOS User Dictionary" in "Sync with Other Devices" | If you turn on the sync option, the list and a sync record are stored on your device. When you turn it off, the list is removed, but records of deleted words remain |
 | Names and organization names in your contacts, with their phonetic readings | Conversion candidates. Also used for syncing if you turn on "Contact Names" in "Sync with Other Devices". The App reads your contacts directly only when you turn on one of these settings and allow access to contacts (conversion candidates also need full access) | Stored on your device as a sync record if you turn on the sync option. Records of deleted words remain after you turn it off |
 | Copied text | Copy history of the keyboard. Used only when you turn on the setting and allow full access. In the App itself, copied text is read when you use a paste button | Only the copy history is stored. It is deleted when you turn the setting off |

@@ -16,18 +16,12 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
         .init(variableStates)
     }
 
-    private var columnCount: Int {
-        let scale: CGFloat = Design.usesPhoneLayout(context: variableStates.layoutContext) ? 1 : 1.35
-        return selectedCategory.columnCount(gridWidth: metrics.gridWidth / scale)
+    private var scale: CGFloat {
+        Design.usesPhoneLayout(context: variableStates.layoutContext) ? 1 : 1.35
     }
 
-    private var cellSize: CGSize {
-        let scale: CGFloat = Design.usesPhoneLayout(context: variableStates.layoutContext) ? 1 : 1.35
-        return .init(width: metrics.gridWidth / CGFloat(columnCount), height: 44 * scale)
-    }
-
-    private var symbols: [String] {
-        selectedCategory == .recent ? recentSymbols : selectedCategory.symbols
+    private var sections: [SymbolListSection] {
+        selectedCategory == .recent ? SymbolListSection.recent(recentSymbols) : selectedCategory.sections
     }
 
     var body: some View {
@@ -54,15 +48,13 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
 
     private var symbolList: some View {
         ScrollView(.vertical) {
-            if symbols.isEmpty {
+            let sections = self.sections
+            if sections.isEmpty {
                 PaletteEmptyHistory<Extension>(message: "使った記号がここに並びます")
             }
-            LazyVGrid(
-                columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
-                spacing: 0
-            ) {
-                ForEach(symbols, id: \.self) { symbol in
-                    symbolButton(symbol)
+            LazyVStack(spacing: 0) {
+                ForEach(sections) { section in
+                    self.sectionView(section)
                 }
             }
         }
@@ -70,7 +62,30 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
         .id(selectedCategory)
     }
 
-    private func symbolButton(_ symbol: String) -> some View {
+    @ViewBuilder
+    private func sectionView(_ section: SymbolListSection) -> some View {
+        let columnCount = section.columnCount(gridWidth: metrics.gridWidth / scale)
+        let cellSize = CGSize(width: metrics.gridWidth / CGFloat(columnCount), height: 44 * scale)
+        if let title = section.title {
+            Text(title)
+                .font(.system(size: 13 * scale))
+                .foregroundStyle(theme.resultTextColor.color)
+                .frame(width: max(0, metrics.gridWidth - 5), alignment: .leading)
+                .padding(.top, 8)
+                .padding(.bottom, 2)
+                .accessibilityAddTraits(.isHeader)
+        }
+        LazyVGrid(
+            columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
+            spacing: 0
+        ) {
+            ForEach(section.symbols, id: \.self) { symbol in
+                symbolButton(symbol, cellSize: cellSize)
+            }
+        }
+    }
+
+    private func symbolButton(_ symbol: String, cellSize: CGSize) -> some View {
         Button {
             KeyboardFeedback<Extension>.click()
             variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { value in
@@ -80,8 +95,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
         } label: {
             Text(symbol)
                 .font(.system(size: symbol.count > 2 ? 15 : 21))
-                // 履歴の狭いボタンでも、長い文字列を途中で切らない
-                .lineLimit(symbol.count > 8 ? 2 : 1)
+                .lineLimit(1)
                 .minimumScaleFactor(0.4)
                 .foregroundStyle(theme.textColor.color)
                 .padding(.horizontal, 2)
@@ -133,21 +147,52 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     }
 }
 
+/// 一覧の中のまとまり。顔文字やドメインのような長い文字列は、幅の広いボタンで並べる。
+struct SymbolListSection: Identifiable {
+    let id: Int
+    var title: LocalizedStringKey?
+    let symbols: [String]
+    let isWide: Bool
+
+    /// 全角と半角の組が横に並ぶように、狭いボタンの列は偶数にする。
+    func columnCount(gridWidth: CGFloat) -> Int {
+        let count = Int(gridWidth / (isWide ? 110 : 42))
+        return isWide ? max(1, count) : max(2, count / 2 * 2)
+    }
+
+    /// 履歴は、1文字の記号と長い文字列を分けて並べる。
+    static func recent(_ symbols: [String]) -> [Self] {
+        let isLong: (String) -> Bool = { $0.count > 3 }
+        return [
+            Self(id: 0, symbols: symbols.filter { !isLong($0) }, isWide: false),
+            Self(id: 1, symbols: symbols.filter(isLong), isWide: true),
+        ].filter { !$0.symbols.isEmpty }
+    }
+}
+
 enum SymbolListCategory: CaseIterable {
     case recent
     case common
+    case kaomoji
     case width
     case brackets
     case arrows
+    case greek
+    case math
+    case units
     case domains
 
     var title: LocalizedStringKey {
         switch self {
         case .recent: "履歴"
         case .common: "常用"
+        case .kaomoji: "顔文字"
         case .width: "全角半角"
         case .brackets: "カッコ"
         case .arrows: "矢印"
+        case .greek: "ギリシャ文字"
+        case .math: "数学"
+        case .units: "数字と単位"
         case .domains: "ドメイン"
         }
     }
@@ -157,24 +202,36 @@ enum SymbolListCategory: CaseIterable {
         switch self {
         case .recent: nil
         case .common: "♪☆"
+        case .kaomoji: "(^^)"
         case .width: "Ａa"
         case .brackets: "「」"
         case .arrows: "→"
+        case .greek: "αβ"
+        case .math: "√∑"
+        case .units: "①"
         case .domains: ".com"
         }
     }
 
-    /// 全角と半角の組が横に並ぶように、列は偶数にする。長い文字列の分類は幅を広く取る。
-    func columnCount(gridWidth: CGFloat) -> Int {
-        let width: CGFloat = self == .domains ? 110 : 42
-        let count = Int(gridWidth / width)
-        return self == .domains ? max(1, count) : max(2, count / 2 * 2)
+    var sections: [SymbolListSection] {
+        switch self {
+        case .recent:
+            []
+        case .kaomoji:
+            Kaomoji.groups.enumerated().map { index, group in
+                SymbolListSection(id: index, title: group.title, symbols: group.faces, isWide: true)
+            }
+        default:
+            [SymbolListSection(id: 0, symbols: symbols, isWide: self == .domains)]
+        }
     }
 
     var symbols: [String] {
         switch self {
         case .recent:
             []
+        case .kaomoji:
+            Kaomoji.groups.flatMap(\.faces)
         // 全角と半角の両方がある記号は、全角、半角の順に隣り合わせる。段をまたがないように、組は偶数番目から始める
         case .common:
             [
@@ -197,7 +254,10 @@ enum SymbolListCategory: CaseIterable {
                 "▽", "▼", "□", "■",
                 "◇", "◆", "÷", "±",
                 "≠", "∞", "℃", "°",
-                "♀", "♂",
+                "♀", "♂", "♬", "♩",
+                "♭", "♯", "✓", "•",
+                "†", "‡", "§", "¶",
+                "々", "〆", "‥", "―",
             ]
         case .width:
             [
@@ -240,6 +300,50 @@ enum SymbolListCategory: CaseIterable {
                 "⇔", "↔", "↕", "⇄",
                 "↩", "↪", "↻", "↺",
                 "➡", "⬅", "⬆", "⬇",
+            ]
+        // 大文字、小文字の順に隣り合わせる
+        case .greek:
+            [
+                "Α", "α", "Β", "β", "Γ", "γ", "Δ", "δ",
+                "Ε", "ε", "Ζ", "ζ", "Η", "η", "Θ", "θ",
+                "Ι", "ι", "Κ", "κ", "Λ", "λ", "Μ", "μ",
+                "Ν", "ν", "Ξ", "ξ", "Ο", "ο", "Π", "π",
+                "Ρ", "ρ", "Σ", "σ", "Τ", "τ", "Υ", "υ",
+                "Φ", "φ", "Χ", "χ", "Ψ", "ψ", "Ω", "ω",
+                "ς", "ϕ", "ϑ", "ϵ",
+            ]
+        case .math:
+            [
+                "＋", "+", "－", "-", "＝", "=", "％", "%",
+                "＜", "<", "＞", ">",
+                "±", "∓", "×", "÷", "≠", "≒", "≈", "≡",
+                "≦", "≧", "≤", "≥", "≪", "≫", "∝", "∞",
+                "√", "∛", "∑", "∏", "∫", "∬", "∮", "∂",
+                "∇", "′", "″", "°", "∠", "⊥", "∥", "∽",
+                "≅", "⌒", "∴", "∵", "∈", "∋", "∉", "∅",
+                "⊂", "⊃", "⊆", "⊇", "⊄", "⊊", "∪", "∩",
+                "∧", "∨", "¬", "⇒", "⇔", "∀", "∃", "∄",
+                "⊕", "⊖", "⊗", "⊙", "ℕ", "ℤ", "ℚ", "ℝ",
+                "ℂ", "ℵ", "ℏ", "ℓ", "⁰", "¹", "²", "³",
+                "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "⁺", "⁻",
+                "ⁿ", "ˣ", "₀", "₁", "₂", "₃", "₄", "₅",
+                "₆", "₇", "₈", "₉", "₊", "₋", "ₙ", "ₓ",
+                "½", "⅓", "⅔", "¼", "¾", "⅕", "⅙", "⅛",
+            ]
+        case .units:
+            [
+                "①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧",
+                "⑨", "⑩", "⑪", "⑫", "⑬", "⑭", "⑮", "⑯",
+                "⑰", "⑱", "⑲", "⑳",
+                "Ⅰ", "Ⅱ", "Ⅲ", "Ⅳ", "Ⅴ", "Ⅵ", "Ⅶ", "Ⅷ",
+                "Ⅸ", "Ⅹ", "ⅰ", "ⅱ", "ⅲ", "ⅳ", "ⅴ", "ⅵ",
+                "ⅶ", "ⅷ", "ⅸ", "ⅹ",
+                "℃", "℉", "°", "‰", "㎜", "㎝", "㎞", "㏊",
+                "㎡", "㎥", "㎎", "㎏", "㏄", "㎖", "㍑", "㌘",
+                "Å", "Ω", "µ", "㎐",
+                "€", "£", "¢", "₩", "₹", "₿", "№", "℡",
+                "㈱", "㈲", "㊤", "㊦", "㊧", "㊨", "©", "®",
+                "™", "℠",
             ]
         case .domains:
             [
