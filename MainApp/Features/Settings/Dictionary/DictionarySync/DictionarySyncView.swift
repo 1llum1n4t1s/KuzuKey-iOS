@@ -75,8 +75,11 @@ struct DictionarySyncView: View {
         .navigationTitle(Text(SettingsItem.dictionarySync.title))
         .navigationBarTitleDisplayMode(.inline)
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
-            if case let .success(url) = result {
+            switch result {
+            case let .success(url):
                 sync.chooseFolder(url)
+            case .failure:
+                sync.folderSelectionFailed()
             }
         }
         .onAppear {
@@ -93,7 +96,7 @@ struct DictionarySyncView: View {
             if keyboardConfiguration.hasFullAccess {
                 Toggle(isOn: Binding(get: { systemDictionary.value }, set: { newValue in
                     systemDictionary.value = newValue
-                    sync.sync(force: true)
+                    sync.sourceChanged(.systemDictionary, isOn: newValue)
                 })) {
                     SettingLabel(title: SyncsSystemDictionary.title, explanation: SyncsSystemDictionary.explanation)
                 }
@@ -134,7 +137,7 @@ struct DictionarySyncView: View {
             }
             contacts.value = newValue && DictionarySyncManager.canReadContacts
             reload()
-            sync.sync(force: true)
+            sync.sourceChanged(.contacts, isOn: contacts.value)
         }
     }
 
@@ -204,13 +207,10 @@ struct DictionarySyncView: View {
                 LabeledContent {
                     Text("\(unsharedCount)語")
                 } label: {
-                    HStack {
-                        Text("この端末だけで使う単語")
-                        HelpAlertButton(
-                            title: "この端末だけで使う単語",
-                            explanation: "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は同期しません。"
-                        )
-                    }
+                    SettingLabel(
+                        title: "この端末だけで使う単語",
+                        explanation: "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は同期しません。"
+                    )
                 }
             }
         } header: {

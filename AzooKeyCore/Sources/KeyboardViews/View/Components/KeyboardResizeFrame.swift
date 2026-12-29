@@ -40,7 +40,6 @@ struct KeyboardResizeBounds: Equatable {
     /// 指を動かしている間に高さが変わると枠がずれるので、広げられる分を先に確保する。
     static func regionHeight(currentHeight: CGFloat, defaultHeight: CGFloat, screenHeight: CGFloat) -> CGFloat {
         let expandable = min(defaultHeight * 1.5, screenHeight * 0.9 - toolbarHeight)
-        // 画面からはみ出すと、上に並べたボタンを押せない
         return min(toolbarHeight + max(currentHeight, expandable), screenHeight * 0.9)
     }
 
@@ -118,7 +117,6 @@ struct KeyboardResizeBounds: Equatable {
     }
 
     func alignment(of frame: KeyboardResizeFrame) -> Alignment? {
-        // 計算の誤差を同じ位置とみなす
         if frame.size.width >= containerWidth - 0.1 {
             return .full
         }

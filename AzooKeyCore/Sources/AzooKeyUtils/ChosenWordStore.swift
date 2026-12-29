@@ -39,7 +39,6 @@ public final class ChosenWordStore {
     public func record(reading: String, shown: String, converted: String, committed: String) {
         let isLed = self.word(for: reading) == shown
         if shown == committed {
-            // 先頭のまま確定した表記は、前後の文章で変わる変換を固定しないように、新しくは覚えない
             guard isLed else {
                 return
             }
@@ -49,7 +48,6 @@ public final class ChosenWordStore {
                 }
             }
         } else if converted == committed {
-            // 変換がもともと先頭にする表記へ戻したら、変換に任せる
             self.update { entries in
                 entries.removeAll { $0.reading == reading }
             }
@@ -58,7 +56,6 @@ public final class ChosenWordStore {
                 let previous = entries.last { $0.reading == reading && $0.word == committed }?.count ?? 0
                 let entry = Entry(reading: reading, word: committed, count: previous + 1)
                 entries.removeAll {
-                    // 1度だけのカタカナは、繰り返し使った表記とは入れ替えない
                     $0.reading == reading && ($0.word == committed || entry.isEstablished || $0.count < 2)
                 }
                 entries.append(entry)
@@ -105,7 +102,6 @@ public final class ChosenWordStore {
     private func readFile() -> [Entry]? {
         do {
             let data = try Data(contentsOf: self.fileURL)
-            // 中身が壊れていれば、空として作り直す
             return (try? JSONDecoder().decode([Entry].self, from: data)) ?? []
         } catch CocoaError.fileReadNoSuchFile {
             return []
@@ -115,12 +111,10 @@ public final class ChosenWordStore {
     }
 
     private func update(_ body: (inout [Entry]) -> Void) {
-        // 別のアプリで開いたキーボードの記録を上書きしないように、読み直してから変える
         let stored = self.readFile()
         var entries = stored ?? self.loadedEntries()
         body(&entries)
         self.cache = entries
-        // 一時的に読めないだけのファイルを、空の記録で上書きしない。変わらなければ書かない
         guard let stored, entries != stored, let data = try? JSONEncoder().encode(entries) else {
             return
         }

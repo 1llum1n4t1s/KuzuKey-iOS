@@ -79,7 +79,6 @@ enum KuzuKeyTheme: Int, CaseIterable {
             textColor: color(text),
             textFont: .regular,
             resultTextColor: color(text),
-            // 背景画像があるときは、候補の後ろにも画像を見せる
             resultBackgroundColor: picture == .none ? color(background) : .color(.white.opacity(0)),
             borderColor: border.map(color) ?? .color(.clear),
             borderWidth: 1,

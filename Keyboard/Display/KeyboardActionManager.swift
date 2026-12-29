@@ -171,9 +171,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         self.multiTapInput.reset()
         if let candidate = candidate as? Candidate {
             self.inputManager.complete(candidate: candidate)
-            // 変換器は「［］」や「“”」などのカッコの組には操作を付けない
-            let actions = candidate.actions.isEmpty ? ActionType.cursorActions(afterInserting: candidate.text) : candidate.actions.map(\.action)
-            self.registerActions(actions, variableStates: variableStates)
+            self.registerActions(self.inputManager.cursorActions(afterCompleting: candidate), variableStates: variableStates)
         } else if let candidate = candidate as? ReplacementCandidate {
             self.inputManager.replaceLastCharacters(table: [candidate.target: candidate.replace], inputStyle: .direct)
             variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { item in
@@ -272,7 +270,6 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 if let candidate = candidate as? Candidate,
                    requireSetResult,
                    self.inputManager.completeAndStartNewComposition(candidate: candidate, with: input, simpleInsert: simpleInsert, inputStyle: variableStates.inputStyle) {
-                    self.registerActions(candidate.actions.map(\.action), variableStates: variableStates)
                     let (left, center, right) = self.inputManager.getSurroundingText()
                     let target = variableStates.tabManager.existentialTab().replacementTarget
                     if !target.isEmpty {

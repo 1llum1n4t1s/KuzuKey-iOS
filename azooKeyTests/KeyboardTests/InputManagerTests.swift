@@ -253,6 +253,53 @@ extension KeyboardExtensionTests {
             }
         }
 
+        private func bracketCandidate(composingCount: ComposingCount) -> Candidate {
+            // 変換器がカーソルの移動を付けない組
+            Candidate(
+                text: "［］",
+                value: -18,
+                composingCount: composingCount,
+                lastMid: MIDData.一般.mid,
+                data: [.init(word: "［］", ruby: "カッコ", cid: CIDData.一般名詞.cid, mid: MIDData.一般.mid, value: -18)]
+            )
+        }
+
+        @Test func typingAfterABracketCandidateContinuesInside() {
+            withLiveConversion {
+                let (manager, proxy) = makeComposition(prefix: "今日は")
+                let candidate = bracketCandidate(composingCount: .inputCount(manager.composingText.input.count))
+                // 続きの文字と一緒に確定すると、カッコの外に入る
+                #expect(!manager.completeAndStartNewComposition(candidate: candidate, with: "あ", inputStyle: .direct))
+                manager.complete(candidate: candidate)
+                #expect(manager.cursorActions(afterCompleting: candidate) == [.moveCursor(-1)])
+                manager.moveCursor(count: -1)
+                manager.input(text: "あ", requireSetResult: false, inputStyle: .direct)
+                #expect(manager.composingText.convertTarget == "あ")
+                #expect(proxy.documentContextBeforeInput?.hasPrefix("今日は［") == true)
+                #expect(proxy.documentContextAfterInput == "］")
+            }
+        }
+
+        @Test func enterMovesTheCursorInsideConvertedBrackets() {
+            withLiveConversion {
+                let (manager, proxy) = makeComposition(prefix: "")
+                let candidate = bracketCandidate(composingCount: .inputCount(manager.composingText.input.count))
+                manager.liveConversionManager.setLastUsedCandidate(candidate)
+                #expect(manager.enter() == [.moveCursor(-1)])
+                #expect(proxy.documentContextBeforeInput == "［］")
+            }
+        }
+
+        @Test func bracketsBeforeRemainingTextDoNotMoveTheCursor() throws {
+            try withLearning { manager, _ in
+                manager.input(text: "かっこのはな", requireSetResult: false, inputStyle: .direct)
+                let candidate = bracketCandidate(composingCount: .inputCount(3))
+                manager.complete(candidate: candidate)
+                #expect(manager.composingText.convertTarget == "のはな")
+                #expect(manager.cursorActions(afterCompleting: candidate).isEmpty)
+            }
+        }
+
         @Test func deleteBunsetsuFollowsTheDisplayedClauseAndTheDocument() {
             withLiveConversion {
                 let (manager, _) = makeComposition(prefix: "")

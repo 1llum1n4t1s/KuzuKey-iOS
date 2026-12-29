@@ -39,18 +39,22 @@ private struct PressLifecycle: Sendable {
             case secondPressStarted
             case secondPressCompleted
         }
+        /// 1回目を離してから2回目を押すまでと、1回ごとに押している時間の上限。普通の速さの連打を2回押しとして受け付け、長押しとは重ねない。
+        private static let maximumInterval: TimeInterval = 0.35
+        private static let maximumPressDuration: TimeInterval = 0.4
         private var state: State = .inactive
         private(set) var updateDate: Date = Date()
+        private var pressCount = 0
         var secondPressCompleted: Bool {
             state == .secondPressCompleted
         }
-        mutating func update(touchDownDate: Date) {
+        /// - Parameter pressCount: すべてのキーを通した、押下の通し番号。間にほかのキーを押したときは、2回目とみなさない。
+        mutating func update(touchDownDate: Date, pressCount: Int) {
             switch state {
             case .inactive, .firstPressStarted, .secondPressStarted:
                 state = .firstPressStarted
             case .firstPressCompleted:
-                // secondPress start must be within 0.1s of first up
-                if touchDownDate.timeIntervalSince(updateDate) > 0.1 {
+                if touchDownDate.timeIntervalSince(updateDate) > Self.maximumInterval || pressCount != self.pressCount + 1 {
                     state = .firstPressStarted
                 } else {
                     state = .secondPressStarted
@@ -59,27 +63,32 @@ private struct PressLifecycle: Sendable {
                 state = .firstPressStarted
             }
             updateDate = touchDownDate
+            self.pressCount = pressCount
         }
         mutating func update(touchUpDate: Date) {
             switch state {
             case .inactive, .firstPressCompleted, .secondPressCompleted:
                 state = .inactive
             case .firstPressStarted:
-                // firstPress duration up to 0.2s
-                state = if touchUpDate.timeIntervalSince(updateDate) > 0.2 {
+                state = if touchUpDate.timeIntervalSince(updateDate) > Self.maximumPressDuration {
                     .inactive
                 } else {
                     .firstPressCompleted
                 }
             case .secondPressStarted:
-                // secondPress duration up to 0.2s
-                state = if touchUpDate.timeIntervalSince(updateDate) > 0.2 {
+                state = if touchUpDate.timeIntervalSince(updateDate) > Self.maximumPressDuration {
                     .inactive
                 } else {
                     .secondPressCompleted
                 }
             }
             updateDate = touchUpDate
+        }
+        /// 2回目として扱わなかった押下を、次の1回目として数え直す
+        mutating func restartFromSecondPress() {
+            if state == .secondPressCompleted {
+                state = .firstPressCompleted
+            }
         }
         mutating func reset() {
             state = .inactive
@@ -99,6 +108,8 @@ private struct PressLifecycle: Sendable {
     // Pointers
     var flickStartLocation: CGPoint?
     var doublePress = DoublePressTracker()
+    /// 1回目を離した直後に、次の押下で行うはずだった操作。間にほかのキーを打つと変わるので、2回押しと見分けられる。
+    var pressActionsAfterFirstPress: [ActionType] = []
     /// このキーが予約した長押し。離す時点では状態が変わり得るので、予約した値で終了する。
     var reservedLongPress: LongpressActionType?
     enum Outcome: Sendable, Equatable {
@@ -138,6 +149,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     private let hitRect: CGRect?
     /// キーの並びの中での上端の位置
     private let minY: CGFloat
+    /// キーの並びの中での右端の位置
+    private let maxX: CGFloat
     @Binding private var isSuggesting: Bool
     /// 削除キーを左へ滑らせているかどうか
     @Binding private var isSliding: Bool
@@ -154,12 +167,13 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
-    public init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, isSuggesting: Binding<Bool>, hitRect: CGRect? = nil, minY: CGFloat = .infinity, isSliding: Binding<Bool> = .constant(false), trackWidth: CGFloat = 0, trackRise: CGFloat = 0) {
+    public init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, isSuggesting: Binding<Bool>, hitRect: CGRect? = nil, minY: CGFloat = .infinity, maxX: CGFloat = 0, isSliding: Binding<Bool> = .constant(false), trackWidth: CGFloat = 0, trackRise: CGFloat = 0) {
         self.model = model
         self.tabDesign = tabDesign
         self.size = size
         self.hitRect = hitRect
         self.minY = minY
+        self.maxX = maxX
         self._isSuggesting = isSuggesting
         self._isSliding = isSliding
         self.trackWidth = trackWidth
@@ -354,6 +368,30 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         self.slidingTranslation = .zero
     }
 
+    private func beginPress(at date: Date) {
+        self.variableStates.keyPressCount += 1
+        self.lifecycle.doublePress.update(touchDownDate: date, pressCount: variableStates.keyPressCount)
+    }
+
+    /// 押して離したときの操作。続けて2回押したときの操作があるキーでは、2回目をそれに替える。
+    private func commitPress() {
+        self.lifecycle.doublePress.update(touchUpDate: Date())
+        let pressActions = self.model.pressActions(variableStates: variableStates)
+        let doublePressActions = self.model.doublePressActions(variableStates: variableStates)
+        if !doublePressActions.isEmpty, lifecycle.doublePress.secondPressCompleted, lifecycle.pressActionsAfterFirstPress == pressActions {
+            self.action.registerActions(doublePressActions, variableStates: variableStates)
+            self.lifecycle.doublePress.reset()
+            return
+        }
+        self.action.registerActions(pressActions, variableStates: variableStates)
+        if doublePressActions.isEmpty {
+            self.lifecycle.doublePress.reset()
+        } else {
+            self.lifecycle.doublePress.restartFromSecondPress()
+            self.lifecycle.pressActionsAfterFirstPress = self.model.pressActions(variableStates: variableStates)
+        }
+    }
+
     // MARK: FourWay (Flick) gesture
     private var flickGesture: KeyPressHandlers {
         KeyPressHandlers(
@@ -381,7 +419,9 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                         self.qwertySuggestType = nil
                     }
 
-                    self.lifecycle.state = .started(Date())
+                    let now = Date()
+                    self.lifecycle.state = .started(now)
+                    self.beginPress(at: now)
                     self.lifecycle.flickStartLocation = value.startLocation
                     // フィードバック/長押し予約
                     self.model.feedback(variableStates: variableStates)
@@ -524,11 +564,13 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 self.lifecycle.longPressTask = nil
                 self.endReservedLongPress()
                 self.lifecycle.flickAllSuggestTask?.cancel()
+                var isPress = false
                 switch lifecycle.state {
                 case .idle:
                     break
                 case .started:
-                    self.action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
+                    isPress = true
+                    commitPress()
                 case let .flickOneSuggested(direction, _):
                     if let v = variation(for: direction) {
                         self.action.registerActions(v.pressActions, variableStates: variableStates)
@@ -564,7 +606,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     }
                 }
                 // keep dismiss task alive; don't cancel it here
-                self.lifecycle.reset(cancelTasks: false)
+                // フリックや長押しは、2回押しの1回目に数えない
+                self.lifecycle.reset(cancelTasks: false, preserveDoublePress: isPress)
             }
         )
     }
@@ -595,7 +638,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     let now = Date()
                     // lifecycle handles started and double-press tracking
                     self.lifecycle.state = .started(now)
-                    self.lifecycle.doublePress.update(touchDownDate: now)
+                    self.beginPress(at: now)
                     if self.decideLongPressOutcome() == .action {
                         let longpressActions = self.model.longPressActions(variableStates: variableStates)
                         self.lifecycle.reservedLongPress = longpressActions
@@ -672,8 +715,6 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     }
                 }
                 // Linear専用ハンドラ
-                let endDate = Date()
-                self.lifecycle.doublePress.update(touchUpDate: endDate)
                 self.endReservedLongPress()
                 // 押している間にフリックの無いキーへ変わると、フリック側の終了処理が呼ばれない
                 self.flickSuggestType = nil
@@ -681,17 +722,13 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 self.isSuggesting = false
                 self.lifecycle.longPressTask?.cancel()
                 self.lifecycle.longPressTask = nil
+                var isPress = false
                 switch self.lifecycle.state {
                 case .idle:
                     break
                 case .started:
-                    let doublePressActions = self.model.doublePressActions(variableStates: variableStates)
-                    if !doublePressActions.isEmpty, lifecycle.doublePress.secondPressCompleted {
-                        self.action.registerActions(doublePressActions, variableStates: variableStates)
-                        self.lifecycle.doublePress.reset()
-                    } else {
-                        self.action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
-                    }
+                    isPress = true
+                    commitPress()
                 case .longPressed:
                     // 削除キーは、ゆっくり押しても1文字消す
                     let pressActions = self.model.pressActions(variableStates: variableStates)
@@ -714,7 +751,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     break
                 }
                 // ダブルタップ判定のため、直近のUp情報は維持
-                self.lifecycle.reset(preserveDoublePress: true)
+                self.lifecycle.reset(preserveDoublePress: isPress)
             }
         )
     }
@@ -792,7 +829,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         }
         .overlay(alignment: .center) {
             if let flickSuggestType, !self.flickMap().isEmpty {
-                UnifiedFlickSuggestView<Extension>(model: model, tabDesign: tabDesign, size: size, keyMinY: minY, suggestType: flickSuggestType)
+                UnifiedFlickSuggestView<Extension>(model: model, tabDesign: tabDesign, size: size, keyMinY: minY, keyMaxX: maxX, suggestType: flickSuggestType)
             }
         }
         .overlay(alignment: .bottom) {

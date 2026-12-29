@@ -26,7 +26,6 @@ struct HostNotificationFilterTests {
         for cause in [HostNotificationFilter.Cause.focusingKeyboardTextField, .insertingIntoHost] {
             var filter = HostNotificationFilter()
             filter.expectNotification(cause: cause, now: self.start)
-            // 開いた直後の通知は、続けて何度か届くことがある
             for milliseconds in [50, 200, 400] {
                 #expect(filter.shouldIgnore(before: self.state, after: self.state, isNewDocument: false, now: self.start + .milliseconds(milliseconds)) == true)
             }
@@ -49,7 +48,6 @@ struct HostNotificationFilterTests {
         #expect(filter.shouldIgnore(before: self.state, after: empty, isNewDocument: false, now: self.start) == true)
         #expect(filter.shouldIgnore(before: self.state, after: empty, isNewDocument: false, now: self.start + .seconds(1)) == false)
 
-        // 検索語が入った欄へ戻ったとき
         #expect(filter.shouldIgnore(before: empty, after: self.state, isNewDocument: true, now: self.start) == true)
         #expect(filter.shouldIgnore(before: empty, after: self.state, isNewDocument: false, now: self.start) == false)
 

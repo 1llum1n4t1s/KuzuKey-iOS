@@ -42,7 +42,6 @@ public enum GoogleDriveAuthorization {
                 ("code_challenge", challenge),
                 ("code_challenge_method", "S256"),
                 ("state", state),
-                // 端末ごとに使うアカウントを選べるようにする
                 ("prompt", "select_account consent"),
             ])
         }
@@ -117,7 +116,6 @@ public enum GoogleDriveAuthorization {
     }
 
     private static let session: URLSession = {
-        // 単語と許可を、端末の一時ファイルに残さない
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 120

@@ -6,7 +6,6 @@ struct TabCharacterPreferenceTests {
     private typealias Item = TabCharacterPreference.RecentlyUsedItem
 
     @Test func oldHistoryIsReadAndKeepsItsScore() throws {
-        // 旧形式は利用のたびの日時を持ち、件数の項目が無い
         let now = Date().timeIntervalSinceReferenceDate
         let json = #"{"base":"😀","history":[\#(now - 200),\#(now - 100)]}"#
         let old = try JSONDecoder().decode(Item.self, from: Data(json.utf8))

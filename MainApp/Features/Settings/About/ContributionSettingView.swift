@@ -54,8 +54,7 @@ struct ContributionDetailView: View {
                             }
                         }
                         Text("誤変換レポートは第一候補ではない変換候補を選んだ場合にユーザの確認の上で送信することができます。")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .explanationTextStyle()
                     }
                 }
                 .toggleStyle(.switch)
@@ -63,8 +62,7 @@ struct ContributionDetailView: View {
 
                 if requiresFullAccess {
                     Text("この機能を利用するにはフルアクセスを有効にしてください。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .explanationTextStyle()
                 }
             }
 

@@ -560,7 +560,7 @@
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open 'Settings' app"
+            "value" : "Open “Settings” app"
           }
         }
       }
@@ -586,24 +586,22 @@
         }
       }
     },
-    "%@画像を選び直す" : {
-      "extractionState" : "manual",
+    "画像を選び直す" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@Change image"
+            "value" : "Change image"
           }
         }
       }
     },
-    "%@画像を選ぶ" : {
-      "extractionState" : "manual",
+    "画像を選ぶ" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@Select image"
+            "value" : "Select image"
           }
         }
       }
@@ -1151,6 +1149,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use shift key"
+          }
+        }
+      }
+    },
+    "ズレの単位" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delta unit"
           }
         }
       }
@@ -1734,6 +1742,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "The value is invalid. Please enter a valid number."
+          }
+        }
+      }
+    },
+    "変換の種類" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conversion type"
           }
         }
       }
@@ -3471,37 +3489,17 @@
         }
       }
     },
-    "ピン留め" : {
+    "ピン留めする" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pinned"
+            "value" : "Pin"
           }
         }
       }
     },
-    "全て解除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unpin all"
-          }
-        }
-      }
-    },
-    "全て削除" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delete all"
-          }
-        }
-      }
-    },
-    "固定解除" : {
+    "ピン留めを外す" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
@@ -3511,12 +3509,32 @@
         }
       }
     },
-    "固定" : {
+    "すべてのピン留めを外す" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pin"
+            "value" : "Unpin all"
+          }
+        }
+      }
+    },
+    "すべて削除" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete all"
+          }
+        }
+      }
+    },
+    "ピン留め" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pinned"
           }
         }
       }
@@ -3915,6 +3933,26 @@
         }
       }
     },
+    "この着せ替えを削除しますか？" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete this theme?"
+          }
+        }
+      }
+    },
+    "%@を読み込めませんでした" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couldn’t load %@"
+          }
+        }
+      }
+    },
     "着せ替えを作成" : {
       "localizations" : {
         "en" : {
@@ -4025,6 +4063,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prioritizing accuracy gives better conversion but makes typing slower."
+          }
+        }
+      }
+    },
+    "「絵文字」をオンにすると選べます。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on “Emoji” to choose these."
           }
         }
       }
@@ -5030,24 +5078,46 @@
         }
       }
     },
-    "「a/A」を上へフリックするか、シフトキーを長押し" : {
+    "「a/A」かシフトキーを上へフリック" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Flick up on a/A, or touch and hold the shift key"
+            "value" : "Flick up on a/A or the shift key"
           }
         }
       }
     },
-    "シフトキーを長押し" : {
+    "シフトキーを上へフリック" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch and hold the shift key"
+            "value" : "Flick up on the shift key"
+          }
+        }
+      }
+    },
+    "空白とタブを打ち分ける" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enter Different Spaces and Tabs"
+          }
+        }
+      }
+    },
+    "「空白」を上・右・下へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick up, right, or down on 空白 (Space)"
           }
         }
       }
@@ -5173,13 +5243,101 @@
         }
       }
     },
-    "シフトキーを長押しするか、続けて2回押します。" : {
+    "英語のキーボードで、シフトキーを上へフリックするか、続けて2回押します。長押しでも固定できます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch and hold the shift key, or double-tap it."
+            "value" : "On the English keyboard, flick up on the shift key or tap it twice. You can also touch and hold it."
+          }
+        }
+      }
+    },
+    "シフトキーは、下へフリックしても解除できます。次の1文字だけを大文字にする状態も取り消します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can also flick down on the shift key to unlock it. This cancels a one-letter shift, too."
+          }
+        }
+      }
+    },
+    "全角の空白を入れます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enters a full-width space."
+          }
+        }
+      }
+    },
+    "半角の空白を入れます。キーが「次候補」に変わっている間も使えます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enters a half-width space. This also works while the key reads 次候補 (Next)."
+          }
+        }
+      }
+    },
+    "タブ文字を入れます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enters a tab character."
+          }
+        }
+      }
+    },
+    "フリック入力でもローマ字入力でも同じです。「空白」を押すだけなら、半角の空白が入ります。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This works the same with flick and romaji input. Tapping 空白 enters a half-width space."
+          }
+        }
+      }
+    },
+    "変換候補を選んでいる間は、1つ前の候補に戻ります。フリック入力では、それ以外のときにカーソルが左へ動きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "While you are choosing a candidate, this goes back to the previous one. With flick input, it moves the cursor left at other times."
+          }
+        }
+      }
+    },
+    "右へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick right"
+          }
+        }
+      }
+    },
+    "下へフリック" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick down"
           }
         }
       }
@@ -6130,13 +6288,57 @@
         }
       }
     },
-    "振動、コピーの履歴、連絡先" : {
+    "振動、コピーの履歴、連絡先、iOSのユーザ辞書" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Haptics, copy history, and contacts"
+            "value" : "Haptics, copy history, contacts, and the iOS user dictionary"
+          }
+        }
+      }
+    },
+    "iOSのユーザ辞書の同期" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync of the iOS user dictionary"
+          }
+        }
+      }
+    },
+    "「設定」アプリで登録した単語を、ほかの端末のKuzuKeyでも使えるようにします。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Makes the words you added in the Settings app available in KuzuKey on your other devices."
+          }
+        }
+      }
+    },
+    "%@を削除" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Delete %@"
+          }
+        }
+      }
+    },
+    "空白や改行だけ" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only spaces or line breaks"
           }
         }
       }

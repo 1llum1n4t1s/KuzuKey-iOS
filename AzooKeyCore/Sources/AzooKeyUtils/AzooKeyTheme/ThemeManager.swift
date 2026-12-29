@@ -227,6 +227,10 @@ public struct ThemeIndexManager: Equatable {
         if hasPendingImage, rename(pendingImageURL.path, Self.fileURL(name: imagePath).path) != 0 {
             throw CocoaError(.fileWriteUnknown)
         }
+        // 外した画像を残さない。画像を読めなかっただけのときは`path`のままなので、消さない
+        if case .none = saveData.picture {
+            try? FileManager.default.removeItem(at: Self.fileURL(name: imagePath))
+        }
 
         // 一覧にある着せ替えの編集では、一覧は変わらない
         if self.index.currentIndices.contains(id) {

@@ -43,7 +43,6 @@ struct KeyboardResizeFrameTests {
     }
 
     @Test func storedFrameOutsideTheRegionIsBroughtBack() {
-        // 以前の版では、半分まで画面の外へ出した位置を保存できた
         let stored = frame(x: 150)
         let result = drag(.left, stored, x: 0)
         #expect(result == frame(x: 50))

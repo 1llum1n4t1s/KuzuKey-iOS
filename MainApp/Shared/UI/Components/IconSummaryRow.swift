@@ -64,8 +64,7 @@ struct IconSummaryRow<Value: View>: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
             Text(summary)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .explanationTextStyle()
         }
     }
 

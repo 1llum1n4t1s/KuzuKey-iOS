@@ -96,7 +96,6 @@ function parseEmojiTest(text: string): Emoji[] {
       continue;
     }
     const emoji = fromCodePoints(match[1]);
-    // 性別を組み合わせた家族は、iOS ではどれも同じような影絵で表示され、標準の絵文字キーボードにもない
     if (match[4].startsWith("family:") && /[👨👩]/u.test(emoji)) {
       continue;
     }
@@ -127,7 +126,6 @@ class Words {
     const key = withoutSelector(emoji);
     const known = this.words.get(key) ?? new Set();
     for (const word of words) {
-      // 検索側と同じく、小文字とひらがなにそろえる
       const normalized = toHiragana(word.normalize("NFC").trim().toLowerCase()).replace(/[,\t]/g, "");
       if (normalized) {
         known.add(normalized);
@@ -157,7 +155,6 @@ function addMozc(words: Words, text: string) {
     }
     const [, emoji, readings, , , descriptions] = line.split("\t");
     if (emoji) {
-      // 説明の英字は「phone to」のような句の一部や略号で、切り離すと読みにならない
       const described = descriptions.split(" ").filter((word) => !/^[A-Za-z]+$/.test(word));
       words.add(emoji, [...readings.split(" "), ...described]);
     }
@@ -168,7 +165,6 @@ function addAnnotations(words: Words, text: string) {
   const entities: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
   for (const [, emoji, content] of text.matchAll(/<annotation cp="([^"]+)"[^>]*>([^<]*)<\/annotation>/g)) {
     const decoded = content.replace(/&(\w+);/g, (entity, name) => entities[name] ?? entity);
-    // CLDR の `↑↑↑` は、上位の言語から引き継ぐという印
     words.add(emoji, decoded.split("|").filter((word) => !word.includes("↑")));
   }
 }
@@ -201,7 +197,6 @@ addOwnReadings(
 );
 
 for (const emoji of emojis) {
-  // 国や地域の旗
   if (/^[\u{1F1E6}-\u{1F1FF}]{2}$/u.test(emoji.text)) {
     words.add(emoji.text, ["国旗", "こっき", "旗", "はた", "ふらっぐ"]);
   }
@@ -229,7 +224,6 @@ for (const target of targetVersions) {
   );
   const genres = new Map<string, string[]>();
   for (const emoji of available) {
-    // キーボードの画面では、顔と人を1つの分類にまとめる
     const genre = ["Smileys & Emotion", "People & Body"].includes(emoji.group) ? "Smileys & People" : emoji.group;
     genres.set(genre, [...(genres.get(genre) ?? []), emoji.text]);
   }

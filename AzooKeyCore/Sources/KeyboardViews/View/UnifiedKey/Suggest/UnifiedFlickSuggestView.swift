@@ -12,12 +12,14 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
     private let tabDesign: TabDependentDesign
     private let size: CGSize
     private let keyMinY: CGFloat
+    private let keyMaxX: CGFloat
 
-    init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, keyMinY: CGFloat, suggestType: FlickSuggestType) {
+    init(model: any UnifiedKeyModelProtocol<Extension>, tabDesign: TabDependentDesign, size: CGSize, keyMinY: CGFloat, keyMaxX: CGFloat, suggestType: FlickSuggestType) {
         self.model = model
         self.tabDesign = tabDesign
         self.size = size
         self.keyMinY = keyMinY
+        self.keyMaxX = keyMaxX
         self.suggestType = suggestType
     }
 
@@ -40,7 +42,7 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
         return !map.isEmpty && model.isFlickAble(to: direction, variableStates: variableStates)
     }
 
-    private func getSuggestView(direction: FlickDirection, isHidden: Bool, isPointed: Bool) -> some View {
+    private func getSuggestView(direction: FlickDirection, labelDirection: FlickDirection, isHidden: Bool, isPointed: Bool) -> some View {
         let defaultTheme = Extension.ThemeExtension.default
         let nativeTheme = Extension.ThemeExtension.native
         var pointedColor: Color {
@@ -97,11 +99,14 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
             sizeTimes = [1.2, 1.5]
         }
 
+        // 空白のような横長のキーでは、キーの幅に合わせて広げすぎない
+        let width: CGFloat = min(size.width * sizeTimes[0], max(tabDesign.keyViewWidth * 2.4, size.height * 1.6))
+
         return AnyView(shape.strokeAndFill(fillContent: color, strokeContent: theme.borderColor.color, lineWidth: theme.borderWidth))
-            .frame(width: size.width * sizeTimes[0], height: size.height * sizeTimes[1])
+            .frame(width: width, height: size.height * sizeTimes[1])
             .shadow(color: shadowColor, radius: 10, y: 5)
             .overlay {
-                self.keyLabel(for: direction, textColor: theme.suggestLabelTextColor?.color)
+                self.keyLabel(for: labelDirection, textColor: theme.suggestLabelTextColor?.color)
                     .padding(EdgeInsets(
                         top: size.height * paddings[0],
                         leading: size.width * paddings[1],
@@ -113,12 +118,19 @@ struct UnifiedFlickSuggestView<Extension: ApplicationSpecificKeyboardViewExtensi
             .opacity(isHidden ? 0 : 1)
     }
 
+    /// 拡大表示を出す側。右端のキーの右には収まらないので、上に出す。
+    private func suggestSide(for direction: FlickDirection) -> FlickDirection {
+        let side = model.flickSuggestSide(for: direction)
+        let isOverflowing = keyMaxX + size.width / 2 > tabDesign.keysWidth + tabDesign.horizontalMargin
+        return side == .right && isOverflowing ? .top : side
+    }
+
     @ViewBuilder
     private func getPointedSuggestViewIfNecessary(direction: FlickDirection, targetDirection: FlickDirection) -> some View {
-        if targetDirection == direction {
-            getSuggestView(direction: direction, isHidden: false, isPointed: true)
+        if suggestSide(for: targetDirection) == direction {
+            getSuggestView(direction: direction, labelDirection: targetDirection, isHidden: false, isPointed: true)
         } else {
-            getSuggestView(direction: direction, isHidden: true, isPointed: false)
+            getSuggestView(direction: direction, labelDirection: direction, isHidden: true, isPointed: false)
         }
     }
 

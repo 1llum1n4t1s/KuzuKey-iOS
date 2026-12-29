@@ -63,7 +63,6 @@ struct TabManagerTests {
         let states = makeStates()
         states.moveToField(keyboardType: .asciiCapable)
         #expect(states.tabManager.existentialTab() == .qwerty_abc)
-        // 同じ種類の欄では、手で選んだタブを保つ
         states.setTab(.system(.user_japanese))
         states.moveToField(keyboardType: .asciiCapable)
         #expect(states.tabManager.existentialTab() == .flick_hira)
@@ -88,14 +87,12 @@ struct TabManagerTests {
             #expect(states.tabManager.existentialTab() == .flick_hira)
             #expect(states.keyboardLanguage == .ja_JP)
 
-            // 数字のタブのまま移ったときは、数字のタブを保ち、戻る先だけを元の言語にする
             states.moveToField(keyboardType: .asciiCapable)
             numbers.forEach { states.setTab(.system($0)) }
             states.moveToField(keyboardType: .default)
             #expect(states.tabManager.existentialTab().isNumberOrSymbol)
             #expect(states.keyboardLanguage == .ja_JP)
         }
-        // パネルに重なった一時的なタブから数字のタブを往復しても、パネルからの戻り先は変わらない
         let overPanel = makeStates()
         overPanel.setTab(.system(.emoji_tab))
         overPanel.moveToField(keyboardType: .asciiCapable)
@@ -104,7 +101,6 @@ struct TabManagerTests {
         overPanel.moveToField(keyboardType: .default)
         overPanel.setTab(.system(.last_tab))
         #expect(overPanel.tabManager.existentialTab() == .flick_hira)
-        // 絵文字の検索の途中でタブを変えても、検索を始める前の状態へ戻る
         for tabInSearch in [TabData.SystemTab.flick_numbersymbols, .user_english] {
             for movesDuringSearch in [false, true] {
                 let searching = makeStates()
@@ -131,7 +127,6 @@ struct TabManagerTests {
                 }
             }
         }
-        // 数字のタブから言語のキーで選び直したタブは、次の欄でも使う
         let chosen = makeStates()
         chosen.setTab(.system(.user_english))
         chosen.moveToField(keyboardType: .URL)
@@ -139,7 +134,6 @@ struct TabManagerTests {
         chosen.setTab(.system(.user_japanese))
         chosen.moveToField(keyboardType: .default)
         #expect(chosen.tabManager.existentialTab() == .flick_hira)
-        // 普通の欄で選んだ英語は、数字のタブを挟んでも残る
         let english = makeStates()
         english.setTab(.system(.user_english))
         english.setTab(.system(.qwerty_numbers))
@@ -180,7 +174,6 @@ struct TabManagerTests {
         japanese.moveToField(keyboardType: .default)
         #expect(japanese.keyboardLanguage == .ja_JP)
 
-        // 絵文字の検索の途中で選んだ言語は、検索を終えたら残さない
         let searchedInJapanese = makeStates()
         searchedInJapanese.moveToField(keyboardType: .asciiCapable)
         search(searchedInJapanese, choosing: .user_english)
@@ -205,7 +198,6 @@ struct TabManagerTests {
             (UIKeyboardType.asciiCapable, UIKeyboardType.default, KeyboardTab.ExistentialTab.flick_hira),
             (.default, .asciiCapable, .qwerty_abc),
         ] {
-            // 絵文字の検索の途中
             let searching = makeStates()
             searching.setKeyboardType(from)
             searching.setTab(.system(.emoji_tab))
@@ -218,14 +210,12 @@ struct TabManagerTests {
             searching.setTab(.system(.last_tab))
             #expect(searching.tabManager.existentialTab() == expected)
 
-            // 設定のパネル
             let settings = makeStates()
             settings.setKeyboardType(from)
             settings.setTab(.system(.quick_settings_tab))
             settings.moveToField(keyboardType: to)
             #expect(settings.tabManager.existentialTab() == expected)
         }
-        // 数字のタブへ戻っても、前の欄の英語が残らない
         for panel in [TabData.SystemTab.emoji_tab, .quick_settings_tab] {
             let number = makeStates()
             number.setTab(.system(.flick_numbersymbols))
@@ -236,7 +226,6 @@ struct TabManagerTests {
             number.setTab(.system(.last_tab))
             #expect(number.keyboardLanguage == .ja_JP)
         }
-        // 絵文字のパネルは開いたまま、戻り先だけを合わせる
         let emoji = makeStates()
         emoji.setKeyboardType(.asciiCapable)
         emoji.setTab(.system(.emoji_tab))
@@ -317,7 +306,6 @@ struct TabManagerTests {
         #expect(states.tabManager.existentialTab() == .qwerty_abc)
         #expect(states.keyboardLanguage == .en_US)
 
-        // 検索の途中で開いたパネルからは、検索に使っていたタブへ戻る
         search(states)
         states.setTab(.system(.emoji_tab))
         states.setTab(.system(.last_tab))
@@ -326,7 +314,6 @@ struct TabManagerTests {
         states.setTab(.system(.last_tab))
         #expect(states.tabManager.existentialTab() == .qwerty_abc)
 
-        // 言語を持たない数字のタブへ戻っても、その前に使っていた言語を保つ
         states.setTab(.system(.flick_numbersymbols))
         search(states)
         returnToEmoji(states)
@@ -355,6 +342,40 @@ struct TabManagerTests {
         #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_abc.inputStyle)
     }
 
+    /// 前に使った言語が日本語でも、入力欄に合わせた英語のタブへ戻ったら、英語で入力できること
+    @Test func leavingTheSearchRestoresTheLanguageOfTheField() {
+        let states = makeStates()
+        states.setKeyboardType(.URL)
+        states.setTab(.system(.emoji_tab))
+        states.setTab(.system(.user_japanese))
+        states.upsideComponent = .search([.emoji])
+        states.leaveSearch()
+        #expect(states.tabManager.existentialTab() == .qwerty_abc)
+        #expect(states.keyboardLanguage == .en_US)
+    }
+
+    /// 検索の途中で開いたパネルは、本文に記号を入れても開いたままにし、閉じたら絵文字を開く前のタブへ戻ること
+    @Test func panelOpenedDuringTheSearchStaysOpen() {
+        for isTemporary in [false, true] {
+            let states = makeStates()
+            if isTemporary {
+                states.setKeyboardType(.URL)
+            } else {
+                states.setTab(.system(.user_english))
+            }
+            states.setTab(.system(.emoji_tab))
+            states.setTab(.system(.user_japanese))
+            states.upsideComponent = .search([.emoji])
+            states.setTab(.system(.symbol_list_tab))
+            states.leaveSearch()
+            states.upsideComponent = nil
+            #expect(states.tabManager.existentialTab() == .special(.symbol_list))
+            states.setTab(.system(.last_tab))
+            #expect(states.tabManager.existentialTab() == .qwerty_abc)
+            #expect(states.keyboardLanguage == .en_US)
+        }
+    }
+
     /// 検索を始めても、キーボード全体の高さが変わらないこと
     @Test func searchKeepsTheHeightOfTheKeyboard() {
         let states = makeStates()
@@ -365,7 +386,6 @@ struct TabManagerTests {
         let height = design.keysHeight
         design.heightAboveKeys = layout.fieldRowHeight
         #expect(abs(design.keysHeight + layout.fieldRowHeight - height) <= 0.01)
-        // 検索中も、押しやすいキーの高さを残す
         #expect(design.keyViewHeight + design.verticalSpacing >= 40)
     }
 

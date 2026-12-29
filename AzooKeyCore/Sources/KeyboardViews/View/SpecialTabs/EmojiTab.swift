@@ -204,7 +204,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         VStack(spacing: 0) {
             if !searchLayout.isInline {
                 EmojiSearchFieldButton<Extension>(action: startSearch)
-                    .padding(.horizontal, 7.5)
+                    .padding(.horizontal, Design.panelHorizontalPadding)
                     .frame(height: searchLayout.fieldRowHeight)
             }
             emojiGrid
@@ -221,7 +221,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         }
         .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onChange(of: self.selectedGenre) { (_, _) in
             self.updateEmojiData()
         }
@@ -291,7 +291,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 expandButton
             }
         }
-        .padding(.horizontal, 7.5)
+        .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
     private var barIconSize: CGFloat {
@@ -346,7 +346,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             }
             .frame(width: 44)
         }
-        .padding(.horizontal, 7.5)
+        .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
     private var variantList: some View {
@@ -447,8 +447,8 @@ struct EmojiButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: Bu
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .background(
-                configuration.isPressed ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
-                in: RoundedRectangle(cornerRadius: 8)
+                configuration.isPressed ? theme.highlightFillColor : .clear,
+                in: RoundedRectangle(cornerRadius: Design.panelCornerRadius)
             )
             .contentShape(Rectangle())
     }

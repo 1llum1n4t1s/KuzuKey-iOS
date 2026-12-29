@@ -72,7 +72,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
                 .frame(width: defaultSize.width)
         }
         .frame(width: defaultSize.width, height: variableStates.maximumHeight, alignment: .topLeading)
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         // 指を離したときのほか、操作が途中で打ち切られたときにも呼ばれる
         .onChange(of: isDragging) { (_, isDragging) in
             if !isDragging {
@@ -92,7 +92,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
                 Text("リセット")
                     .padding(.horizontal, 12)
                     .frame(height: 36)
-                    .background(PanelButtonBackground<Extension>(isSelected: false))
+                    .background(PanelButtonBackground<Extension>())
                     .foregroundStyle(theme.textColor.color)
                     .frame(height: 44)
                     .contentShape(Rectangle())
@@ -112,7 +112,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
                     .padding(.horizontal, 16)
                     .frame(height: 36)
                     .foregroundStyle(theme.keyAccentColor == nil ? theme.textColor.color : theme.keyAccentTextColor)
-                    .background(theme.keyAccentColor ?? theme.specialKeyFillColor.color, in: RoundedRectangle(cornerRadius: 8))
+                    .background(theme.keyAccentColor ?? theme.specialKeyFillColor.color, in: RoundedRectangle(cornerRadius: Design.panelCornerRadius))
                     .frame(height: 44)
                     .contentShape(Rectangle())
             }
@@ -121,7 +121,7 @@ private struct ResizingEditor<Extension: ApplicationSpecificKeyboardViewExtensio
         .lineLimit(1)
         .minimumScaleFactor(0.7)
         .buttonStyle(.plain)
-        .padding(.horizontal, 7.5)
+        .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
     private func alignmentButton(_ alignment: KeyboardResizeBounds.Alignment, title: LocalizedStringKey, systemImage: String) -> some View {
@@ -338,7 +338,7 @@ struct ResizingBindingFrame<Extension: ApplicationSpecificKeyboardViewExtension>
                 .font(.system(size: size * 0.42))
                 .foregroundStyle(theme.textColor.color)
                 .frame(width: size, height: size)
-                .background(PanelButtonBackground<Extension>(isSelected: false))
+                .background(PanelButtonBackground<Extension>())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

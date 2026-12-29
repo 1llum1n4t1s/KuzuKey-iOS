@@ -44,7 +44,6 @@ import Foundation
         didReachEnd(context != initialContext)
 
         while true {
-            // 本文の変更の通知は1文字ずつ記録と照らし合わせるので、記録に収まる数で区切る
             let count = min(200, self.manager.documentContextBeforeInput()?.count ?? 0)
             let text = self.manager.deleteBackwardRecordingText(count: count)
             guard !text.isEmpty else {
@@ -58,7 +57,6 @@ import Foundation
             } else {
                 await Task.yield()
             }
-            // 利用者が別の場所へ移ったら、そこの文字は消さない
             guard self.canContinue, (self.manager.documentContextAfterInput ?? "") == self.textAfterEnd else {
                 return
             }

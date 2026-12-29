@@ -58,7 +58,7 @@ struct TipsKeyFigure: View {
     }
 
     enum Gesture {
-        case press, longPress, doublePress, flickLeft, flickUp
+        case press, longPress, doublePress, flickLeft, flickUp, flickRight, flickDown
 
         var name: LocalizedStringKey {
             switch self {
@@ -67,6 +67,8 @@ struct TipsKeyFigure: View {
             case .doublePress: "続けて2回押す"
             case .flickLeft: "左へフリック"
             case .flickUp: "上へフリック"
+            case .flickRight: "右へフリック"
+            case .flickDown: "下へフリック"
             }
         }
 
@@ -76,6 +78,8 @@ struct TipsKeyFigure: View {
             case .longPress: "hand.tap.fill"
             case .flickLeft: "arrow.left"
             case .flickUp: "arrow.up"
+            case .flickRight: "arrow.right"
+            case .flickDown: "arrow.down"
             }
         }
     }

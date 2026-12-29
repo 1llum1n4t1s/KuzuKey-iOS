@@ -22,7 +22,6 @@ public enum RelativeDateExpression {
     /// 読みに合う日付や年。西暦、和暦の順。
     public static func texts(for reading: String, now: Date = Date(), timeZone: TimeZone = .current) -> [String] {
         let reading = completingLastN(reading)
-        // 端末の暦の設定が和暦や仏暦でも、西暦で数える
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         if let offset = days[reading], let date = calendar.date(byAdding: .day, value: offset, to: now) {
@@ -61,7 +60,6 @@ public enum RelativeDateExpression {
                 composingCount: .inputCount(inputData.input.count),
                 lastMid: MIDData.一般.mid,
                 data: [DicdataElement(word: text, ruby: reading.toKatakana(), cid: CIDData.固有名詞.cid, mid: MIDData.一般.mid, value: -15)],
-                // 覚えると、次の日に古い日付が出てしまう
                 isLearningTarget: false
             )
         }

@@ -19,7 +19,6 @@ public enum BunsetsuBoundary {
         if last.isNewline {
             return 1
         }
-        // 長い文章でも、末尾の行だけを見れば足りる
         let line = String(text.suffix(100).reversed().prefix { !$0.isNewline }.reversed())
         let separatorCount = line.reversed().prefix { $0.isWhitespace || $0.isPunctuation }.count
         let core = String(line.dropLast(separatorCount))
@@ -37,7 +36,6 @@ public enum BunsetsuBoundary {
         guard let last = tokens.last else {
             return 0
         }
-        // 絵文字や記号は単語にならないので、その並びだけを消す
         guard NSMaxRange(last) == string.length else {
             return NSMaxRange(last)
         }
@@ -48,7 +46,6 @@ public enum BunsetsuBoundary {
         while self.isFunctional(string.substring(with: tokens[index])), isAdjacent(index) {
             index -= 1
         }
-        // 「二行目」「5時」の「目」「時」のような1文字の語は、前の語と合わせて1つの文節にする
         while isAdjacent(index) {
             let word = string.substring(with: tokens[index])
             let previous = string.substring(with: tokens[index - 1])

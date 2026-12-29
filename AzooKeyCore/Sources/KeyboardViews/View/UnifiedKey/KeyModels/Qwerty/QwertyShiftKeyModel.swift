@@ -1,3 +1,4 @@
+import CustardKit
 import Foundation
 import KeyboardThemes
 import SwiftUI
@@ -26,7 +27,17 @@ struct QwertyShiftKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
     }
 
     func variationSpace(variableStates _: VariableStates) -> UnifiedVariationSpace {
-        .none
+        .fourWay([
+            .top: UnifiedVariation(label: .image("capslock"), pressActions: [.setBoolState(VariableStates.BoolStates.isCapsLockedKey, .on)]),
+            .bottom: UnifiedVariation(label: .image("shift"), pressActions: [
+                .setBoolState(VariableStates.BoolStates.isCapsLockedKey, .off),
+                .setBoolState(VariableStates.BoolStates.isShiftedKey, .off),
+            ]),
+        ])
+    }
+
+    func isFlickAble(to direction: FlickDirection, variableStates _: VariableStates) -> Bool {
+        direction == .top || direction == .bottom
     }
 
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {

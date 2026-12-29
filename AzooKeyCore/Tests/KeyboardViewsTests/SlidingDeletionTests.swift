@@ -11,7 +11,6 @@ struct SlidingDeletionTests {
         #expect(steps(25) == 1)
         #expect(steps(25 + SlidingDeletion.stepWidth) == 2)
         #expect(steps(25 + SlidingDeletion.stepWidth * 5.5) == 6)
-        // 素早く払ったときは、勢いで何文節も消さない
         #expect(SlidingDeletion.steps(offset: 200, threshold: 25, elapsed: 0.1) == 1)
     }
 

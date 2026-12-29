@@ -47,6 +47,11 @@ struct FullAccessTipsView: View {
         }
         BoolSettingView(.enableClipboardHistoryManagerTab)
         ContactImportSettingView()
+        NavigationLink {
+            DictionarySyncView()
+        } label: {
+            systemDictionarySyncLabel
+        }
     }
 
     // 許可するまでは変えられないので、同じ案内を項目ごとに繰り返さず、何ができるかだけを見せる
@@ -57,5 +62,10 @@ struct FullAccessTipsView: View {
         }
         SettingLabel(title: EnableClipboardHistoryManagerTab.title, explanation: EnableClipboardHistoryManagerTab.explanation)
         SettingLabel(title: EnableContactImport.title, explanation: EnableContactImport.explanation)
+        systemDictionarySyncLabel
+    }
+
+    private var systemDictionarySyncLabel: some View {
+        SettingLabel(title: "iOSのユーザ辞書の同期", explanation: "「設定」アプリで登録した単語を、ほかの端末のKuzuKeyでも使えるようにします。")
     }
 }

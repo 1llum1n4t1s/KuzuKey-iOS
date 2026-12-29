@@ -19,6 +19,7 @@ struct SwitchKeyboardStepView: View {
                 }
                 Text(isReady ? "準備ができました" : "KuzuKeyに切り替える")
                     .font(.title.bold())
+                    .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 Group {
                     if isReady {
@@ -45,13 +46,12 @@ struct SwitchKeyboardStepView: View {
                     Button("始める") {
                         onboarding.finish()
                     }
-                    .buttonStyle(LargeButtonStyle(backgroundColor: .blue))
-                    .foregroundStyle(.white)
+                    .primaryLargeButtonStyle()
                 } else {
                     Button("あとで切り替える") {
                         onboarding.finish()
                     }
-                    .frame(minHeight: 44)
+                    .buttonStyle(SecondaryLargeButtonStyle())
                 }
             }
         }

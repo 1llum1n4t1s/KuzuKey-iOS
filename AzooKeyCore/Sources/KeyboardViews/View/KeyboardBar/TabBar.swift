@@ -172,8 +172,8 @@ private struct TabBarItemButtonStyle<Extension: ApplicationSpecificKeyboardViewE
                         .padding(.vertical, 2)
                         .opacity(configuration.isPressed ? 0.7 : 1)
                 } else if configuration.isPressed {
-                    RoundedRectangle(cornerRadius: 8)
-                        .fill(theme.pushedKeyFillColor.color.opacity(0.5))
+                    RoundedRectangle(cornerRadius: Design.panelCornerRadius)
+                        .fill(theme.highlightFillColor)
                 }
             }
             .contentShape(Rectangle())
@@ -190,7 +190,7 @@ private struct TabBarItemButtonStyle<Extension: ApplicationSpecificKeyboardViewE
     @ViewBuilder
     private var selectedBackground: some View {
         if let accent = theme.keyAccentColor {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: Design.panelCornerRadius)
                 .fill(accent)
         } else {
             PanelButtonBackground<Extension>(isSelected: true)

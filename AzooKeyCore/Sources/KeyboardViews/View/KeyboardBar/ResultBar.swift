@@ -136,10 +136,8 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                     .frame(height: 18)
                             }
                         }
-                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
+                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, hitInsets: ResultButtonStyle<Extension>.toggleHitInsets(buttonWidth: buttonWidth), contentOffset: variableStates.barContentOffset))
                         .accessibilityLabel("変換候補を開く")
-                        .padding(.trailing, 10)
-                        .offset(y: variableStates.barContentOffset)
                     }
                 }
             }
@@ -225,23 +223,30 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
     }
     private let height: CGFloat
     private let hitHeight: CGFloat?
+    private let hitInsets: EdgeInsets
     private let contentOffset: CGFloat
     private let userSizePreference: Double
     private let selected: SelectionState
 
     @Environment(Extension.Theme.self) private var theme
 
-    @MainActor init(height: CGFloat, hitHeight: CGFloat? = nil, contentOffset: CGFloat = 0, selected: SelectionState = .nothing) {
+    @MainActor init(height: CGFloat, hitHeight: CGFloat? = nil, hitInsets: EdgeInsets = .init(top: 0, leading: 5, bottom: 0, trailing: 5), contentOffset: CGFloat = 0, selected: SelectionState = .nothing) {
         self.userSizePreference = Extension.SettingProvider.resultViewFontSize
         self.height = height
         self.hitHeight = hitHeight
+        self.hitInsets = hitInsets
         self.contentOffset = contentOffset
         self.selected = selected
     }
 
+    /// 候補の一覧を開閉するボタンの、見た目の外側で押せる範囲。右端の余白まで広げて、幅を44pt以上にする。
+    static func toggleHitInsets(buttonWidth: CGFloat) -> EdgeInsets {
+        EdgeInsets(top: 0, leading: max(0, 44 - (buttonWidth + 10) - 10), bottom: 0, trailing: 10)
+    }
+
     private func background(configuration: Configuration) -> any ShapeStyle {
         if configuration.isPressed {
-            theme.pushedKeyFillColor.color.opacity(0.5)
+            theme.highlightFillColor
         } else {
             switch self.selected {
             case .nothing: theme.resultBackgroundColor.color
@@ -274,7 +279,7 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
             .compositingGroup()
             .offset(y: contentOffset)
             // 候補の見た目はそのままで、間の余白もタップできるようにしています。
-            .padding(.horizontal, hitHeight == nil ? 0 : 5)
+            .padding(hitHeight == nil ? EdgeInsets() : hitInsets)
             .frame(minHeight: hitHeight)
             .contentShape(Rectangle())
             .animation(nil, value: configuration.isPressed)

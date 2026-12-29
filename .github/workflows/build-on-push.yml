@@ -45,10 +45,7 @@ jobs:
 
       # @Test を付け忘れたテストは、実行されないままビルドもテストも成功する
       - name: Check for tests without @Test
-        run: |
-          if grep -rnE 'func test' AzooKeyCore/Tests azooKeyTests | grep -v '@Test'; then
-            exit 1
-          fi
+        run: swift Tools/check-test-attributes.swift AzooKeyCore/Tests azooKeyTests
 
       - name: Create simulators
         run: |
@@ -155,10 +152,7 @@ jobs:
           submodules: true
 
       - name: Check for tests without @Test
-        run: |
-          if grep -rnE 'func test' AzooKeyCore/Tests azooKeyTests | grep -v '@Test'; then
-            exit 1
-          fi
+        run: swift Tools/check-test-attributes.swift AzooKeyCore/Tests azooKeyTests
 
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1

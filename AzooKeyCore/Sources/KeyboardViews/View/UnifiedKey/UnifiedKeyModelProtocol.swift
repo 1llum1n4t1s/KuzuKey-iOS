@@ -25,6 +25,8 @@ public protocol UnifiedKeyModelProtocol<Extension> {
     // Optional Flick-specific capabilities (for 4-way interactions)
     @MainActor func isFlickAble(to direction: FlickDirection, variableStates: VariableStates) -> Bool
     @MainActor func flickSensitivity(to direction: FlickDirection) -> CGFloat
+    /// フリックした向きの拡大表示を、キーのどちら側に出すか
+    func flickSuggestSide(for direction: FlickDirection) -> FlickDirection
 
     // Label
     @MainActor func label<ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable>(width: CGFloat, theme: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension>
@@ -46,6 +48,7 @@ public extension UnifiedKeyModelProtocol {
     @MainActor func doublePressActions(variableStates _: VariableStates) -> [ActionType] { [] }
     @MainActor func isFlickAble(to direction: FlickDirection, variableStates _: VariableStates) -> Bool { false }
     @MainActor func flickSensitivity(to direction: FlickDirection) -> CGFloat { 25 / Extension.SettingProvider.flickSensitivity }
+    func flickSuggestSide(for direction: FlickDirection) -> FlickDirection { direction }
     @MainActor func showsTapBubble(variableStates _: VariableStates) -> Bool { false }
     @MainActor func backgroundStyleWhenPressed<ThemeExtension>(theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
         (theme.pushedKeyFillColor.color, theme.pushedKeyFillColor.blendMode)

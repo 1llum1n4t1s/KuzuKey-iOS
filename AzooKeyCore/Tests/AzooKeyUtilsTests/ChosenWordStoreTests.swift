@@ -75,7 +75,6 @@ struct ChosenWordStoreTests {
         let store = ChosenWordStore(directory: try directories.make())
         choose("箸", over: "橋", in: store)
         store.forget(word: "箸")
-        // 一覧は忘れる前のまま
         choose("橋", over: "箸", in: store)
         #expect(store.word(for: "はし") == nil)
     }

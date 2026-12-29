@@ -4,15 +4,10 @@ import SwiftUI
 
 /// 「使い方」に並ぶ記事。一覧の行と記事の題は、どちらもここから作る。
 enum TipsArticle: String, Hashable, Identifiable {
-    // はじめに
     case inputStyle, fullAccess
-    // 打つ・直す
-    case cursor, deleteSentence, capsLock, emoji, passwordAutoFill
-    // 見やすくする
+    case cursor, deleteSentence, space, capsLock, emoji, passwordAutoFill
     case keyboardSize, largeText
-    // 変換を便利にする
     case zenzai, dateTime, contacts
-    // 困ったときは
     case keyboardNotShown, brokenInput, pasteDialog, contact
 
     struct Group: Identifiable {
@@ -24,7 +19,7 @@ enum TipsArticle: String, Hashable, Identifiable {
 
     static let groups: [Group] = [
         .init(title: "はじめに", articles: [.inputStyle, .fullAccess]),
-        .init(title: "打つ・直す", articles: [.cursor, .deleteSentence, .capsLock, .emoji, .passwordAutoFill]),
+        .init(title: "打つ・直す", articles: [.cursor, .deleteSentence, .space, .capsLock, .emoji, .passwordAutoFill]),
         .init(title: "見やすくする", articles: [.keyboardSize, .largeText]),
         .init(title: "変換を便利にする", articles: [.zenzai, .dateTime, .contacts]),
         .init(title: "困ったときは", articles: [.keyboardNotShown, .brokenInput, .pasteDialog, .contact])
@@ -38,6 +33,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .fullAccess: "フルアクセスでできること"
         case .cursor: "カーソルを動かす"
         case .deleteSentence: "まとめて消す"
+        case .space: "空白とタブを打ち分ける"
         case .capsLock: "大文字に固定する"
         case .emoji: "絵文字と記号を入れる"
         case .passwordAutoFill: "保存したパスワードを入れる"
@@ -57,11 +53,12 @@ enum TipsArticle: String, Hashable, Identifiable {
     @MainActor func summary(in configuration: KeyboardConfigurationState) -> LocalizedStringResource {
         switch self {
         case .inputStyle: "フリックかローマ字を、日本語と英語で別々に選べます"
-        case .fullAccess: "振動、コピーの履歴、連絡先"
+        case .fullAccess: "振動、コピーの履歴、連絡先、iOSのユーザ辞書"
         case .cursor: "「空白」を長押し"
         case .deleteSentence: "削除キーを左か上へフリック"
-        case .capsLock where !configuration.hasFullAccess: "「a/A」を上へフリックするか、シフトキーを長押し"
-        case .capsLock: configuration.englishLayout == .flick ? "「a/A」を上へフリック" : "シフトキーを長押し"
+        case .space: "「空白」を上・右・下へフリック"
+        case .capsLock where !configuration.hasFullAccess: "「a/A」かシフトキーを上へフリック"
+        case .capsLock: configuration.englishLayout == .flick ? "「a/A」を上へフリック" : "シフトキーを上へフリック"
         case .emoji: "顔のマークか「記号」のボタンを押す"
         case .passwordAutoFill: "入力欄を長押しして「自動入力」を選ぶ"
         case .keyboardSize: "設定ボタンを押し、「大きさと音」を選ぶ"
@@ -82,6 +79,7 @@ enum TipsArticle: String, Hashable, Identifiable {
         case .fullAccess: "lock.open"
         case .cursor: "arrow.left.and.right"
         case .deleteSentence: "delete.left"
+        case .space: "space"
         case .capsLock: "capslock"
         case .emoji: "face.smiling"
         case .passwordAutoFill: "key"

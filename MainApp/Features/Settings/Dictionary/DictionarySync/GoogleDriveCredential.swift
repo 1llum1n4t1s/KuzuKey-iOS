@@ -33,7 +33,6 @@ enum GoogleDriveCredential {
             kSecValueData: Data(token.utf8),
             kSecAttrAccessible: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly,
         ]
-        // 保存できなかったときに、前の許可まで失わないように、消さずに書き換える
         var status = SecItemUpdate(query as CFDictionary, values as CFDictionary)
         if status == errSecItemNotFound {
             status = SecItemAdd(query.merging(values) { $1 } as CFDictionary, nil)

@@ -92,20 +92,22 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
     @ViewBuilder
     private var historyList: some View {
         if self.target.pinnedItems.isEmpty && self.target.notPinnedItems.isEmpty {
-            EmptyHistoryView(loadFailed: variableStates.clipboardHistoryManager.collapsed)
+            PaletteEmptyHistory<Extension>(message: variableStates.clipboardHistoryManager.collapsed ? "履歴を読み込めませんでした" : "テキストをコピーするとここに追加されます")
+                .dynamicTypeSize(...Design.maximumDynamicTypeSize)
+                .frame(maxHeight: .infinity)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 14) {
                     if !self.target.pinnedItems.isEmpty {
                         ClipboardSection(title: "ピン留め", items: self.target.pinnedItems, cardView: cardView) {
-                            Button("全て解除", systemImage: "pin.slash", role: .destructive) {
+                            Button("すべてのピン留めを外す", systemImage: "pin.slash", role: .destructive) {
                                 self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
                                     $0.mutatingForEach {
                                         $0.pinnedDate = nil
                                     }
                                 }
                             }
-                            Button("全て削除", systemImage: "trash", role: .destructive) {
+                            Button("すべて削除", systemImage: "trash", role: .destructive) {
                                 self.target.updatePinnedItems(manager: &variableStates.clipboardHistoryManager) {
                                     $0.removeAll()
                                 }
@@ -114,7 +116,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
                     }
                     if !self.target.notPinnedItems.isEmpty {
                         ClipboardSection(title: "履歴", items: self.target.notPinnedItems, cardView: cardView) {
-                            Button("全て削除", systemImage: "trash", role: .destructive) {
+                            Button("すべて削除", systemImage: "trash", role: .destructive) {
                                 self.target.updateNotPinnedItems(manager: &variableStates.clipboardHistoryManager) {
                                     $0.removeAll()
                                 }
@@ -122,7 +124,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
                         }
                     }
                 }
-                .padding(.horizontal, 7.5)
+                .padding(.horizontal, Design.panelHorizontalPadding)
             }
         }
     }
@@ -213,15 +215,21 @@ private struct ClipboardCard<Extension: ApplicationSpecificKeyboardViewExtension
     private var preview: String {
         switch item.content {
         case .text(let string):
-            String(string.prefix(500)).trimmingCharacters(in: .whitespacesAndNewlines)
+            String(string.drop(while: \.isWhitespace).prefix(500)).trimmingCharacters(in: .whitespacesAndNewlines)
         }
+    }
+
+    /// 見せる文字がないコピーも、何かが分かるようにする
+    private var previewText: Text {
+        let preview = preview
+        return preview.isEmpty ? Text("空白や改行だけ").foregroundStyle(.secondary) : Text(preview)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Button(action: onTap) {
-                Text(preview)
-                    .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: 15))
+                previewText
+                    .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: 15, weight: theme.textFont))
                     .multilineTextAlignment(.leading)
                     .padding(.horizontal, 10)
                     .padding(.top, 8)
@@ -234,12 +242,12 @@ private struct ClipboardCard<Extension: ApplicationSpecificKeyboardViewExtension
                     itemActions
                 } label: {
                     Label("詳細", systemImage: "ellipsis")
-                        .frame(width: 44, height: 36)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 Button(action: onTogglePin) {
-                    Label(isPinned ? "固定解除" : "固定", systemImage: isPinned ? "pin.fill" : "pin")
-                        .frame(width: 44, height: 36)
+                    Label(isPinned ? "ピン留めを外す" : "ピン留めする", systemImage: isPinned ? "pin.fill" : "pin")
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
             }
@@ -249,11 +257,7 @@ private struct ClipboardCard<Extension: ApplicationSpecificKeyboardViewExtension
         .font(.system(size: 15))
         .buttonStyle(.plain)
         .foregroundStyle(theme.textColor.color)
-        .background {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(theme.normalKeyFillColor.color)
-                .blendMode(theme.normalKeyFillColor.blendMode)
-        }
+        .background(PanelButtonBackground<Extension>())
         .contextMenu {
             itemActions
         }
@@ -261,7 +265,7 @@ private struct ClipboardCard<Extension: ApplicationSpecificKeyboardViewExtension
 
     @ViewBuilder
     private var itemActions: some View {
-        Button(isPinned ? "固定解除" : "固定", systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
+        Button(isPinned ? "ピン留めを外す" : "ピン留めする", systemImage: isPinned ? "pin.slash" : "pin", action: onTogglePin)
         Button("削除", systemImage: "trash", role: .destructive, action: onDelete)
     }
 }
@@ -281,10 +285,13 @@ private struct ClipboardSection<CardView: View, MenuItems: View>: View {
                 } label: {
                     Label("詳細", systemImage: "ellipsis")
                         .labelStyle(.iconOnly)
-                        .frame(width: 44, height: 24)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
+                // 押せる範囲だけを広げ、見出しの段は高くしない。下へ広げた分は、カードより手前に置かないと貼り付けになる。
+                .padding(.vertical, -10)
             }
+            .zIndex(1)
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(.secondary)
             .padding(.leading, 4)
@@ -295,20 +302,5 @@ private struct ClipboardSection<CardView: View, MenuItems: View>: View {
                 }
             }
         }
-    }
-}
-
-private struct EmptyHistoryView: View {
-    let loadFailed: Bool
-
-    var body: some View {
-        VStack {
-            Text(loadFailed ? "履歴を読み込めませんでした" : "テキストをコピーするとここに追加されます")
-                .font(.system(size: 12))
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .padding(16)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

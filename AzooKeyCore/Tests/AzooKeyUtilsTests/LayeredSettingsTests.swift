@@ -41,7 +41,6 @@ struct LayeredSettingsTests {
     @Test func layoutChoiceIsNeededUntilALayoutIsSaved() {
         let settings = makeSettings()
         #expect(AzooKeySettingProvider.needsLayoutChoice(in: settings))
-        // 既定と同じ配列を選んだときも、フルアクセスがないときも、もう聞かない
         settings.set(JapaneseKeyboardLayout.defaultValue.saveValue, forKey: JapaneseKeyboardLayout.key)
         #expect(!AzooKeySettingProvider.needsLayoutChoice(in: settings))
         #expect(shared.object(forKey: JapaneseKeyboardLayout.key) == nil)
@@ -58,7 +57,6 @@ struct LayeredSettingsTests {
         settings.set(true, forKey: "a")
         shared.set("changed", forKey: "a")
         #expect((settings.object(forKey: "a") as? String) == "changed")
-        // 捨てた控えは、共有の値が元に戻っても復活しない
         shared.set(false, forKey: "a")
         #expect((settings.object(forKey: "a") as? Bool) == false)
     }

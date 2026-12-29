@@ -70,6 +70,8 @@ final class DictionarySyncManager {
     @ObservationIgnored private var recordRevision = 0
     @ObservationIgnored private var lastAttempt = Date.distantPast
     @ObservationIgnored private var delayedSync: Task<Void, Never>?
+    /// アプリを離れても同期を続けるための時間。時間切れになると、同期中でも`.invalid`に戻る
+    @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     var isEnabled: Bool { folderName != nil || driveAccount != nil }
     var isSigningIn: Bool { signInID != nil }
@@ -86,6 +88,11 @@ final class DictionarySyncManager {
     }
 
     // MARK: 置き場
+
+    /// フォルダーを選ぶ画面が、選んだフォルダーを渡せなかった
+    func folderSelectionFailed() {
+        problem = .folderMissing
+    }
 
     func chooseFolder(_ url: URL) {
         guard let bookmark = try? DictionarySyncFolder.bookmark(for: url) else {
@@ -181,22 +188,49 @@ final class DictionarySyncManager {
         sync()
     }
 
+    /// 流す設定を利用者が変えた
+    func sourceChanged(_ source: DictionarySyncSource, isOn: Bool) {
+        if isOn {
+            do {
+                // オフにした後に同期していなくても入れ直しとして扱い、ほかの端末で消した単語を戻す
+                if case var .found(record) = try Self.loadRecord(), record.restartImport(from: source) {
+                    try Self.save(Self.encoded(record))
+                    recordRevision += 1
+                }
+            } catch {
+                problem = Self.problem(for: error)
+            }
+        } else if source == .systemDictionary {
+            // 同期できない間も、使わない単語を残さない
+            SystemLexiconFile.remove()
+        }
+        sync(force: true)
+    }
+
     /// 一覧での編集を記録する。ユーザ辞書を保存する前に呼ぶ
     /// - returns: 編集を保存してよいか。記録できないまま保存すると、消した単語が次の同期で戻る
     func recordEdit(to items: [UserDictionaryData]) -> Bool {
         do {
-            let stored = try Self.loadRecord()
-            guard case var .found(record) = stored else {
+            let old = (UserDictionary.get()?.items ?? []).map(\.core)
+            let new = items.map(\.core)
+            switch try Self.loadRecord() {
+            case .damaged:
                 // 記録が壊れていたら、同期で作り直すまで、削除を伝えられない
-                return !(stored == .damaged && isEnabled)
+                return !isEnabled
+            case .missing:
+                // 最初の同期がまだ済んでいない。伝える削除は無いので、次の同期だけを予約する
+                guard old != new else {
+                    return true
+                }
+            case var .found(record):
+                let before = record
+                record.recordEdit(from: old, to: new, now: Self.now)
+                guard record != before else {
+                    return true
+                }
+                try Self.save(Self.encoded(record))
+                recordRevision += 1
             }
-            let before = record
-            record.recordEdit(from: (UserDictionary.get()?.items ?? []).map(\.core), to: items.map(\.core), now: Self.now)
-            guard record != before else {
-                return true
-            }
-            try Self.save(Self.encoded(record))
-            recordRevision += 1
         } catch {
             guard isEnabled else {
                 return true
@@ -208,6 +242,11 @@ final class DictionarySyncManager {
             return true
         }
         hasPendingEdit = true
+        if UIApplication.shared.applicationState == .background {
+            // 待つ間に止められるので、すぐに始める。同期は、この後に続く辞書の保存より後に動く
+            sync(force: true)
+            return true
+        }
         delayedSync?.cancel()
         delayedSync = Task {
             // 続けて編集する間は待つ
@@ -232,27 +271,40 @@ final class DictionarySyncManager {
             return
         }
         guard !isSyncing else {
-            needsAnotherSync = needsAnotherSync || force
+            // 離れている間に時間切れで止まっていた同期は、古い内容で終わるので、やり直す
+            needsAnotherSync = needsAnotherSync || force || backgroundTask == .invalid
             return
         }
         guard force || hasPendingEdit || Date().timeIntervalSince(lastAttempt) >= Self.minimumInterval else {
             return
         }
         isSyncing = true
-        var backgroundTask = UIBackgroundTaskIdentifier.invalid
-        backgroundTask = UIApplication.shared.beginBackgroundTask {
-            UIApplication.shared.endBackgroundTask(backgroundTask)
-            backgroundTask = .invalid
-        }
+        beginBackgroundTask()
         Task {
             repeat {
+                if backgroundTask == .invalid {
+                    beginBackgroundTask()
+                }
                 needsAnotherSync = false
                 await syncOnce()
+                endBackgroundTask()
             } while needsAnotherSync && isEnabled
             isSyncing = false
-            UIApplication.shared.endBackgroundTask(backgroundTask)
-            backgroundTask = .invalid
         }
+    }
+
+    private func beginBackgroundTask() {
+        backgroundTask = UIApplication.shared.beginBackgroundTask { [weak self] in
+            self?.endBackgroundTask()
+        }
+    }
+
+    private func endBackgroundTask() {
+        guard backgroundTask != .invalid else {
+            return
+        }
+        UIApplication.shared.endBackgroundTask(backgroundTask)
+        backgroundTask = .invalid
     }
 
     private func syncOnce() async {
@@ -451,7 +503,7 @@ final class DictionarySyncManager {
         case is RecordSaveFailure: .saveFailure
         case GoogleDriveAuthorization.Failure.signInRequired: .signInRequired
         case DictionarySyncDrive.Failure.storageFull: .driveFull
-        case is GoogleDriveAuthorization.Failure, is GoogleDriveCredential.Failure, is URLError: .driveUnavailable
+        case is DictionarySyncDrive.Failure, is GoogleDriveAuthorization.Failure, is GoogleDriveCredential.Failure, is URLError: .driveUnavailable
         default: .unreadFile
         }
     }

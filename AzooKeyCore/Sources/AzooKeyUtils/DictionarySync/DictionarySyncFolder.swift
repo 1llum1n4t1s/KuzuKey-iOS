@@ -49,7 +49,6 @@ public struct DictionarySyncFolder: Sendable {
                     do {
                         try data.write(to: url, options: .atomic)
                     } catch {
-                        // 入れ替えに対応しない保存先では、直接書く
                         try data.write(to: url)
                     }
                 }
@@ -79,7 +78,6 @@ public struct DictionarySyncFolder: Sendable {
     static func deviceFileName(for name: String) -> String? {
         var name = name
         if name.hasPrefix("."), name.hasSuffix(".icloud") {
-            // まだ端末に届いていない iCloud Drive のファイル
             name = String(name.dropFirst().dropLast(".icloud".count))
         }
         guard name.count > ".json".count, name.lowercased().hasSuffix(".json"), !name.hasPrefix("."), !name.hasPrefix("~") else {
@@ -90,7 +88,6 @@ public struct DictionarySyncFolder: Sendable {
 
     private static func files(for base: URL, session: Session) throws -> [DictionarySyncFile] {
         let directory = try directory(for: base) { try session.hasDirectory(base.appendingPathComponent($0, isDirectory: true)) }
-        // まだ端末に届いていないフォルダーを、無いとみなさないように、上から順に確かめる
         var parent = base
         for component in directory.pathComponents.dropFirst(base.pathComponents.count) {
             parent.appendPathComponent(component, isDirectory: true)
@@ -140,7 +137,6 @@ public struct DictionarySyncFolder: Sendable {
                             throw Failure.missing
                         }
                     } catch let error as CocoaError where error.isTemporary {
-                        // 応答を待ち切れなかっただけのフォルダーを、選び直させない
                         throw error
                     } catch {
                         throw Failure.missing
@@ -161,7 +157,6 @@ public struct DictionarySyncFolder: Sendable {
             nonisolated(unsafe) let coordinator = NSFileCoordinator()
             self.coordinator = coordinator
             self.deadline = Date(timeIntervalSinceNow: timeout)
-            // `cancel`は、ほかのスレッドから呼べる
             self.cancellation = DispatchWorkItem { coordinator.cancel() }
             DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + timeout, execute: cancellation)
         }

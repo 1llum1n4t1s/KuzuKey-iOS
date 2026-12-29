@@ -61,28 +61,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         view.inputDelegate = context.coordinator
 
         if let placeholder = configuration.placeholder, let theme = configuration.theme {
-            let weight: UIFont.Weight
-            switch theme.textFont {
-            case .ultraLight:
-                weight = .ultraLight
-            case .thin:
-                weight = .thin
-            case .light:
-                weight = .light
-            case .regular:
-                weight = .regular
-            case .medium:
-                weight = .medium
-            case .semibold:
-                weight = .semibold
-            case .bold:
-                weight = .bold
-            case .heavy:
-                weight = .heavy
-            case .black:
-                weight = .black
-            }
-            let font = UIFont.systemFont(ofSize: 15, weight: weight)
+            let font = UIFont.systemFont(ofSize: 15, weight: theme.textFont.uiFontWeight)
             view.attributedPlaceholder = .init(string: placeholder, attributes: [
                 .foregroundColor: UIColor(theme.resultTextColor.color.opacity(0.7)),
                 .font: font,

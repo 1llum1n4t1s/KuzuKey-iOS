@@ -45,21 +45,30 @@ public enum ContactNames {
             CNContactPhoneticOrganizationNameKey,
         ] as [NSString]
         var words: Set<ImportedWord> = []
+        try CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
+            words.formUnion(Self.words(of: contact))
+        }
+        return words
+    }
+
+    static func words(of contact: CNContact) -> Set<ImportedWord> {
+        var words: Set<ImportedWord> = []
         func insert(_ word: String, _ reading: String, _ kind: ImportedWord.Kind) {
             if !word.isEmpty, !reading.isEmpty {
                 words.insert(.init(reading: reading, word: word, kind: kind))
             }
         }
-        try CNContactStore().enumerateContacts(with: CNContactFetchRequest(keysToFetch: keys)) { contact, _ in
-            insert(contact.familyName, contact.phoneticFamilyName, .surname)
-            insert(contact.middleName, contact.phoneticMiddleName, .middleName)
-            insert(contact.givenName, contact.phoneticGivenName, .givenName)
-            insert(contact.organizationName, contact.phoneticOrganizationName, .organization)
-            insert(
-                contact.familyName + contact.middleName + contact.givenName,
-                contact.phoneticFamilyName + contact.phoneticMiddleName + contact.phoneticGivenName,
-                .fullName
-            )
+        insert(contact.organizationName, contact.phoneticOrganizationName, .organization)
+        let names: [(word: String, reading: String, kind: ImportedWord.Kind)] = [
+            (contact.familyName, contact.phoneticFamilyName, .surname),
+            (contact.middleName, contact.phoneticMiddleName, .middleName),
+            (contact.givenName, contact.phoneticGivenName, .givenName),
+        ]
+        for name in names {
+            insert(name.word, name.reading, name.kind)
+        }
+        if names.allSatisfy({ $0.word.isEmpty == $0.reading.isEmpty }) {
+            insert(names.map(\.word).joined(), names.map(\.reading).joined(), .fullName)
         }
         return words
     }

@@ -104,7 +104,7 @@ struct CustardInterfaceCustomKeyTest {
             #expect(target.design == .init(label: .text("空白"), color: .special))
             #expect(target.press_actions == [.input(" ")])
             #expect(target.longpress_actions == .init(start: [.toggleCursorBar]))
-            #expect(target.variations.count == 3)
+            #expect(target.variations.count == 4)
         }
         do {
             let target = CustardInterfaceCustomKey.flickDelete()

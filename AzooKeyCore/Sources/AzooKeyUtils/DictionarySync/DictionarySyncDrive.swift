@@ -7,6 +7,8 @@ import Foundation
 public actor DictionarySyncDrive {
     public enum Failure: Error {
         case storageFull
+        /// ファイルかフォルダーが無くなっていた
+        case notFound
     }
 
     public struct Contents: Sendable {
@@ -32,11 +34,6 @@ public actor DictionarySyncDrive {
         var mimeType: String?
         var parents: [String]?
         var properties: [String: String]?
-    }
-
-    /// API の失敗。中身は記録しない
-    private struct StatusError: Error {
-        var status: Int
     }
 
     private static let api = "https://www.googleapis.com/drive/v3"
@@ -70,7 +67,6 @@ public actor DictionarySyncDrive {
 
     public func load() async throws -> Contents {
         var contents = Contents(files: [], fileIDs: [:])
-        // 新しい順に並ぶので、同じ名前のファイルが複数あれば、最初のものを自分のファイルの候補とする
         for item in try await items(mark: Self.fileMark) {
             guard let name = item.name.flatMap(DictionarySyncFolder.deviceFileName) else {
                 continue
@@ -94,14 +90,11 @@ public actor DictionarySyncDrive {
     public func publish(name: String, data: Data, fileID: String?) async throws -> String {
         if let fileID {
             do {
-                // 利用者が名前を変えると、ほかの端末が端末のファイルと見分けられないので、書くたびに戻す
                 let item = try await send(data, method: "PATCH", to: "\(Self.upload)/\(fileID)", metadata: .init(name: name))
-                // ゴミ箱のファイルにも書けてしまうが、ほかの端末からは見えない
                 if item.trashed != true {
                     return item.id
                 }
-            } catch let error as StatusError where error.status == 404 {
-                // 利用者が消したので、作り直す
+            } catch Failure.notFound {
             }
         }
         let metadata = Metadata(
@@ -123,7 +116,7 @@ public actor DictionarySyncDrive {
         do {
             let url = GoogleDriveAuthorization.url("\(Self.api)/files/\(item.id)", [("alt", "media")])
             return .init(name: name, data: try await perform(.init(url: url)).0)
-        } catch let error as StatusError where error.status == 404 {
+        } catch Failure.notFound {
             return nil
         } catch GoogleDriveAuthorization.Failure.signInRequired {
             throw GoogleDriveAuthorization.Failure.signInRequired
@@ -210,10 +203,10 @@ public actor DictionarySyncDrive {
                 throw GoogleDriveAuthorization.Failure.signInRequired
             case 403:
                 throw Self.failure(forForbidden: data)
-            case 429, 500...:
-                throw GoogleDriveAuthorization.Failure.unavailable
+            case 404:
+                throw Failure.notFound
             default:
-                throw StatusError(status: response.statusCode)
+                throw GoogleDriveAuthorization.Failure.unavailable
             }
         }
         throw GoogleDriveAuthorization.Failure.signInRequired

@@ -108,7 +108,7 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         }
         .frame(width: variableStates.interfaceSize.width)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onAppear {
             self.action.setTextDocumentProxy(.preference(.ikTextField))
             let preference = variableStates.keyboardInternalSettingManager.tabCharacterPreference
@@ -148,7 +148,7 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             .buttonStyle(.plain)
             .accessibilityLabel("検索を閉じる")
         }
-        .padding(.leading, 7.5)
+        .padding(.leading, Design.panelHorizontalPadding)
     }
 
     @ViewBuilder
@@ -178,7 +178,7 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                         }
                     }
                 }
-                .padding(.horizontal, 7.5)
+                .padding(.horizontal, Design.panelHorizontalPadding)
             }
             // 検索の語を変えたときに、先頭から表示する
             .id(searchQuery)

@@ -1,3 +1,4 @@
+import CustardKit
 import Foundation
 import KeyboardThemes
 import SwiftUI
@@ -9,8 +10,15 @@ struct QwertySpaceKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>:
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
         .init(start: [.setCursorBar(.toggle)])
     }
-    func variationSpace(variableStates _: VariableStates) -> UnifiedVariationSpace {
-        .none
+    func variationSpace(variableStates: VariableStates) -> UnifiedVariationSpace {
+        .fourWay(SpaceKeyVariations.map(variableStates: variableStates, movesCursor: false))
+    }
+    func isFlickAble(to direction: FlickDirection, variableStates: VariableStates) -> Bool {
+        SpaceKeyVariations.map(variableStates: variableStates, movesCursor: false)[direction] != nil
+    }
+    /// 一番下の段の横長のキーなので、どの向きも指に隠れない上に出す
+    func flickSuggestSide(for _: FlickDirection) -> FlickDirection {
+        .top
     }
 
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {

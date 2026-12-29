@@ -112,6 +112,8 @@ struct ThemeHomeView: View {
 
     @State private var path: [Path] = []
     @State private var isSaveErrorPresented = false
+    /// 削除するかを確かめている着せ替えの番号
+    @State private var deletionTarget: Int?
     @State private var listWidth: CGFloat = 400
     @Environment(\.displayScale) private var displayScale
 
@@ -171,6 +173,33 @@ struct ThemeHomeView: View {
             .accessibilityAddTraits(.isSelected)
     }
 
+    private var isConfirmingDeletion: Binding<Bool> {
+        Binding(get: { deletionTarget != nil }, set: { if !$0 { deletionTarget = nil } })
+    }
+
+    /// 読み込めない着せ替えも一覧に残し、消せるようにする
+    private func unreadableThemeRow(at index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label {
+                Text("\(themeName(at: index))を読み込めませんでした")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.orange)
+            }
+            Button(role: .destructive) {
+                deletionTarget = index
+            } label: {
+                Text("削除する")
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityLabel(Text("\(themeName(at: index))を削除"))
+        }
+        // 区切り線の左端を、着せ替えの行とそろえる
+        .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
+    }
+
     @MainActor @ViewBuilder
     private var listSection: some View {
         let tab = tab
@@ -205,6 +234,8 @@ struct ThemeHomeView: View {
                                 Label(title, systemImage: "photo")
                                     .labelStyle(LiquidLabelStyle())
                                     .labelStyle(.titleOnly)
+                                    // 縮めた見本の上に載せるので、大きくすると選択中の印に重なる
+                                    .dynamicTypeSize(...DynamicTypeSize.large)
                             }
                         }
                         if manager.selectedIndex == manager.selectedIndexInDarkMode,
@@ -260,15 +291,17 @@ struct ThemeHomeView: View {
                             updateManager { try $0.selectForDarkMode(at: index) }
                         }
                     }
-                    Button("編集する", systemImage: "slider.horizontal.3") {
-                        self.path.append(.edit(index: index))
+                    if index > 0 {
+                        Button("編集する", systemImage: "slider.horizontal.3") {
+                            self.path.append(.edit(index: index))
+                        }
+                        Button("削除する", systemImage: "trash", role: .destructive) {
+                            deletionTarget = index
+                        }
                     }
-                    .disabled(index <= 0)
-                    Button("削除する", systemImage: "trash", role: .destructive) {
-                        updateManager { try $0.remove(index: index) }
-                    }
-                    .disabled(index <= 0)
                 }
+            } else {
+                unreadableThemeRow(at: index)
             }
         }
         .animation(.easeIn(duration: 0.15), value: manager.selectedIndex)
@@ -282,7 +315,6 @@ struct ThemeHomeView: View {
                     Button("着せ替えを作成") {
                         path.append(.edit(index: nil))
                     }
-                    .foregroundStyle(.primary)
                 }
                 Section {
                     listSection
@@ -290,6 +322,7 @@ struct ThemeHomeView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("選ぶ")
                         HiddenKeyboardChangesNote()
+                            .font(.footnote.weight(.regular))
                             .textCase(nil)
                     }
                 }
@@ -307,6 +340,14 @@ struct ThemeHomeView: View {
                 Button("OK", role: .cancel) {}
             } message: {
                 Text("端末の空き容量を確認して、もう一度お試しください。")
+            }
+            .alert("この着せ替えを削除しますか？", isPresented: isConfirmingDeletion, presenting: deletionTarget) { index in
+                Button("キャンセル", role: .cancel) {}
+                Button("削除する", role: .destructive) {
+                    updateManager { try $0.remove(index: index) }
+                }
+            } message: { _ in
+                Text("この操作は取り消せません。")
             }
             .navigationDestination(for: Path.self) { destination in
                 switch destination {

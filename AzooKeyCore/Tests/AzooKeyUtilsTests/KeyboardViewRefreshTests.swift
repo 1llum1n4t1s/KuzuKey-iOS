@@ -99,7 +99,6 @@ extension KeyboardSceneTests {
         @Test func settingsChangeRefreshesKeys() async throws {
             let original = UseNextCandidateKey.value
             defer { UseNextCandidateKey.value = original }
-            // 「次候補」キーは候補があるときだけ表示される
             try await assertRefreshes(tab: .flick_hira) {
                 $0.resultModel.setResults([CandidateMock(text: "日本語")])
             } change: {

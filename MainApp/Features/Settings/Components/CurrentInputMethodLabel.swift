@@ -8,7 +8,6 @@ struct CurrentInputMethodLabel: View {
 
     var body: some View {
         if !keyboardConfiguration.hasFullAccess {
-            // キーボードの中で選んだ入力方法を読めないので、違うかもしれない値を出さない
             EmptyView()
         } else if keyboardConfiguration.japaneseLayout == keyboardConfiguration.englishLayout {
             Text(keyboardConfiguration.japaneseLayout.label)

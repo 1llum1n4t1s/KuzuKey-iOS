@@ -22,7 +22,6 @@ public struct SlidingDeletionUnit: Equatable, Sendable {
         while !rest.isEmpty {
             let count = BunsetsuBoundary.trailingCount(in: rest)
             total += count
-            // 1つ目が長すぎるときも、消せるようにする
             guard count > 0, total <= limit || units.isEmpty else {
                 break
             }

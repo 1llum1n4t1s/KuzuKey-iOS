@@ -11,7 +11,6 @@ public struct SystemTopMarginTracker<Host: Equatable & Sendable>: Sendable {
 
     /// キーボードが表示されるとき。`host`は表示のたびに変わる。
     public mutating func appear(host: Host) {
-        // 前の入力先が前面から外れていなければ、同じアプリの中で入力欄を選び直しただけ
         if hasResigned {
             hasMargin = false
         }
@@ -32,10 +31,8 @@ public struct SystemTopMarginTracker<Host: Equatable & Sendable>: Sendable {
             return
         }
         if hasResigned {
-            // 通知センターなどを開いて閉じただけで、表示し直していない
             hasResigned = false
         } else {
-            // 新しく開いたアプリでは、表示したあとにこの通知が届かない
             hasMargin = true
         }
     }

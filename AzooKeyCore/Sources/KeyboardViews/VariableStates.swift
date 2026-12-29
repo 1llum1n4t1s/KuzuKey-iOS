@@ -249,6 +249,9 @@ public final class VariableStates {
     /// - note: この値がどれだけ変化するかは実装によるので、変化量は意味をなさない。
     public var textChangedCount: Int = 0
 
+    /// キーを押すたびに増える通し番号。間にほかのキーを押したかどうかを、続けて押す操作の判定に使う。
+    @ObservationIgnored var keyPressCount = 0
+
     public struct UndoAction: Equatable {
         public init(action: ActionType, textChangedCount: Int) {
             self.action = action
@@ -371,8 +374,7 @@ public final class VariableStates {
 
     /// 検索の途中で本文へ移ったときに呼ぶ。検索用のタブではなく、パネルを開く前のタブで本文に入力できるようにする。
     @MainActor public func leaveSearch() {
-        self.tabManager.returnToTabBeforeSearch(variableStates: self)
-        self.tabManager.updateInputStyle(variableStates: self)
+        self.tabManager.leaveSearch(variableStates: self)
     }
 
     @MainActor public func closeKeyboard() {

@@ -162,7 +162,7 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
                 }
             }
         }
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .padding(.all, 5)
     }
 }

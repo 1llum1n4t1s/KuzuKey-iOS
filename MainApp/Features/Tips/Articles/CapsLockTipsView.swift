@@ -16,6 +16,9 @@ struct CapsLockTipsView: View {
             }
             Section("解除する") {
                 Text("固定している間は、キーの表示が\(Image(systemName: "capslock.fill"))に変わります。もう一度押すと解除します。")
+                TipsStep(nil, "シフトキーは、下へフリックしても解除できます。次の1文字だけを大文字にする状態も取り消します。") {
+                    TipsKeyFigure(.image("shift"), .flickDown)
+                }
             }
         }
     }
@@ -30,8 +33,8 @@ struct CapsLockTipsView: View {
 
     private var qwerty: some View {
         Section("ローマ字入力") {
-            TipsStep(nil, "シフトキーを長押しするか、続けて2回押します。") {
-                TipsKeyFigure(.image("shift"), .longPress)
+            TipsStep(nil, "英語のキーボードで、シフトキーを上へフリックするか、続けて2回押します。長押しでも固定できます。") {
+                TipsKeyFigure(.image("shift"), .flickUp)
                 TipsKeyFigure(.image("shift"), .doublePress)
             }
         }

@@ -164,5 +164,4 @@ public enum ThemeFontWeight: Int, Codable, Sendable {
             return .black
         }
     }
-
 }

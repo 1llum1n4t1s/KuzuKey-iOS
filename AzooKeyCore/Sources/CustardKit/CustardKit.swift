@@ -789,9 +789,17 @@ public extension CustardInterfaceCustomKey {
                     )
                 ),
                 .init(
+                    type: .flickVariation(.right),
+                    key: .init(
+                        design: .init(label: .text("半角")),
+                        press_actions: [.input(" ")],
+                        longpress_actions: .none
+                    )
+                ),
+                .init(
                     type: .flickVariation(.bottom),
                     key: .init(
-                        design: .init(label: .text("tab")),
+                        design: .init(label: .text("Tab")),
                         press_actions: [.input("\t")],
                         longpress_actions: .none
                     )

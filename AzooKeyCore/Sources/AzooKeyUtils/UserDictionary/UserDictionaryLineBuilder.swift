@@ -7,7 +7,6 @@ public enum UserDictionaryLineBuilder {
     public static func lines(for entry: UserDictionaryEntryCore) -> [String] {
         let ruby = removingSeparators(entry.ruby.toKatakana())
         let word = removingSeparators(entry.word)
-        // 時刻・ランダム変換では活用しない
         let isVerb = entry.isVerb && !entry.isTemplateMode
         var lines: [String] = []
         if isVerb {
@@ -19,7 +18,6 @@ public enum UserDictionaryLineBuilder {
                 line(ruby: $0.ruby, word: $0.word, cid: $0.cid)
             }
         }
-        // 1行には1品詞しか書けないので、指定ごとに登録する
         var cids: [Int] = []
         if entry.isPersonName {
             cids.append(CIDData.人名一般.cid)
@@ -27,13 +25,11 @@ public enum UserDictionaryLineBuilder {
         if entry.isPlaceName {
             cids.append(CIDData.地名一般.cid)
         }
-        // 変換モード: 直接リテラル（<date …> / <random …> など）を埋め込む
         var exportedWord = word
         if entry.isTemplateMode {
             if let literal = entry.formatLiteral, !literal.isEmpty {
                 exportedWord = removingSeparators(literal)
             }
-            // 同じ書式を重ねると候補が重なりうるので、1件にする
             cids = Array(cids.prefix(1))
         }
         if cids.isEmpty && !isVerb {

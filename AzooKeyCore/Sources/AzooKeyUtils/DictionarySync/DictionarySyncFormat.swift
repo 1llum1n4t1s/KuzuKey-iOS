@@ -161,7 +161,6 @@ enum DictionarySyncFormat {
     static func key(reading: String, word: String) -> SyncKey? {
         var scalars = String.UnicodeScalarView()
         for scalar in trimmed(reading).unicodeScalars {
-            // カタカナをひらがなにする
             scalars.append((0x30A1...0x30F6).contains(scalar.value) ? Unicode.Scalar(scalar.value - 0x60) ?? scalar : scalar)
         }
         let reading = String(scalars)

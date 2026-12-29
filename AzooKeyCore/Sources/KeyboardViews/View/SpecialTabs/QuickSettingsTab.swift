@@ -22,7 +22,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 VStack(spacing: 6) {
                     content
                 }
-                .padding(.horizontal, 7.5)
+                .padding(.horizontal, Design.panelHorizontalPadding)
                 .padding(.vertical, 4)
             }
             // 分類を変えたら、前の分類のスクロール位置を引き継がない
@@ -33,7 +33,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         .foregroundStyle(theme.resultTextColor.color)
         .frame(width: variableStates.interfaceSize.width)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onAppear(perform: reload)
     }
 
@@ -42,12 +42,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     }
 
     private var keysHeight: CGFloat {
-        TabDependentDesign(
-            width: 1,
-            height: 1,
-            interfaceSize: variableStates.interfaceSize,
-            layoutContext: variableStates.layoutContext
-        ).keysHeight
+        PaletteMetrics(variableStates).keysHeight
     }
 
     private var footerHeight: CGFloat {
@@ -113,7 +108,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 }
             }
         }
-        .padding(.horizontal, 7.5)
+        .padding(.horizontal, Design.panelHorizontalPadding)
         .frame(height: footerHeight)
     }
 
@@ -142,7 +137,7 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 .padding(.horizontal, 10)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
-                .background(PanelButtonBackground<Extension>(isSelected: false))
+                .background(PanelButtonBackground<Extension>())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -206,16 +201,19 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         } else {
             "オフ"
         }
+        let contentOpacity: Double = isAvailable ? 1 : 0.5
         return Button {
             self.apply { toggle.set(!toggle.isOn) }
         } label: {
             HStack(spacing: 8) {
                 Image(systemName: toggle.systemImage)
                     .frame(width: 24)
+                    .opacity(contentOpacity)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 1) {
                     Text(toggle.title)
                         .font(.subheadline)
+                        .opacity(contentOpacity)
                     Text(state)
                         .font(.caption.weight(isOn ? .bold : .regular))
                 }
@@ -228,12 +226,19 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
             .frame(maxWidth: .infinity)
             .frame(height: 52)
             .background(PanelButtonBackground<Extension>(isSelected: isOn))
-            .opacity(isAvailable ? 1 : 0.6)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(QuickToggleButtonStyle())
         .disabled(!isAvailable)
         .accessibilityLabel(Text(toggle.title))
         .accessibilityValue(Text(state))
+    }
+}
+
+/// 使えない項目でも、理由の文字は読める濃さのままにする。`.plain` は全体を薄くするので使わない。
+private struct QuickToggleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }

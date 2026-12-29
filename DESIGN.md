@@ -88,7 +88,7 @@ components:
 
 ## Typography
 
-既定はシステムフォントで、キーと変換候補の文字だけは書体を選べる。文字の大きさはキーボードでは固定し、本体アプリでは Dynamic Type に従う。書体、大きさ、太さ、添える記号を変える前に [docs/design/typography.md](docs/design/typography.md) を読む。
+既定はシステムフォントで、キーと変換候補など、入力する文字だけは書体を選べる。文字の大きさはキーボードでは固定し、本体アプリでは Dynamic Type に従う。書体、大きさ、太さ、添える記号を変える前に [docs/design/typography.md](docs/design/typography.md) を読む。
 
 ## Layout
 
@@ -102,7 +102,7 @@ components:
 ## Shapes
 
 - キーの角丸は高さの 18%（上限 9pt）。
-- バーのボタンと分類のボタンは 8pt。
+- バーとパネルのボタン・カードは 8pt（`Design.panelCornerRadius`）。
 
 ## Components
 
@@ -122,13 +122,17 @@ SF Symbols を同じ大きさで等間隔に並べる。見分けにくい「記
 
 キーの上にボタンを重ねない。実際のキーボードを枠で囲み、左右と上の端のつまみで大きさを、枠の中のドラッグで位置を変える。「リセット」、寄せる向き、「完了」は枠の上に並べる。指を動かしている間は表示全体の高さを変えない。
 
+### Primary Button
+
+本体アプリで、その画面でいちばん進めてほしい操作には `.primaryLargeButtonStyle()`（幅いっぱいの青いボタン）を付け、1画面に1つだけ置く。その下に添える「あとで」「閉じる」などは `SecondaryLargeButtonStyle`（文字だけの見た目で、幅いっぱいの44ptを押せる）にする。
+
 ### Onboarding and Tips
 
 初回の案内は任意の項目を隠さず、いつでも抜けられるようにする。「使い方」は開かなくても操作が分かるようにする。案内・入力方法の選択・「使い方」の記事を足す・変える前に [docs/design/app-guidance.md](docs/design/app-guidance.md) を読む。
 
 ### Setting Rows
 
-`SettingLabel`（名前と説明）に、スイッチ・選択・遷移のどれかを組み合わせる。権限が足りない項目は `PermissionRequiredSettingView` で、理由と「設定」アプリを開くボタンを同じ場所に出す。
+`SettingLabel`（名前と説明）に、スイッチ・選択・遷移のどれかを組み合わせる。`SettingLabel` を使わない場所に説明を添えるときは `.explanationTextStyle()` を付ける。権限が足りない項目は `PermissionRequiredSettingView` で、理由と「設定」アプリを開くボタンを同じ場所に出す。
 
 ## Do's and Don'ts
 

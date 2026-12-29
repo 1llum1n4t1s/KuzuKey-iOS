@@ -235,7 +235,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         let newCounts = Self.counts(of: new)
         let old = Self.flags(of: old)
         let new = Self.flags(of: new)
-        // ほかの端末から届いた単語と同じものを登録したときも、利用者の単語にする
         let changed = Set(old.keys).union(new.keys).filter { old[$0] != new[$0] || newCounts[$0, default: 0] > oldCounts[$0, default: 0] }
         guard !changed.isEmpty else {
             return
@@ -245,7 +244,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         let added = new.keys.filter { old[$0] == nil }
         var renamed: (to: SyncKey, comment: String)?
         if removed.count == 1, added.count == 1, let flags = new[added[0]] {
-            // 読みか語句を直したとみなし、iPhone では選べない品詞とコメントを引き継ぐ
             renamed = (added[0], comment(of: removed[0], parts: live[removed[0]] ?? []))
             for part in (live[removed[0]] ?? []).subtracting(flags.removedParts(from: old[removed[0]])).sorted() {
                 insert(added[0], part, comment: comment(of: removed[0], parts: [part]), now: now)
@@ -304,7 +302,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
         var clock = SyncClock(at: old.at, seq: old.seq)
         let raised = clock.next(now: 0, by: device)
-        // 使える値の上限に達した記録は、上書きできない
         return raised.at <= DictionarySyncFormat.maxStampAt ? raised : stamp
     }
 
@@ -363,7 +360,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
                 flags.person = flags.person && deletedParts.isDisjoint(with: Flags.personParts)
                 flags.place = flags.place && !deletedParts.contains("place")
             }
-            // 品詞だけが変わった単語と、記録が壊れて出どころが分からない単語は、流した端末のものとして残す
             if takesOver, deleted[word] == nil {
                 takeOver(word, parts, now: now)
             }
@@ -373,9 +369,14 @@ public struct DictionarySyncRecord: Equatable, Sendable {
 
     // MARK: ユーザ辞書の外の単語
 
+    /// 次の同期で、この出どころを新しく流し始めたものとして扱う
+    /// - returns: 記録が変わったか
+    public mutating func restartImport(from source: DictionarySyncSource) -> Bool {
+        sources.remove(source) != nil
+    }
+
     /// 連絡先と iOS のユーザ辞書の単語を記録に足し、無くなったものを消す
     private mutating func applyImports(_ contents: [DictionarySyncSource: DictionarySyncSource.Content]) {
-        // 流した後に、ほかの端末で消したかコメントを変えた単語は、利用者に任せる
         imported = imported.filter { key, source in
             state.entries[key].map { !$0.deleted && $0.comment == source.comment } ?? false
         }
@@ -403,17 +404,14 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             }
         }
         let live = state.livePartsOfSpeech
-        // 別の品詞で消した単語も、同じ名前なら戻さない
         let deletedElsewhere = Set(state.entries.filter { $0.value.deleted && $0.value.stamp.by != device }.map(\.key.wordOnly))
         for (word, item) in wanted.sorted(by: { $0.key < $1.key }) {
             if live[word] != nil {
-                // 同じ連絡先を使う別の端末か、入れ直す前のこの端末が流した単語
                 if let old = state.entries[item.key], !old.deleted, old.comment == item.source.comment {
                     imported[item.key] = item.source
                 }
                 continue
             }
-            // ほかの端末で消した単語は、流す設定を入れ直すまで戻さない
             if deletedElsewhere.contains(word), sources.contains(item.source) {
                 continue
             }
@@ -466,12 +464,9 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             if case .unread = $0.content { true } else { false }
         }
         if record == nil, hasUnreadFile {
-            // 削除の印を読まないまま始めると、ほかの端末で消した単語が戻る
             throw Failure.unreadFile
         }
         var merged = record ?? Self()
-        // 前の同期が辞書と記録の一方だけを保存して止まっていても、ほかの端末のコメント・品詞・削除を
-        // 上書きしないように、記録に足りない単語だけを覚えておき、合わせた後もまだ足りなければ足す
         let unrecorded = merged.unrecorded(in: entries)
         var devices: Set<String> = []
         var knownKeys: Set<SyncKey> = []
@@ -504,7 +499,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
                 if merged.published.contains(digest) {
                     ownDigest = digest
                 } else {
-                    // バックアップから復元した別の端末が、同じ名前で書いている
                     merged.device = DictionarySyncFormat.makeDeviceID()
                     merged.published = []
                 }
@@ -519,8 +513,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         let digest = try DictionarySyncFormat.digest(device: merged.device, state: published)
         var publication: (name: String, data: Data)?
         if canPublish, ownDigest != digest {
-            // 途中で止まっても自分のファイルと分かるように、書く前に指紋を残す
-            // 今フォルダーにある内容の指紋は、書けないまま何度編集しても残す
             let latest = [ownDigest, digest].compactMap(\.self)
             merged.published = (merged.published.filter { !latest.contains($0) } + latest).suffix(maxPublished)
             publication = (

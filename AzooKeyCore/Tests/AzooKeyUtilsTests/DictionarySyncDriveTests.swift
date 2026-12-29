@@ -142,7 +142,6 @@ struct DictionarySyncDriveTests {
         #expect(try await drive(server).publish(name: "a.json", data: Data("abc".utf8), fileID: "mine") == "mine")
         #expect(await server.summary() == ["PATCH /upload/drive/v3/files/mine", "PUT /upload/session"])
         let start = try #require(await server.requests.first { $0.httpMethod == "PATCH" }?.httpBody)
-        // 名前を変えられていても、ほかの端末が見つけられる名前に戻す
         #expect(String(decoding: start, as: UTF8.self) == #"{"name":"a.json"}"#)
         #expect(await server.requests.last?.httpBody == Data("abc".utf8))
     }
@@ -171,6 +170,16 @@ struct DictionarySyncDriveTests {
         }
         await #expect(throws: DictionarySyncDrive.Failure.storageFull) {
             _ = try await drive(server).publish(name: "a.json", data: Data(), fileID: "mine")
+        }
+    }
+
+    /// 画面に「つながりませんでした」と出せる失敗にする
+    @Test func unexpectedStatusIsReportedAsUnavailable() async {
+        let server = Server { request, _ in
+            request.url?.path() == "/token" ? nil : (400, "", [:])
+        }
+        await #expect(throws: GoogleDriveAuthorization.Failure.unavailable) {
+            _ = try await drive(server).load()
         }
     }
 

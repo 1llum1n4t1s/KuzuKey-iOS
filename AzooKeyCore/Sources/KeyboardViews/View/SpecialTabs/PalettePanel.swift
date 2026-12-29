@@ -1,14 +1,14 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 絵文字と記号の一覧で共通の、段の高さとボタンの幅。
+/// パネルで共通の、キーの並びの高さ・分類の段の高さ・一覧の幅。
 @MainActor
 struct PaletteMetrics {
     let keysHeight: CGFloat
     let gridWidth: CGFloat
 
     init(_ variableStates: VariableStates) {
-        self.gridWidth = max(0, variableStates.interfaceSize.width - 15)
+        self.gridWidth = max(0, variableStates.interfaceSize.width - Design.panelHorizontalPadding * 2)
         self.keysHeight = max(0, TabDependentDesign(
             width: 1,
             height: 1,
@@ -39,7 +39,7 @@ struct PaletteEmptyHistory<Extension: ApplicationSpecificKeyboardViewExtension>:
             .foregroundStyle(theme.resultTextColor.color)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
-            .padding(.horizontal, 7.5)
+            .padding(.horizontal, Design.panelHorizontalPadding)
             .padding(.vertical, 16)
     }
 }
@@ -63,8 +63,8 @@ struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension
                 .foregroundStyle(theme.resultTextColor.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(
-                    isSelected ? theme.pushedKeyFillColor.color.opacity(0.5) : .clear,
-                    in: RoundedRectangle(cornerRadius: 8)
+                    isSelected ? theme.highlightFillColor : .clear,
+                    in: RoundedRectangle(cornerRadius: Design.panelCornerRadius)
                 )
                 .padding(.vertical, 2)
                 .contentShape(Rectangle())

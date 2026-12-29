@@ -9,8 +9,7 @@ struct SettingLabel: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
             Text(explanation)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .explanationTextStyle()
         }
         .fixedSize(horizontal: false, vertical: true)
     }

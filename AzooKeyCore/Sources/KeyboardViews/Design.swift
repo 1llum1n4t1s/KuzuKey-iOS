@@ -179,6 +179,13 @@ public enum Design {
     public static let fonts = Fonts.default
     public static let language = Language.default
 
+    /// パネルの一覧・段・道具の列の、左右の余白。
+    static let panelHorizontalPadding: CGFloat = 7.5
+    /// バーとパネルのボタン・カード・押している間の地の角丸。キーの角丸は高さに比例するので、これを使わない。
+    static let panelCornerRadius: CGFloat = 8
+    /// 枠の大きさが決まっているバーやパネルで、文字を大きくする上限。
+    static let maximumDynamicTypeSize: DynamicTypeSize = .xxxLarge
+
     /// レイアウトのモード
     private enum LayoutMode {
         case phoneVertical
@@ -455,7 +462,7 @@ public enum Design {
 
         @MainActor private func fittingFontSize(for text: String, width: CGFloat, maxFontSize: CGFloat, font: KeyboardFont, weight: ThemeFontWeight) -> CGFloat {
             func fits(_ size: CGFloat) -> Bool {
-                let measured: UIFont = font.customFont(size: size, weight: weight) ?? .systemFont(ofSize: size, weight: .regular)
+                let measured = font.measuringFont(size: size, weight: weight)
                 return text.size(withAttributes: [.font: measured]).width < width * 0.95
             }
             if fits(maxFontSize) {

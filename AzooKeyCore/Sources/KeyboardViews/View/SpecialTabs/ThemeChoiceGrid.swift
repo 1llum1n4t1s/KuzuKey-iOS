@@ -34,7 +34,6 @@ struct ThemeChoiceGrid<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         let isSelected = choice.id == selectedID
         return Button {
             Extension.ThemeProvider.selectTheme(id: choice.id, for: colorScheme)
-            // 保存できなかったときに、選んだように見せない
             self.selectedID = Extension.ThemeProvider.selectedThemeID(for: colorScheme)
             self.action.notifySettingsChanged()
             KeyboardFeedback<Extension>.tabOrOtherKey()
@@ -85,7 +84,6 @@ private struct ThemeSample<Extension: ApplicationSpecificKeyboardViewExtension>:
         }
         .padding(8)
         .background {
-            // 地が透明の着せ替えは、OSのキーボードに近い色の上に見せる
             Color(.systemGray4)
             theme.backgroundColor.color
             theme.picture.image?

@@ -38,6 +38,13 @@ extension KeyboardExtensionTests {
 
             override func registerActions(_ actions: [ActionType], variableStates: VariableStates) {
                 inputs += actions
+                for case let .setBoolState(key, operation) in actions {
+                    switch operation {
+                    case .on: variableStates.boolStates[key] = true
+                    case .off: variableStates.boolStates[key] = false
+                    case .toggle: variableStates.boolStates[key]?.toggle()
+                    }
+                }
             }
 
             override func reserveLongPressAction(_ action: LongpressActionType, taskStartDuration: Double, variableStates: VariableStates, onStart: @escaping @MainActor () -> Bool) {
@@ -376,6 +383,117 @@ extension KeyboardExtensionTests {
             states.resultModel.setResults([])
             key.up()
             #expect(key.actions.reservations.isEmpty)
+        }
+
+        /// 普通の速さで続けて押すと、大文字に固定する
+        @available(iOS 27.0, *)
+        @Test(arguments: [false, true]) func doubleTappingShiftLocksCapitals(startsShifted: Bool) async throws {
+            let states = makeStates()
+            states.boolStates.isShifted = startsShifted
+            let key = try await fixture(model: QwertyShiftKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+            defer { key.close() }
+            key.down()
+            try await key.finish { $0.up() }
+            #expect(states.boolStates.isShifted == !startsShifted)
+            try await Task.sleep(for: .milliseconds(130))
+            key.down()
+            try await key.finish { $0.up() }
+            #expect(states.boolStates.isCapsLocked)
+        }
+
+        /// 間に大文字を1つ打ったときは、2回目のシフトも1文字分にする
+        @available(iOS 27.0, *)
+        @Test func shiftTappedAroundALetterDoesNotLockCapitals() async throws {
+            let states = makeStates()
+            let key = try await fixture(model: QwertyShiftKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+            defer { key.close() }
+            key.down()
+            try await key.finish { $0.up() }
+            states.boolStates.isShifted = false
+            key.down()
+            try await key.finish { $0.up() }
+            #expect(states.boolStates.isShifted)
+            #expect(!states.boolStates.isCapsLocked)
+        }
+
+        /// シフトを外して小文字を1つ打った後のシフトも、1文字分にする。小文字ではシフトの状態が変わらない。
+        @available(iOS 27.0, *)
+        @Test func shiftTappedAroundALowercaseLetterDoesNotLockCapitals() async throws {
+            let states = makeStates()
+            states.boolStates.isShifted = true
+            let shift = try await fixture(model: QwertyShiftKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+            defer { shift.close() }
+            let letter = try await fixture(model: QwertySpaceKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+            defer { letter.close() }
+            for key in [shift, letter, shift] {
+                key.down()
+                try await key.finish { $0.up() }
+            }
+            #expect(!letter.actions.inputs.isEmpty)
+            #expect(states.boolStates.isShifted)
+            #expect(!states.boolStates.isCapsLocked)
+        }
+
+        /// 固定を解除した勢いで続けて押しても、固定し直さない
+        @available(iOS 27.0, *)
+        @Test func tapsAfterUnlockingDoNotLockCapitalsAgain() async throws {
+            let states = makeStates()
+            states.boolStates.isCapsLocked = true
+            let key = try await fixture(model: QwertyShiftKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+            defer { key.close() }
+            key.down()
+            try await key.finish { $0.up() }
+            key.down()
+            try await key.finish { $0.up() }
+            #expect(!states.boolStates.isCapsLocked)
+        }
+
+        @available(iOS 27.0, *)
+        @Test func flickingShiftUpAndDownLocksAndReleasesCapitals() async throws {
+            let states = makeStates()
+            let key = try await fixture(model: QwertyShiftKeyModel<AzooKeyKeyboardViewExtension>(), states: states)
+            defer { key.close() }
+            func flick(to y: CGFloat) async throws {
+                key.touch.point = CGPoint(x: 100, y: 100)
+                key.down()
+                key.move(to: CGPoint(x: 100, y: y))
+                try await key.finish { $0.up() }
+            }
+            try await flick(to: 40)
+            #expect(states.boolStates.isCapsLocked)
+            try await flick(to: 160)
+            #expect(!states.boolStates.isCapsLocked)
+            states.boolStates.isShifted = true
+            try await flick(to: 160)
+            #expect(!states.boolStates.isShifted)
+        }
+
+        /// フリックでもローマ字でも、変換中でも、同じ向きで同じ空白が入る
+        @available(iOS 27.0, *)
+        @Test(arguments: [false, true]) func spaceKeyFlicksEnterTheSameSpaces(hasCandidates: Bool) async throws {
+            typealias Extension = AzooKeyKeyboardViewExtension
+            let models: [any UnifiedKeyModelProtocol<Extension>] = [
+                FlickNextCandidateKeyModel<Extension>(), QwertyNextCandidateKeyModel<Extension>(), QwertySpaceKeyModel<Extension>(),
+            ]
+            let moves: [(CGPoint, String)] = [
+                (CGPoint(x: 100, y: 40), "　"), (CGPoint(x: 160, y: 100), " "), (CGPoint(x: 100, y: 160), "\t"),
+            ]
+            for model in models {
+                let states = makeStates()
+                if hasCandidates {
+                    states.resultModel.setResults([Candidate()])
+                }
+                let key = try await fixture(model: model, states: states)
+                defer { key.close() }
+                for (point, text) in moves {
+                    key.actions.inputs = []
+                    key.touch.point = CGPoint(x: 100, y: 100)
+                    key.down()
+                    key.move(to: point)
+                    try await key.finish { $0.up() }
+                    #expect(key.actions.inputs == [.input(text)])
+                }
+            }
         }
 
         @available(iOS 27.0, *)

@@ -25,7 +25,6 @@ struct FullTextDeletionTests {
         for offset in [0, 8, text.count] {
             let proxy = WindowedProxy(text: text, cursor: offset)
             let deletion = FullTextDeletion(manager: makeManager(proxy))
-            // 続きが見えたときの通知を、利用者の操作と間違えないこと
             proxy.didUpdateWindowLater = { [unowned proxy] in
                 #expect(deletion.explainsChange(center: "", right: proxy.documentContextAfterInput ?? ""))
             }
@@ -99,7 +98,6 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     }
 
     private func updateWindow() {
-        // 改行の直後では、その改行までが見える
         windowStart = characters[..<max(0, cursor - 1)].lastIndex(of: "\n").map { $0 + 1 } ?? 0
         windowEnd = characters[cursor...].firstIndex(of: "\n") ?? characters.count
     }
@@ -137,7 +135,6 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     }
 
     func adjustTextPosition(byCharacterOffset offset: Int) {
-        // UTF-16の長さで渡されるので、文字の数に直す
         var rest = offset
         while rest > 0, cursor < characters.count {
             rest -= characters[cursor].utf16.count

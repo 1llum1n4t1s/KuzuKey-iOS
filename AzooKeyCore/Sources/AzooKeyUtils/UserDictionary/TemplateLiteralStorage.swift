@@ -65,7 +65,6 @@ public enum TemplateLiteralStorage {
     }
 
     public static func export(_ literal: any TemplateLiteralProtocol) -> String {
-        // 変換器の`export()`は文字列の値を2回エスケープするが、読込みは1回しか戻さないので、ここでは1回だけにする
         guard let random = literal as? RandomTemplateLiteral,
               case let .string(strings) = random.value else {
             return literal.export()
@@ -104,7 +103,6 @@ public enum TemplateLiteralStorage {
     }
 
     private static func isValidTag(_ tag: Substring) -> Bool {
-        // 変換器と同じく、空白で区切って読む
         let parts = tag.split(separator: " ")
         func value(_ key: String) -> String {
             let value = (parts.first { $0.hasPrefix(key + "=\"") } ?? "").dropFirst(key.count + 2).dropLast()

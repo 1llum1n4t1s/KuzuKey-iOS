@@ -68,7 +68,6 @@ struct VolitionalExpressionTests {
 
     @Test func leavesAWordWhoseReadingEndsLikeAParticle() {
         #expect(texts([candidate([("ポイント", "ポイント"), ("使用", "シヨウ")])], reading: "ぽいんとしよう") == ["ポイント使用"])
-        // 下の候補だけが助詞で終わっていても、上の候補に従う
         let candidates = [candidate([("ソフト", "ソフト"), ("使用", "シヨウ")]), candidate([("祖父", "ソフ"), ("と", "ト"), ("使用", "シヨウ")])]
         #expect(texts(candidates, reading: "そふとしよう").first == "ソフト使用")
         #expect(texts([candidate([("ソフト", "ソフト"), ("賞", "ショウ")])] + candidates, reading: "そふとしよう").first == "ソフト賞")
@@ -82,7 +81,6 @@ struct VolitionalExpressionTests {
     @Test func leavesALearnedPhrase() {
         let learned = candidate([("明日", "アシタ"), ("に使用", "ニシヨウ")], metadata: .isLearned)
         #expect(texts([learned], reading: "あしたにしよう") == ["明日に使用"])
-        // 名詞だけを覚えていても動かす
         #expect(texts([candidate(use, metadata: .isLearned)], reading: "あしたにしよう").first == "明日にしよう")
     }
 }

@@ -162,7 +162,6 @@ extension KeyboardSceneTests {
             for (custard, language, number, numbers) in [
                 (Custard.qwertyNumbers, CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 3)), CustardKeyPositionSpecifier.gridFit(.init(x: 1.15, y: 3)), [ActionType.moveTab(.system(.qwerty_numbers))]),
                 (.qwertyJapanese, .gridFit(.init(x: 0, y: 3)), .gridFit(.init(x: 1.15, y: 3)), [.moveTab(.system(.qwerty_numbers))]),
-                // フリックの配列からは、同じ並びのテンキーへ移る
                 (.flickJapanese, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1)), [.moveTab(.system(.flick_numbersymbols))]),
                 (.flickEnglish, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1)), [.moveTab(.system(.flick_numbersymbols))]),
                 (.flickNumberSymbols, .gridFit(.init(x: 0, y: 2)), .gridFit(.init(x: 0, y: 1)), [.moveTab(.system(.flick_numbersymbols))]),
@@ -172,7 +171,6 @@ extension KeyboardSceneTests {
                     states.setTab(.system(tab))
                     try #expect(actions(language, custard: custard, states: states) == other)
                     try #expect(actions(number, custard: custard, states: states) == numbers)
-                    // 数字と記号のどのタブでも、直前の言語へは「123」と同じ場所のキーで戻る
                     for numberTab in [TabData.SystemTab.qwerty_numbers, .qwerty_symbols, .flick_numbersymbols] {
                         states.setTab(.system(numberTab))
                         try #expect(actions(language, custard: custard, states: states) == other)

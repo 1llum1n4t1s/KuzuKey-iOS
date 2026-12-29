@@ -12,8 +12,7 @@ struct MemoryResetSettingItemView: View {
             }
             if isRequested {
                 Text("次にキーボードで文字を入力したときに消去します。")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .explanationTextStyle()
             }
         }
         .alert("学習履歴をリセットします。よろしいですか？", isPresented: $showConfirmation) {

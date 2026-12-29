@@ -208,11 +208,17 @@ private struct NewerAdditionalDictManageViewMain: View {
                     Text(verbatim: "(◍•ᴗ•◍)")
                 }
             }
-            Section(header: Text("不快な絵文字を表示しない")) {
+            Section {
                 Toggle("ゴキブリの絵文字を非表示", isOn: $setting.value[.emoji, ["\u{1FAB3}"], query: .denylist])
                 Toggle("蚊の絵文字を非表示", isOn: $setting.value[.emoji, ["🦟"], query: .denylist])
                 Toggle("クモの絵文字を非表示", isOn: $setting.value[.emoji, ["🕸", "🕷"], query: .denylist])
                 Toggle("ミミズの絵文字を非表示", isOn: $setting.value[.emoji, ["🪱"], query: .denylist])
+            } header: {
+                Text("不快な絵文字を表示しない")
+            } footer: {
+                if !setting.value[.emoji, query: .enabled] {
+                    Text("「絵文字」をオンにすると選べます。")
+                }
             }
             .disabled(!setting.value[.emoji, query: .enabled])
         }

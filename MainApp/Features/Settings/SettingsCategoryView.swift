@@ -29,7 +29,6 @@ struct SettingsCategoryView: View {
         Form {
             ForEach(category.groups) { group in
                 let items = group.items.filter { $0.isAvailable(in: keyboardConfiguration) }
-                // 表示する項目が1つもないときは見出しも出さない
                 if !items.isEmpty {
                     Section {
                         ForEach(items) { item in

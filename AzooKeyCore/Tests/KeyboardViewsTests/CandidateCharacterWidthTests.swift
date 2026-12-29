@@ -18,7 +18,6 @@ struct CandidateCharacterWidthTests {
         for text in ["ｗ", "５時", "！", "　"] {
             #expect(CandidateCharacterWidth(text) == .full, Comment(rawValue: text))
         }
-        // 飾り文字と、両方が混ざった候補には印を付けない
         for text in ["𝐰", "今日", "カナ", "ｗw", ""] {
             #expect(CandidateCharacterWidth(text) == nil, Comment(rawValue: text))
         }

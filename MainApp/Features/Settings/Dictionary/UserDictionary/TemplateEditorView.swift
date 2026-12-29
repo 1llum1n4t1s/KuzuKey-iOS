@@ -18,7 +18,7 @@ struct TemplateEditorView: View {
     @MainActor
     @ViewBuilder
     private var editorCore: some View {
-        Picker(selection: $editingTemplate.type, label: Text("")) {
+        Picker("変換の種類", selection: $editingTemplate.type) {
             Text("時刻").tag(TemplateLiteralType.date)
             Text("ランダム").tag(TemplateLiteralType.random)
         }
@@ -331,12 +331,13 @@ struct DateTemplateLiteralSettingView: View {
                                     .multilineTextAlignment(.trailing)
                                     .textFieldStyle(.roundedBorder)
                                     .submitLabel(.done)
-                                Picker(selection: $literal.deltaUnit, label: Text("")) {
+                                Picker("ズレの単位", selection: $literal.deltaUnit) {
                                     Text("日").tag(60 * 60 * 24)
                                     Text("時間").tag(60 * 60)
                                     Text("分").tag(60)
                                     Text("秒").tag(1)
                                 }
+                                .labelsHidden()
                             }
                         }
                         if Double(literal.delta) == nil {
@@ -358,8 +359,10 @@ struct DateTemplateLiteralSettingView: View {
                     formatter.calendar = Calendar(identifier: value.type.identifier)
                     update()
                 }
-                Section(header: Text("書式はyyyyMMddhhmmssフォーマットで記述します。詳しい記法はインターネット等で確認できます。")) {
+                Section {
                     FallbackLink("Web検索", destination: "https://www.google.com/search?q=yyyymmddhhmm")
+                } footer: {
+                    Text("書式はyyyyMMddhhmmssフォーマットで記述します。詳しい記法はインターネット等で確認できます。")
                 }
             }
         }

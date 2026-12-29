@@ -11,7 +11,6 @@ enum CandidateCharacterWidth {
         var hasFull = false
         for scalar in text.unicodeScalars {
             switch scalar.value {
-            // 半角の空白は英文の区切りにも入るので、半角の候補の手がかりにしない
             case 0x21 ... 0x7E, 0xA5, 0xFF61 ... 0xFF9F: hasHalf = true
             case 0x3000, 0xFF01 ... 0xFF5E, 0xFFE5: hasFull = true
             default: break
@@ -27,7 +26,6 @@ enum CandidateCharacterWidth {
     @MainActor static func needsMarks(in results: [ResultData]) -> Bool {
         var hasHalf = false
         var hasFull = false
-        // カタカナはふつう全角なので全角の印は付けないが、半角のカナと並ぶときは見分ける印が要る
         var hasHalfKana = false
         var hasFullKana = false
         for result in results {

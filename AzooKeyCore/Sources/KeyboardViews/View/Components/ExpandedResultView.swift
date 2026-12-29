@@ -60,7 +60,10 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
 
     private func content(availableWidth: CGFloat) -> some View {
         let showsWidth = CandidateCharacterWidth.needsMarks(in: variableStates.resultModel.results)
-        return VStack {
+        // 閉じるボタンの見た目の位置は変えずに、押せる範囲だけを上下に広げる
+        let topPadding: CGFloat = 10 + variableStates.barContentOffset
+        let hitExtension: CGFloat = max(0, min(topPadding, 8, (44 - (buttonHeight + 10)) / 2))
+        return VStack(spacing: 8 - hitExtension) {
             HStack(alignment: .center) {
                 Spacer()
                     .frame(height: 18)
@@ -76,16 +79,16 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                             .frame(height: 18)
                     }
                 }
-                .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
+                .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: buttonHeight + 10 + hitExtension * 2, hitInsets: ResultButtonStyle<Extension>.toggleHitInsets(buttonWidth: buttonWidth)))
                 .accessibilityLabel("変換候補を閉じる")
-                .padding(.trailing, 10)
             }
-            .padding(.top, 10 + variableStates.barContentOffset)
+            .padding(.top, topPadding - hitExtension)
             ScrollView {
-                LazyVStack(alignment: .leading) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(registerResults(results: variableStates.resultModel.results, interfaceWidth: availableWidth, showsWidth: showsWidth), id: \.id) {results in
                         Divider()
-                        HStack {
+                            .padding(.leading, 4)
+                        HStack(spacing: 0) {
                             ForEach(results.results, id: \.id) {datum in
                                 Button {
                                     self.pressed(data: datum)
@@ -98,7 +101,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                                             .accessibilityLabel(accessibilityLabel ?? name)
                                     }
                                 }
-                                .buttonStyle(ResultButtonStyle<Extension>(height: 18))
+                                .buttonStyle(ResultButtonStyle<Extension>(height: 18, hitHeight: 44, hitInsets: .init(top: 0, leading: 4, bottom: 0, trailing: 4)))
                                 .contextMenu {
                                     ResultContextMenuView(candidate: datum.candidate, displayResetLearningButton: Extension.SettingProvider.canResetLearningForCandidate)
                                 }
@@ -107,7 +110,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                     }
                 }
                 .padding(.vertical, 3)
-                .padding(.leading, 15)
+                .padding(.leading, 11)
             }
         }
         .frame(maxHeight: .infinity, alignment: .bottom)
@@ -128,7 +131,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
         var splited: [SplitedResultData] = []
         var curResult: [ResultData] = []
         let fontSize: CGFloat = Design.fonts.resultViewFontSize(userPrefrerence: Extension.SettingProvider.resultViewFontSize) + 1
-        let font: UIFont = Extension.SettingProvider.keyboardFont.customFont(size: fontSize, weight: theme.textFont) ?? .systemFont(ofSize: fontSize)
+        let font: UIFont = Extension.SettingProvider.keyboardFont.measuringFont(size: fontSize, weight: theme.textFont)
         results.forEach {[unowned font] datum in
             let width: CGFloat
             switch datum.candidate.label {

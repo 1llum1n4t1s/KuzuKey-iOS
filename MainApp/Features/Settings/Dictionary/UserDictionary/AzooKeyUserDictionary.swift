@@ -399,6 +399,7 @@ private struct UserDictionaryDataEditor: CancelableEditor {
                         }
                     }
                 }
+                .disabled(item.error != nil)
             }
         }
         .dictionaryUpdateFailureAlert(isPresented: $isUpdateFailed) {
@@ -523,9 +524,8 @@ private struct UserDictionaryShareConfirmationView: View {
             Button("シェアして保存") {
                 self.saveWithShareAction(note)
             }
-            .foregroundStyle(.white)
             .font(.headline)
-            .buttonStyle(LargeButtonStyle(backgroundColor: .blue))
+            .primaryLargeButtonStyle()
         }
     }
 }

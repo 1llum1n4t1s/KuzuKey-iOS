@@ -25,6 +25,11 @@ extension ThemeData where ApplicationExtension: ApplicationSpecificKeyboardViewE
         return Color(.sRGB, red: mixed(\.red), green: mixed(\.green), blue: mixed(\.blue))
     }
 
+    /// 地の無いボタンや候補を、押している間や選んでいる間だけ示す薄い地の色。
+    var highlightFillColor: Color {
+        pushedKeyFillColor.color.opacity(0.5)
+    }
+
     /// `keyAccentColor`の上に置く文字の色。
     var keyAccentTextColor: Color {
         accentTextColor?.color ?? .white

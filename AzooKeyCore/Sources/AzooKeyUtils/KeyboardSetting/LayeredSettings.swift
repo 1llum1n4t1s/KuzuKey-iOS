@@ -96,7 +96,6 @@ struct LayeredSettings {
     /// 共有の保存先へ書けるときは`writeShared`を呼び、書けないときは控えに残す。
     @MainActor func store(_ value: Any, over sharedValue: Any?, forKey key: String, writeShared: () throws -> Void) rethrows {
         if local == nil || canWriteShared() {
-            // 書き込みに失敗したときに控えを失わないよう、書けてから消す
             try writeShared()
             setOverride(nil, forKey: key)
             updateRevision(forKey: key)

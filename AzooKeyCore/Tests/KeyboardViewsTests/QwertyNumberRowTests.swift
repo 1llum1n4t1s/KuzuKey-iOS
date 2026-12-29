@@ -11,7 +11,6 @@ struct QwertyNumberRowTests {
             for case let (.gridFit(position), key) in original.interface.keys {
                 let lowered = GridFitPositionSpecifier(x: position.x, y: position.y + 1, width: position.width, height: position.height)
                 if position.y == 0 {
-                    // q〜pは数字の段と重なるので、上フリックの数字だけが無くなる
                     guard case let .custom(before) = key, case let .custom(after) = custard.interface.keys[.gridFit(lowered)],
                           case let .input(letter) = before.press_actions.first else {
                         Issue.record("\(position)")

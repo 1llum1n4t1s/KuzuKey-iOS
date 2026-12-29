@@ -87,7 +87,6 @@ struct AddKeyboardDemo: View {
                 }
             }
         }
-        // 絵の大きさは決まっているので、文字の大きさの設定には合わせない
         .dynamicTypeSize(.large)
         .accessibilityHidden(true)
     }

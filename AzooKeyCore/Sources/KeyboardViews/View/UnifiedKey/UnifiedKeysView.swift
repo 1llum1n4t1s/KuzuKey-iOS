@@ -60,15 +60,16 @@ public struct UnifiedKeysView<Extension: ApplicationSpecificKeyboardViewExtensio
         return edges.min() ?? 0
     }
 
-    /// 滑らせる溝の、上へ折れた部分の長さ。上に段があればその段まで、なければバーに収める。
+    /// 滑らせる溝の、上へ折れた部分の長さ。上に段があればその段まで、なければバーの範囲に収める。
+    /// つまみが元の段へはみ出さずに収まる長さにする。
     private func trackRise(_ position: UnifiedPositionSpecifier) -> CGFloat {
         let info = keyData(position: position)
         let rowPitch: CGFloat = tabDesign.keyViewHeight + tabDesign.verticalSpacing
         if info.position.y - info.size.height / 2 > rowPitch - 1 {
             return rowPitch
         }
-        let barHeight: CGFloat = Design.keyboardBarHeight(interfaceHeight: variableStates.interfaceSize.height, context: variableStates.layoutContext)
-        return min(info.size.height, barHeight)
+        let barAreaHeight: CGFloat = Design.keyboardBarAreaHeight(interfaceHeight: variableStates.interfaceSize.height, context: variableStates.layoutContext)
+        return min(info.size.height - SlidingDeletionTrack<Extension>.knobInset, barAreaHeight - 4)
     }
 
     private func isSliding(_ position: UnifiedPositionSpecifier) -> Binding<Bool> {
@@ -115,7 +116,7 @@ public struct UnifiedKeysView<Extension: ApplicationSpecificKeyboardViewExtensio
                 let keyView = UnifiedGenericKeyView<Extension>(model: item.model, tabDesign: tabDesign, size: info.size, isSuggesting: Binding(
                     get: { activeSuggestKeys.contains(keyID) },
                     set: { newValue in if newValue { activeSuggestKeys.insert(keyID) } else { activeSuggestKeys.remove(keyID) } }
-                ), hitRect: info.hitRect, minY: info.position.y - info.size.height / 2, isSliding: isSliding(item.position), trackWidth: info.position.x + info.size.width / 2 - rowMinX(item.position), trackRise: trackRise(item.position))
+                ), hitRect: info.hitRect, minY: info.position.y - info.size.height / 2, maxX: info.position.x + info.size.width / 2, isSliding: isSliding(item.position), trackWidth: info.position.x + info.size.width / 2 - rowMinX(item.position), trackRise: trackRise(item.position))
                 contentGenerator(keyView, item.position)
                     .opacity(isHidden(item.position) ? 0 : 1)
                     .zIndex(activeSuggestKeys.contains(keyID) ? 1 : 0)

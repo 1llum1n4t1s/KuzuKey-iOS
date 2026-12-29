@@ -11,6 +11,7 @@ struct AddKeyboardStepView: View {
                 HeaderLogoView()
                 Text("KuzuKeyを追加する")
                     .font(.title.bold())
+                    .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
                 AddKeyboardDemo()
                 VStack(alignment: .leading, spacing: 4) {
@@ -29,21 +30,18 @@ struct AddKeyboardStepView: View {
                 Button("「設定」アプリで追加する") {
                     showsFullAccess = true
                 }
-                .buttonStyle(LargeButtonStyle(backgroundColor: .blue))
-                .foregroundStyle(.white)
+                .primaryLargeButtonStyle()
                 Button("あとで設定する") {
                     onboarding.dismiss()
                 }
-                .frame(minHeight: 44)
+                .buttonStyle(SecondaryLargeButtonStyle())
                 VStack(spacing: 0) {
                     Text("KuzuKeyを使うと、利用規約に同意したものとみなします。")
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                     HStack(spacing: 24) {
-                        Link("利用規約", destination: AppDocument.termsOfService.url)
-                            .frame(minHeight: 44)
-                        Link("プライバシーポリシー", destination: AppDocument.privacyPolicy.url)
-                            .frame(minHeight: 44)
+                        documentLink("利用規約", .termsOfService)
+                        documentLink("プライバシーポリシー", .privacyPolicy)
                     }
                 }
                 .font(.footnote)
@@ -51,6 +49,14 @@ struct AddKeyboardStepView: View {
         }
         .sheet(isPresented: $showsFullAccess) {
             FullAccessIntroductionView()
+        }
+    }
+
+    private func documentLink(_ title: LocalizedStringKey, _ document: AppDocument) -> some View {
+        Link(destination: document.url) {
+            Text(title)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
     }
 }
@@ -66,6 +72,7 @@ private struct FullAccessIntroductionView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("フルアクセスについて")
                     .font(.title2.bold())
+                    .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 0) {
@@ -80,6 +87,7 @@ private struct FullAccessIntroductionView: View {
                     Label("キーを押したときの振動", systemImage: "iphone.radiowaves.left.and.right")
                     Label("コピーの履歴", systemImage: "doc.badge.clock")
                     Label("連絡先の名前の変換", systemImage: "person.crop.circle")
+                    Label("iOSのユーザ辞書の同期", systemImage: "arrow.triangle.2.circlepath")
                 }
                 Text("オフのままでも、文字の入力と変換はすべて使えます。あとからでも変えられます。")
                     .foregroundStyle(.secondary)
@@ -109,12 +117,11 @@ private struct FullAccessIntroductionView: View {
                     }
                     dismiss()
                 }
-                .buttonStyle(LargeButtonStyle(backgroundColor: .blue))
-                .foregroundStyle(.white)
+                .primaryLargeButtonStyle()
                 Button("あとで設定する") {
                     onboarding.dismiss()
                 }
-                .frame(minHeight: 44)
+                .buttonStyle(SecondaryLargeButtonStyle())
             }
         }
         .presentationDragIndicator(.visible)

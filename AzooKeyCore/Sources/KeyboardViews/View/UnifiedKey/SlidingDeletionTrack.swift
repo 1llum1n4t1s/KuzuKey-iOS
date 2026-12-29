@@ -37,12 +37,18 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
     let threshold: CGFloat
     /// 上へ滑らせて、全部を消そうとしているかどうか
     let deletesAll: Bool
+    /// つまみの周りに見せる溝の幅。つまみを溝より小さくして、溝に収まって見えるようにする。
+    static var knobInset: CGFloat { 3 }
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.self) private var environment
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var cornerRadius: CGFloat {
         min(9, keySize.height * 0.18)
+    }
+
+    private var knobSize: CGSize {
+        CGSize(width: keySize.width - Self.knobInset * 2, height: keySize.height - Self.knobInset * 2)
     }
 
     private var groove: SlidingDeletionGroove {
@@ -90,7 +96,6 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
                 .stroke(Color.white.opacity(isDark ? 0.18 : 0.7), lineWidth: 1)
                 .offset(y: 1)
                 .mask {
-                    // 溝の外側にだけ残す
                     Rectangle()
                         .padding(-2)
                         .overlay { groove.blendMode(.destinationOut) }
@@ -149,12 +154,11 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
     }
 
     private var knob: some View {
-        let shape = RoundedRectangle(cornerRadius: cornerRadius)
+        let shape = RoundedRectangle(cornerRadius: max(0, cornerRadius - Self.knobInset / 2))
         let fill: Color = deletesAll ? .red : theme.keyAccentColor ?? theme.pushedKeyFillColor.color
         return shape
             .fill(fill)
             .overlay {
-                // 手前へ盛り上がって見えるように、下の縁を暗く、上の縁を明るくする
                 shape.strokeBorder(
                     LinearGradient(colors: [.white.opacity(0.45), .clear, .black.opacity(0.3)], startPoint: .top, endPoint: .bottom),
                     lineWidth: 1.5
@@ -168,18 +172,19 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
             .overlay {
                 if deletesAll {
                     Text(verbatim: "全部")
-                        .font(.system(size: min(keySize.width, keySize.height) * 0.38, weight: .semibold))
+                        .font(.system(size: min(knobSize.width, knobSize.height) * 0.42, weight: .semibold))
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
                 } else {
                     Image(systemName: "delete.left")
-                        .font(.system(size: min(keySize.width, keySize.height) * 0.45))
+                        .font(.system(size: min(knobSize.width, knobSize.height) * 0.5))
                 }
             }
             .foregroundStyle(knobLabelColor)
             .compositingGroup()
-            .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
-            .frame(width: keySize.width, height: keySize.height)
+            .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+            .frame(width: knobSize.width, height: knobSize.height)
+            .padding(Self.knobInset)
     }
 
     var body: some View {

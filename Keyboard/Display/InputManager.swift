@@ -512,9 +512,20 @@ final class InputManager {
         self.setResult()
     }
 
+    /// 候補に付いている、確定した後のカーソルの移動。変換器は「［］」や「“”」などのカッコの組には付けないので補う
+    func cursorActions(of candidate: Candidate) -> [ActionType] {
+        candidate.actions.isEmpty ? ActionType.cursorActions(afterInserting: candidate.text) : candidate.actions.map(\.action)
+    }
+
+    /// 確定した直後に行う、カーソルの移動。未確定が残っているときは、残りの中で動いてしまうので行わない
+    @MainActor func cursorActions(afterCompleting candidate: Candidate) -> [ActionType] {
+        self.composingText.isEmpty ? self.cursorActions(of: candidate) : []
+    }
+
     @MainActor
     func completeAndStartNewComposition(candidate: Candidate, with text: String, simpleInsert: Bool = false, inputStyle: InputStyle) -> Bool {
-        guard !self.isSelected, !self.shouldDirectInsert(text: text, simpleInsert: simpleInsert) else {
+        // カーソルを動かす候補では、確定して動かした後の位置に、続きの文字を入れる
+        guard !self.isSelected, self.cursorActions(of: candidate).isEmpty, !self.shouldDirectInsert(text: text, simpleInsert: simpleInsert) else {
             return false
         }
 
@@ -647,7 +658,7 @@ final class InputManager {
         } else if requireSetResult {
             self.setResult()
         }
-        return actions.map(\.action)
+        return self.cursorActions(afterCompleting: candidate)
     }
 
     @MainActor func insertMainDisplayText(_ text: String) {

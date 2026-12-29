@@ -19,14 +19,10 @@ public enum VolitionalExpression {
         guard endings.contains(ending),
               let particle = before.isEmpty ? leftText().last : before.last, particles.contains(particle),
               let top = candidates.first, !top.text.hasSuffix("しよう" + ending),
-              // 「今年用」のように、名詞ではない語が打ったとおりに読めるなら任せる
               nounPosition(in: top, after: String(before)) != nil || !top.reads(as: reading) else {
             return candidates
         }
-        // 「としよう」が「と使用し」や「途上」、「としようか」が「と仕様が」になるように、予測や誤字の訂正だけが並ぶこともある。
-        // 「しよう」の直前で区切れる、いちばん上の候補で、助詞の後かどうかを決める
         guard let index = candidates.firstIndex(where: { verbPosition(in: $0, after: String(before)) != nil }),
-              // 「に使用」のように続けて覚えた候補は、利用者が選んだものなので動かさない
               !candidates[...index].contains(where: hasLearnedNoun),
               let candidate = replacingVerb(in: candidates[index], before: String(before), ending: ending) else {
             return candidates
@@ -99,7 +95,6 @@ public enum VolitionalExpression {
         }
         var data = Array(candidate.data[..<position.index])
         let stem: String = data.map(\.word).joined() + position.word
-        // 「ポイント使用」や「こと使用」のように、語の終わりが助詞と同じ読みのことがある
         guard before.isEmpty || (stem.last == before.last && (nounPosition(in: candidate, after: before) != nil || endsWithParticle(data.last?.word))) else {
             return nil
         }
@@ -113,7 +108,6 @@ public enum VolitionalExpression {
             composingCount: .surfaceCount((before + "しよう" + ending).count),
             lastMid: candidate.lastMid,
             data: data,
-            // 品詞が元の語のままなので覚えない
             isLearningTarget: false
         )
     }

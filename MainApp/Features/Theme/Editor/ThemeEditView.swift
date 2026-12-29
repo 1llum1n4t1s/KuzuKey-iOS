@@ -138,7 +138,9 @@ struct ThemeEditView: CancelableEditor {
                 Form {
                     Section(header: Text("背景")) {
                         if theme.picture != ThemePicture.none {
-                            PhotosPicker("\(systemImage: "photo")画像を選び直す", selection: $photosPickerItem)
+                            PhotosPicker(selection: $photosPickerItem) {
+                                Label("画像を選び直す", systemImage: "photo")
+                            }
                             Button("画像を削除") {
                                 photosPickerItem = nil
                                 pickedImage = nil
@@ -147,14 +149,19 @@ struct ThemeEditView: CancelableEditor {
                             }
                             .foregroundStyle(.red)
                         } else {
-                            PhotosPicker("\(systemImage: "photo")画像を選ぶ", selection: $photosPickerItem)
+                            PhotosPicker(selection: $photosPickerItem) {
+                                Label("画像を選ぶ", systemImage: "photo")
+                            }
                             ColorPicker("背景の色", selection: $theme.backgroundColor.converted(colorConverter))
                         }
                     }
                     Section(header: Text("文字")) {
                         HStack {
                             Text("文字の太さ")
-                            Slider(value: $theme.textFont.converted(ThemeFontDoubleTranslator()), in: 1...9.9)
+                                .accessibilityHidden(true)
+                            Slider(value: $theme.textFont.converted(ThemeFontDoubleTranslator()), in: 1...9.9) {
+                                Text("文字の太さ")
+                            }
                         }
                     }
 
@@ -170,7 +177,10 @@ struct ThemeEditView: CancelableEditor {
                         ColorPicker("枠線の色", selection: $theme.borderColor.converted(colorConverter))
                         HStack {
                             Text("枠線の太さ")
-                            Slider(value: $theme.borderWidth, in: 0...10)
+                                .accessibilityHidden(true)
+                            Slider(value: $theme.borderWidth, in: 0...10) {
+                                Text("枠線の太さ")
+                            }
                         }
                     }
 

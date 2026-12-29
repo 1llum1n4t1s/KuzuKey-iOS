@@ -122,18 +122,21 @@ public enum KeyboardFont: String, CaseIterable, Identifiable, Sendable {
             return nil
         }
         if case .variable = source {
-            let weightAxis: Int = 0x7767_6874 // wght
+            let weightAxis: Int = 0x7767_6874
             descriptor = CTFontDescriptorCreateCopyWithVariation(descriptor, weightAxis as CFNumber, CGFloat(weight.rawValue * 100))
         }
         return CTFontCreateWithFontDescriptor(descriptor, size, nil) as UIFont
+    }
+
+    /// 文字の幅を測るための書体。表示と同じ太さにする
+    @MainActor func measuringFont(size: CGFloat, weight: ThemeFontWeight) -> UIFont {
+        customFont(size: size, weight: weight) ?? .systemFont(ofSize: size, weight: weight.uiFontWeight)
     }
 
     @MainActor public func textFont(size: CGFloat, weight: ThemeFontWeight = .regular) -> KeyboardTextFont {
         guard let font = customFont(size: size, weight: weight) else {
             return KeyboardTextFont(font: .system(size: size, weight: weight.weight), insets: EdgeInsets())
         }
-        // 書体ごとに行の高さが違うと、文字の縦の位置がずれたり、キーに添えた文字が入りきらなくなったりする。
-        // 標準の書体の行に合わせて、上下の差を打ち消す。
         let standard = UIFont.systemFont(ofSize: size)
         return KeyboardTextFont(
             font: Font(font as CTFont),
@@ -157,5 +160,21 @@ public extension View {
     /// キーボードの書体で文字を表示する。1行の文字に付ける。
     func keyboardFont(_ textFont: KeyboardTextFont) -> some View {
         self.font(textFont.font).padding(textFont.insets)
+    }
+}
+
+extension ThemeFontWeight {
+    var uiFontWeight: UIFont.Weight {
+        switch self {
+        case .ultraLight: .ultraLight
+        case .thin: .thin
+        case .light: .light
+        case .regular: .regular
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        case .heavy: .heavy
+        case .black: .black
+        }
     }
 }

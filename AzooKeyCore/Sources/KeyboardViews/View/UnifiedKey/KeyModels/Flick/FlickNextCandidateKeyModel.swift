@@ -19,22 +19,10 @@ struct FlickNextCandidateKeyModel<Extension: ApplicationSpecificKeyboardViewExte
         }
     }
     func variationSpace(variableStates: VariableStates) -> UnifiedVariationSpace {
-        let left: UnifiedVariation = if variableStates.resultModel.selection != nil {
-            UnifiedVariation(label: .text("前候補"), pressActions: [.selectCandidate(.offset(-1))], longPressActions: .init(repeat: [.selectCandidate(.offset(-1))]))
-        } else {
-            UnifiedVariation(label: .text("←"), pressActions: [.moveCursor(-1)], longPressActions: .init(repeat: [.moveCursor(-1)]))
-        }
-        return .fourWay([
-            .left: left,
-            .top: UnifiedVariation(label: .text("全角"), pressActions: [.input("　")]),
-            .bottom: UnifiedVariation(label: .text("Tab"), pressActions: [.input("\u{0009}")]),
-        ])
+        .fourWay(SpaceKeyVariations.map(variableStates: variableStates, movesCursor: true))
     }
-    func isFlickAble(to direction: FlickDirection, variableStates _: VariableStates) -> Bool {
-        switch direction {
-        case .left, .top, .bottom: true
-        case .right: false
-        }
+    func isFlickAble(to direction: FlickDirection, variableStates: VariableStates) -> Bool {
+        SpaceKeyVariations.map(variableStates: variableStates, movesCursor: true)[direction] != nil
     }
 
     func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color _: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {

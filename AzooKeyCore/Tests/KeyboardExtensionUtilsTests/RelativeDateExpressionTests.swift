@@ -22,7 +22,6 @@ struct RelativeDateExpressionTests {
     }
 
     @Test func dayFollowsTheTimeZone() throws {
-        // 協定世界時ではまだ11月30日
         try #expect(texts("きょう", at: "2026-11-30T15:00:00Z").first == "2026/12/1")
     }
 

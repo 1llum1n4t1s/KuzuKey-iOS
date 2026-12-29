@@ -198,6 +198,9 @@ struct TrimmingView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                EditCancelButton(confirmationRequired: false)
+            }
             ToolbarItem(placement: .confirmationAction) {
                 EditConfirmButton(.done) {
                     updateResult()

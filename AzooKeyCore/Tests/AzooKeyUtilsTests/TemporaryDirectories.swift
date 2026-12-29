@@ -13,7 +13,6 @@ final class TemporaryDirectories {
 
     deinit {
         for url in urls {
-            // 書き込めなくしたまま終わったテストのフォルダーも消せるようにする
             try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
             try? FileManager.default.removeItem(at: url)
         }

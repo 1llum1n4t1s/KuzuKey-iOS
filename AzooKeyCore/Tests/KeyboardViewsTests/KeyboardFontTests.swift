@@ -27,4 +27,9 @@ struct KeyboardFontTests {
     func themeWeightSelectsClosestFile(font: KeyboardFont, weight: ThemeFontWeight, expected: String?) {
         #expect(font.fileName(for: weight) == expected)
     }
+
+    /// 幅を測る書体が、表示する太さと違うと、太い着せ替えで文字がはみ出す
+    @MainActor @Test func standardFontIsMeasuredWithTheWeightOfTheTheme() {
+        #expect(KeyboardFont.system.measuringFont(size: 20, weight: .bold) == .systemFont(ofSize: 20, weight: .bold))
+    }
 }

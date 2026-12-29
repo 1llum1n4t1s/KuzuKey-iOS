@@ -46,12 +46,10 @@ struct LayoutChoiceView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            // 後ろのキーを押せないように、全体を覆う
             let radius: CGFloat = if #available(iOS 26, *), variableStates.keyboardOrientation == .vertical { 28 } else { 0 }
             UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius)
                 .fill(Color(white: 0.15))
         }
-        // 枠の大きさが決まっているので、大きすぎる文字は止める
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .accessibilityAddTraits(.isModal)
     }
@@ -88,7 +86,6 @@ struct LayoutChoiceView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
             KeyboardFeedback<Extension>.tabOrOtherKey()
             if step == .japanese {
                 japaneseLayout = layout
-                // 英語も同じ入力方法を使う人が多いので、先に合わせておく
                 englishLayout = layout
             } else {
                 englishLayout = layout
@@ -205,7 +202,6 @@ private struct LayoutSample: View {
             VStack(spacing: spacing) {
                 ForEach(rows.indices, id: \.self) { rowIndex in
                     let row = rows[rowIndex]
-                    // 段ごとの幅の合計が違っても、一番長い段に合わせてキーの幅をそろえる
                     let columns = rows.map { $0.reduce(0) { $0 + $1.width } }.max() ?? 1
                     let unit = max(0, proxy.size.width - spacing * CGFloat(row.count - 1)) / columns
                     HStack(spacing: spacing) {

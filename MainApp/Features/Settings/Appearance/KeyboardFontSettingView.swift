@@ -97,8 +97,7 @@ struct KeyboardFontSettingView: View {
                         .keyboardFont(font.textFont(size: sampleSize))
                         .accessibilityHidden(true)
                     Text(font.explanation)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                        .explanationTextStyle()
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "checkmark")

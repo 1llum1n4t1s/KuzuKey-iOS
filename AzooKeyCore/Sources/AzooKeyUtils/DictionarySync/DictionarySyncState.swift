@@ -118,12 +118,12 @@ struct SyncState: Equatable, Sendable {
         }
     }
 
-    /// 置き場に書く内容。流すのをやめた名前の削除の印は、置き場のどのファイルにも無ければ書かない。
+    /// 置き場に書く内容。削除の印は、置き場のどのファイルにもその語が無ければ書かない。
     ///
-    /// 前の置き場の名前を、新しい置き場に書かないようにする。印は端末の記録に残すので、後からその名前が現れたら書く
+    /// 前の置き場に流した連絡先の名前を、新しい置き場に書かないようにする。ほかの端末で消された名前は利用者が消した語と見分けられないので、
+    /// どの語の印も同じに扱う。印は端末の記録に残すので、後からその語が現れたら書く
     func published(knownKeys: Set<SyncKey>) -> Self {
-        // 時刻が0の刻印は、流した単語だけが持つ
-        .init(entries: entries.filter { !$0.value.deleted || $0.value.stamp.at > 0 || knownKeys.contains($0.key) })
+        .init(entries: entries.filter { !$0.value.deleted || knownKeys.contains($0.key) })
     }
 
     mutating func pruneTombstones() {

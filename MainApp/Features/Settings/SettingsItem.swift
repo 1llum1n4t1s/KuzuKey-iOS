@@ -5,15 +5,10 @@ import SwiftUtils
 
 /// 設定画面に並ぶ項目。分類の画面と検索結果は、どちらもこの一覧から作る。
 enum SettingsItem: String, Hashable, Identifiable {
-    // 入力方法
     case japaneseLayout, englishLayout, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, nextCandidateKey
-    // 変換と学習
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset, markedText
-    // 辞書
     case userDictionary, dictionarySync, osUserDictionary, contactImport, additionalDictionary
-    // 見た目と操作感
     case keyboardFont, resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
-    // 使い方とサポート
     case tips, contact, contribution, version, updateHistory, urlScheme, privacyPolicy, termsOfService, sourceCode, licenses
 
     var id: Self { self }

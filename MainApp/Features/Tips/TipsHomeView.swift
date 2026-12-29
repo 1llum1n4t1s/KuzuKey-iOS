@@ -47,6 +47,7 @@ struct TipsHomeView: View {
         case .fullAccess: FullAccessTipsView()
         case .cursor: CursorMoveTipsView()
         case .deleteSentence: SmoothDeleteTipsView()
+        case .space: SpaceKeyTipsView()
         case .capsLock: CapsLockTipsView()
         case .emoji: EmojiKaomojiTipsView()
         case .passwordAutoFill: PasswordAutoFillTipsView()

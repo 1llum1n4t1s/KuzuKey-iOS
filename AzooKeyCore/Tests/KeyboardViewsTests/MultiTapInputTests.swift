@@ -90,10 +90,8 @@ struct MultiTapInputTests {
             _ = input.advance(a, isUppercase: false, textChangedCount: 0, now: start) { _ in true }
         }
         tap()
-        // 検索欄では、1打ごとに検索が走る
         #expect(input.finish(before: [.setSearchQuery("あ", [])], textChangedCount: 0, now: start) == false)
         #expect(input.isActive(textChangedCount: 0, now: start))
-        // 「→」は文字を決めるだけで、次はカーソルを動かす
         #expect(input.finish(before: [.moveCursor(1)], textChangedCount: 0, now: start) == true)
         #expect(input.finish(before: [.moveCursor(1)], textChangedCount: 0, now: start) == false)
         tap()
@@ -107,11 +105,9 @@ struct MultiTapInputTests {
         #expect(input.advance(a, isUppercase: false, textChangedCount: 0, now: start) { _ in true } == .insert("あ"))
         input.didApply(textChangedCount: 1)
         #expect(input.isActive(textChangedCount: 1, now: start))
-        // 外部の変更で数が進んだとき
         #expect(!input.isActive(textChangedCount: 2, now: start))
         #expect(input.advance(a, isUppercase: false, textChangedCount: 2, now: start) { _ in true } == .insert("あ"))
         input.didApply(textChangedCount: 3)
-        // 直前の文字が確定して残っていないとき
         #expect(input.advance(a, isUppercase: false, textChangedCount: 3, now: start) { _ in false } == .insert("あ"))
         input.didApply(textChangedCount: 4)
         input.reset()

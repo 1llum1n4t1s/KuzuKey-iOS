@@ -53,32 +53,40 @@ struct ThemeShareView: View {
         )
     }
     var body: some View {
-        VStack {
-            Text("着せ替えが完成しました🎉")
-                .font(.title.bold())
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            VStack(spacing: 24) {
+                Text("着せ替えが完成しました🎉")
+                    .font(.title.bold())
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 24)
 
-            Button {
-                let renderer = ImageRenderer(content: captureKeyboardPreview)
-                renderer.scale = 3.0
-                if let image = renderer.uiImage {
-                    shareImage.setImage(image)
+                Button {
+                    let renderer = ImageRenderer(content: captureKeyboardPreview)
+                    renderer.scale = 3.0
+                    if let image = renderer.uiImage {
+                        shareImage.setImage(image)
+                    }
+                    showActivityView = true
+                } label: {
+                    Label("シェアする", systemImage: "square.and.arrow.up")
                 }
-                showActivityView = true
-            } label: {
-                Label("シェアする", systemImage: "square.and.arrow.up")
+                .disabled(previewContainerWidth <= 0)
+                .primaryLargeButtonStyle()
+                .modifier(ActionWidth())
+                keyboardPreview
+                Button("閉じる") {
+                    self.dismissProcess()
+                }
+                .buttonStyle(SecondaryLargeButtonStyle())
+                .modifier(ActionWidth())
             }
-            .disabled(previewContainerWidth <= 0)
-            .buttonStyle(ShareButtonStyle())
-            keyboardPreview
-            Button {
-                self.dismissProcess()
-            } label: {
-                Label("閉じる", systemImage: "xmark")
-            }
-            .buttonStyle(ShareButtonStyle())
-        }.sheet(isPresented: self.$showActivityView, content: {
+            .padding(.vertical, 24)
+        }
+        // 収まるときは、これまでどおり中央に置く
+        .defaultScrollAnchor(.center, for: .alignment)
+        .scrollBounceBehavior(.basedOnSize)
+        .sheet(isPresented: self.$showActivityView, content: {
             if let image = shareImage.image {
                 ActivityView(
                     activityItems: [TextActivityItem(String(localized: "KuzuKeyで着せ替えました！"), hashtags: ["#KuzuKey"], links: ["https://github.com/1llum1n4t1s/KuzuKey-iOS"]), ImageActivityItem(image)],
@@ -152,16 +160,11 @@ final class ImageActivityItem: NSObject, UIActivityItemSource {
     }
 }
 
-private struct ShareButtonStyle: ButtonStyle {
-    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
-        configuration
-            .label
-            .font(.body.bold())
-            .foregroundStyle(.white)
-            .padding()
-            .background {
-                RoundedRectangle(cornerRadius: 3).foregroundStyle(.blue)
-            }
-            .padding()
+private struct ActionWidth: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, 24)
+            .frame(maxWidth: MainAppDesign.imageMaximumWidth)
+            .frame(maxWidth: .infinity)
     }
 }

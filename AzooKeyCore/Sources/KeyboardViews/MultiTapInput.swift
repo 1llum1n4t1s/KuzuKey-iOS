@@ -18,7 +18,6 @@ public struct MultiTapInput: Sendable {
 
     /// フリックのキーを離したときの操作。文字を送るキーなら、送る入力に置き換える。
     static func pressActions(_ actions: [ActionType], tab: KeyboardTab.ExistentialTab, flickOnly: Bool) -> [ActionType] {
-        // 数字は「11」のように続けて打つので、文字のタブだけで使う
         guard !flickOnly, tab == .flick_hira || tab == .flick_abc,
               actions.count == 1, case let .input(text, simplyInsert: false) = actions[0],
               let cycle = cycles[text] else {
@@ -79,13 +78,11 @@ public struct MultiTapInput: Sendable {
     /// 文字を送る以外の操作を行う前に呼ぶ。続けて押している途中の状態を終える。
     /// - Returns: 文字を決めるだけで、操作を行わないなら`true`
     public mutating func finish(before actions: [ActionType], textChangedCount: Int, now: Date = Date()) -> Bool {
-        // 検索欄の文字が変わるたびに自動で行われるもので、キーの操作ではない
         if actions.count == 1, case .setSearchQuery = actions[0] {
             return false
         }
         let isActive = self.isActive(textChangedCount: textChangedCount, now: now)
         self.reset()
-        // 「→」キーは、カーソルを動かさずに文字を決める。同じ行の文字を続けて打てる
         return isActive && actions == [.moveCursor(1)]
     }
 

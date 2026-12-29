@@ -20,7 +20,6 @@ struct SlidingDeletionPreview<Extension: ApplicationSpecificKeyboardViewExtensio
         HStack(spacing: 2) {
             if deletesWholeField {
                 Text("入力欄の文字を全部消す")
-                    .fontWeight(.medium)
                     .minimumScaleFactor(0.7)
             } else {
                 line(deletion.remainingText)
@@ -35,7 +34,7 @@ struct SlidingDeletionPreview<Extension: ApplicationSpecificKeyboardViewExtensio
             }
         }
         .lineLimit(1)
-        .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: height * 0.38))
+        .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: height * 0.38, weight: theme.textFont))
         .foregroundStyle(theme.resultTextColor.color)
         .padding(.leading, 12)
         .padding(.trailing, max(12, deletion.trailingInset))

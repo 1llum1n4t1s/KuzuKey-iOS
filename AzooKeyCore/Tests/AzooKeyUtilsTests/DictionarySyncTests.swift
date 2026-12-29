@@ -1,4 +1,5 @@
 @testable import AzooKeyUtils
+import Contacts
 import Foundation
 import KanaKanjiConverterModule
 import Testing
@@ -35,7 +36,6 @@ struct DictionarySyncTests {
                 return 1000 + id
             }
             nextID = id
-            // 保存と読み直しを通す
             record = try DictionarySyncRecord.load(from: result.record.encoded())
             #expect(record == result.record)
             isRecordDamaged = false
@@ -82,7 +82,6 @@ struct DictionarySyncTests {
         #expect(phone.words == ["くずきー/KuzuKey", "たろう/太郎"])
         #expect(tablet.words == phone.words)
 
-        // そろった後は書かない
         try tablet.sync(&folder, now: 9)
         try #expect(phone.sync(&folder, now: 10).publication == nil)
         try #expect(tablet.sync(&folder, now: 11).publication == nil)
@@ -111,6 +110,20 @@ struct DictionarySyncTests {
         #expect(phone.words == ["やまだ/山田/人"])
     }
 
+    @Test func fullNameNeedsTheReadingOfEveryPart() {
+        let contact = CNMutableContact()
+        contact.familyName = "山田"
+        contact.phoneticFamilyName = "やまだ"
+        contact.givenName = "太郎"
+        #expect(ContactNames.words(of: contact) == [.init(reading: "やまだ", word: "山田", kind: .surname)])
+        contact.phoneticGivenName = "たろう"
+        #expect(ContactNames.words(of: contact) == [
+            .init(reading: "やまだ", word: "山田", kind: .surname),
+            .init(reading: "たろう", word: "太郎", kind: .givenName),
+            .init(reading: "やまだたろう", word: "山田太郎", kind: .fullName),
+        ])
+    }
+
     private let contacts: [ImportedWord] = [
         .init(reading: "ヤマダ", word: "山田", kind: .surname),
         .init(reading: "やまだたろう", word: "山田太郎", kind: .fullName),
@@ -135,7 +148,6 @@ struct DictionarySyncTests {
         try phone.sync(&folder, now: 3)
         try #expect(phone.sync(&folder, now: 4).publication == nil)
 
-        // 読めないときは残し、連絡先から消えた名前と、流すのをやめた単語は消す
         phone.imports = [.contacts: .words([contacts[0]]), .systemDictionary: .unavailable]
         try phone.sync(&folder, now: 5)
         try tablet.sync(&folder, now: 6)
@@ -145,7 +157,6 @@ struct DictionarySyncTests {
         try tablet.sync(&folder, now: 8)
         #expect(tablet.words == ["くずきー/KuzuKey"])
 
-        // もう一度流すと戻る
         phone.imports = [.contacts: .words([contacts[0]])]
         try phone.sync(&folder, now: 9)
         try tablet.sync(&folder, now: 10)
@@ -167,13 +178,21 @@ struct DictionarySyncTests {
         #expect(tablet.words == ["やまだたろう/山田太郎/人"])
         #expect(phone.words.isEmpty)
 
-        // 流す設定を入れ直すと戻る
+        var restarted = phone
+        var restartedFolder = folder
+        var restartedTablet = tablet
         phone.imports = [:]
         try phone.sync(&folder, now: 8)
         phone.imports = [.contacts: .words(contacts)]
         try phone.sync(&folder, now: 9)
         try tablet.sync(&folder, now: 10)
         #expect(tablet.words == ["やまだ/山田/人", "やまだたろう/山田太郎/人"])
+
+        restarted.imports = [.contacts: .words(contacts)]
+        #expect(restarted.record?.restartImport(from: .contacts) == true)
+        try restarted.sync(&restartedFolder, now: 9)
+        try restartedTablet.sync(&restartedFolder, now: 10)
+        #expect(restartedTablet.words == tablet.words)
     }
 
     /// 流した単語と同じ単語を登録したら、流すのをやめても残す
@@ -298,7 +317,6 @@ struct DictionarySyncTests {
         try phone.sync(&folder, now: 1)
         phone.imports = [:]
 
-        // 同じ置き場に戻ったときは、ほかの端末に削除を伝える
         var samePlace = phone
         try samePlace.sync(&folder, now: 2)
         var tablet = Device()
@@ -311,7 +329,6 @@ struct DictionarySyncTests {
         #expect(text.contains("KuzuKey"))
         #expect(!text.contains("山田"))
 
-        // 前の置き場で受け取った端末が後から移ってきたら、名前を取り下げる
         var moved = Device()
         phone.imports = [.contacts: .words(contacts)]
         var oldFolder: [String: Data] = [:]
@@ -327,6 +344,34 @@ struct DictionarySyncTests {
         #expect(moved.words == ["くずきー/KuzuKey"])
         #expect(phone.words == moved.words)
         try #expect(phone.sync(&emptyFolder, now: 10).publication == nil)
+    }
+
+    /// 流した名前をほかの端末で消した後も、置き場を変えたら、その名前を書かない。消した単語は、古い端末が移ってきても戻らない
+    @Test(arguments: [false, true]) func namesDeletedElsewhereAreNotWrittenToANewDestination(isRestarted: Bool) throws {
+        var folder: [String: Data] = [:]
+        var phone = Device()
+        var tablet = Device()
+        phone.imports = [.contacts: .words(contacts)]
+        try phone.sync(&folder, now: 1)
+        try tablet.sync(&folder, now: 2)
+        var late = tablet
+        tablet.edit(now: 3) { $0.removeAll() }
+        try tablet.sync(&folder, now: 4)
+        try phone.sync(&folder, now: 5)
+        if isRestarted {
+            #expect(phone.record?.restartImport(from: .contacts) == true)
+            try phone.sync(&folder, now: 6)
+        }
+        phone.imports = [:]
+        var newFolder: [String: Data] = [:]
+        try phone.sync(&newFolder, now: 7)
+        #expect(!newFolder.values.contains { String(decoding: $0, as: UTF8.self).contains("山田") })
+
+        try late.sync(&newFolder, now: 8)
+        try phone.sync(&newFolder, now: 9)
+        try late.sync(&newFolder, now: 10)
+        #expect(late.words.isEmpty)
+        #expect(phone.words.isEmpty)
     }
 
     @Test func emptyLexiconKeepsTheSavedWords() throws {
@@ -355,7 +400,6 @@ struct DictionarySyncTests {
         try phone.sync(&folder, now: 20, publishes: false)
         let expected = try #require(phone.record).state.entries.mapValues(\.comment)
 
-        // 辞書だけを保存して止まっても、コメントと品詞は変わらない
         phone.record = old
         phone.entries.append(entry("あ", "亜"))
         try phone.sync(&folder, now: 30)
@@ -363,7 +407,6 @@ struct DictionarySyncTests {
         #expect(entries.removeValue(forKey: SyncKey(reading: "あ", word: "亜", pos: "noun"))?.deleted == false)
         #expect(entries.mapValues(\.comment) == expected)
 
-        // その間にほかの端末で消した単語と品詞は戻さない
         phone.record = old
         folder = ["\(windowsID).json": windowsFile([
             #"{"reading":"かいぎ","word":"会議","pos":"noun","deleted":true,"at":40,"seq":0,\#(by)}"#,
@@ -385,7 +428,6 @@ struct DictionarySyncTests {
         ])
         try phone.sync(&folder, now: 20)
 
-        // 記録だけを保存して止まった後、次の同期より前に編集する
         phone.entries = old
         let word = renames ? "東亰" : "東京"
         phone.edit(now: 30) {
@@ -409,7 +451,6 @@ struct DictionarySyncTests {
         try phone.sync(&folder, now: 3)
         #expect(phone.words == ["い/井"])
 
-        // 消した単語を登録し直したときは残る
         phone.edit(now: 4) { $0.append(entry("あ", "亜")) }
         try phone.sync(&folder, now: 5)
         #expect(phone.words == ["あ/亜", "い/井"])
@@ -466,7 +507,6 @@ struct DictionarySyncTests {
         #expect(phone.words == ["い/井"])
         #expect(tablet.words == ["い/井"])
 
-        // 記録が壊れた後に、ほかの端末で消した単語も戻さない
         tablet.edit(now: 7) { $0.removeAll() }
         try tablet.sync(&folder, now: 8)
         phone.record = nil
@@ -498,7 +538,6 @@ struct DictionarySyncTests {
         #expect(state.entries[SyncKey(reading: "やまた", word: "山田", pos: "surname")]?.comment == "同僚")
         #expect(state.entries.count { !$0.value.deleted } == 2)
 
-        // 種類を変えて直したときは、合わない品詞だけを付け替え、コメントは残す
         phone.edit(now: 23) { entries in
             let index = entries.firstIndex { $0.ruby == "やまた" }!
             entries[index].word = "山多"
@@ -518,7 +557,6 @@ struct DictionarySyncTests {
         phone.edit(now: 21) { $0.append(entry("い", "井")) }
         try phone.sync(&folder, now: 22)
         #expect(phone.words == ["あ/亜", "い/井"])
-        // 消したことにはせず、ほかの端末へ渡す
         #expect(phone.record?.state.entries.values.filter(\.deleted).count == 0)
         #expect(phone.record?.state.entries.count == 3)
     }
@@ -548,7 +586,7 @@ struct DictionarySyncTests {
 
         phone.edit(now: 24) { $0.removeAll() }
         try phone.sync(&folder, now: 25)
-        #expect(phone.words == ["あ/亜"]) // 刻印が上限なので、上書きできない
+        #expect(phone.words == ["あ/亜"])
         folder["\(windowsID).json"] = windowsFile([
             #"{"reading":"う","word":"宇","pos":"noun","at":9007199254740000,"seq":3,"by":"0123456789abcdef0123456789abcdef"}"#
         ])

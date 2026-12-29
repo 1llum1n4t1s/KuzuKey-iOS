@@ -205,6 +205,25 @@ public struct TabManager {
         }
     }
 
+    /// 検索の途中で本文へ移ったときに呼ぶ。検索を始める前のタブで、本文に入力できるようにする。
+    @MainActor mutating func leaveSearch(variableStates: VariableStates) {
+        if let tabBeforeSearch, self.temporalTab == nil, self.isSpecialTab {
+            // 検索の途中で開いたパネルは閉じず、閉じたときの戻り先だけを、検索を始める前のタブにする
+            self.lastTab = tabBeforeSearch.tab
+            self.lastTemporalTab = tabBeforeSearch.temporalTab
+            self.tabBeforeNumbers = tabBeforeSearch.tabBeforeNumbers
+            self.lastTextLanguage = tabBeforeSearch.language
+            return
+        }
+        self.returnToTabBeforeSearch(variableStates: variableStates)
+        let actualTab = self.existentialTab()
+        variableStates.setInputStyle(actualTab.inputStyle)
+        // 入力欄に合わせた一時的なタブの言語は、覚えている言語と違うことがある
+        if let language = actualTab.language {
+            variableStates.keyboardLanguage = language
+        }
+    }
+
     /// 検索の途中で別の入力欄へ移ったとき、検索の戻り先に、前の欄の一時的なタブを残さない
     mutating func updateTemporalTabBeforeSearch() {
         self.tabBeforeSearch?.temporalTab = self.temporalTab

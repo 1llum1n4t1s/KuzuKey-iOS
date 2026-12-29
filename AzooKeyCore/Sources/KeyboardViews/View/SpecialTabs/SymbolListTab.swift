@@ -39,7 +39,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
         }
         .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
         // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
-        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onAppear {
             variableStates.barState = .none
             self.updateRecentSymbols()
@@ -108,7 +108,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 categoryButton(category)
             }
         }
-        .padding(.horizontal, 7.5)
+        .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
     private func categoryButton(_ category: SymbolListCategory) -> some View {
@@ -269,16 +269,9 @@ enum SymbolListCategory: CaseIterable {
 }
 
 private struct SymbolButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
-    @Environment(Extension.Theme.self) private var theme
-
     func makeBody(configuration: Configuration) -> some View {
-        let color = configuration.isPressed ? theme.pushedKeyFillColor : theme.normalKeyFillColor
         configuration.label
-            .background {
-                RoundedRectangle(cornerRadius: 8)
-                    .fill(color.color)
-                    .blendMode(color.blendMode)
-            }
+            .background(PanelButtonBackground<Extension>(isPressed: configuration.isPressed))
             .contentShape(Rectangle())
     }
 }
