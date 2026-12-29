@@ -146,7 +146,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         }
         .padding(.horizontal, 4)
         .frame(height: barHeight)
-        .offset(y: variableStates.barContentOffset)
         .onChange(of: isNumberOrSymbolTab) { (_, _) in
             self.hidesSymbols = false
         }
@@ -167,14 +166,17 @@ private struct TabBarItemButtonStyle<Extension: ApplicationSpecificKeyboardViewE
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .background {
-                if isSelected {
-                    selectedBackground
-                        .padding(.vertical, 2)
-                        .opacity(configuration.isPressed ? 0.7 : 1)
-                } else if configuration.isPressed {
-                    RoundedRectangle(cornerRadius: Design.panelCornerRadius)
-                        .fill(theme.highlightFillColor)
+                // 端の項目の地が、キーボードの角の丸みからはみ出さないように、内側へ寄せて端を丸くする
+                Group {
+                    if isSelected {
+                        selectedBackground
+                            .opacity(configuration.isPressed ? 0.7 : 1)
+                    } else if configuration.isPressed {
+                        RoundedRectangle(cornerRadius: height / 2)
+                            .fill(theme.highlightFillColor)
+                    }
                 }
+                .padding(2)
             }
             .contentShape(Rectangle())
     }
@@ -190,10 +192,10 @@ private struct TabBarItemButtonStyle<Extension: ApplicationSpecificKeyboardViewE
     @ViewBuilder
     private var selectedBackground: some View {
         if let accent = theme.keyAccentColor {
-            RoundedRectangle(cornerRadius: Design.panelCornerRadius)
+            RoundedRectangle(cornerRadius: height / 2)
                 .fill(accent)
         } else {
-            PanelButtonBackground<Extension>(isSelected: true)
+            PanelButtonBackground<Extension>(isSelected: true, cornerRadius: height / 2)
         }
     }
 }

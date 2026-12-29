@@ -5,16 +5,17 @@ import SwiftUI
 struct PanelButtonBackground<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     var isSelected = false
     var isPressed = false
+    var cornerRadius = Design.panelCornerRadius
     @Environment(Extension.Theme.self) private var theme
 
     var body: some View {
         let color = isSelected || isPressed ? theme.pushedKeyFillColor : theme.normalKeyFillColor
-        RoundedRectangle(cornerRadius: Design.panelCornerRadius)
+        RoundedRectangle(cornerRadius: cornerRadius)
             .fill(color.color)
             .blendMode(color.blendMode)
             .overlay {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: Design.panelCornerRadius)
+                    RoundedRectangle(cornerRadius: cornerRadius)
                         .strokeBorder(theme.keyAccentColor ?? theme.textColor.color, lineWidth: 2)
                 }
             }

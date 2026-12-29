@@ -61,7 +61,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
     private func content(availableWidth: CGFloat) -> some View {
         let showsWidth = CandidateCharacterWidth.needsMarks(in: variableStates.resultModel.results)
         // 閉じるボタンの見た目の位置は変えずに、押せる範囲だけを上下に広げる
-        let topPadding: CGFloat = 10 + variableStates.barContentOffset
+        let topPadding: CGFloat = 10
         let hitExtension: CGFloat = max(0, min(topPadding, 8, (44 - (buttonHeight + 10)) / 2))
         return VStack(spacing: 8 - hitExtension) {
             HStack(alignment: .center) {

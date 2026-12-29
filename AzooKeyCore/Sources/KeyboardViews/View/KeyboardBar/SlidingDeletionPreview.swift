@@ -56,7 +56,6 @@ struct SlidingDeletionPreviewModifier<Extension: ApplicationSpecificKeyboardView
             .overlay {
                 if let deletion = variableStates.slidingDeletion {
                     SlidingDeletionPreview<Extension>(deletion: deletion, height: height)
-                        .offset(y: variableStates.barContentOffset)
                 }
             }
     }

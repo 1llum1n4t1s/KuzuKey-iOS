@@ -240,13 +240,6 @@ public enum Design {
         context.idiom == .phone && layoutMode(context: context) == .phoneVertical ? 6 : 12
     }
 
-    /// iOSが表示域の上に余白を足しているときに、バーの中身を動かす量。
-    /// 足された余白は拡張機能から消せないので、中身を上へ寄せて、上だけが大きく空いて見えないようにする。
-    /// 余白が無いのに寄せても欠けないように、バーの上の余白の中に収める。
-    static func barContentOffset(hasSystemTopMargin: Bool, context: KeyboardLayoutContext) -> CGFloat {
-        hasSystemTopMargin && isBelowSystemTopMargin(context: context) ? -barVerticalMargin(context: context) / 2 : 0
-    }
-
     /// This property calculate suitable width for normal keyView.
     public static func keyboardScreenHeight(
         context: KeyboardLayoutContext,

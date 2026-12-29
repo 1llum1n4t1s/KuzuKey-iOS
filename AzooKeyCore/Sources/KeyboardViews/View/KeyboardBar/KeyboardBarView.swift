@@ -57,7 +57,6 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             }
             // 候補のタップ範囲を広げた分で、カーソルバーまで高くならないようにしています。
             .frame(height: barHeight)
-            .offset(y: variableStates.barContentOffset)
             .onAppear {
                 // 表示したタイミングでdismissTaskを開始
                 self.restartCursorBarDismissTask()

@@ -48,7 +48,6 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     private var tabBarButton: some View {
         TabBarButton<Extension>()
-            .offset(y: variableStates.barContentOffset)
             .zIndex(10)
     }
 
@@ -81,7 +80,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                     showsWidth: showsWidth
                                                 )
                                             })
-                                            .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, contentOffset: variableStates.barContentOffset, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
+                                            .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
                                             .accessibilityIdentifier("keyboard-candidate-\(data.id)")
                                             .accessibilityAddTraits(variableStates.resultModel.selection == data.id ? .isSelected : [])
                                             .contextMenu {
@@ -92,7 +91,6 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                             Text(Design.fonts.forceJapaneseFont(text: value))
                                                 .underline(true, color: theme.keyAccentColor ?? theme.resultTextColor.color)
                                                 .keyboardFont(candidateFont)
-                                                .offset(y: variableStates.barContentOffset)
                                         }
                                     case .systemImage(let name, let accessibilityLabel):
                                         Button {
@@ -103,7 +101,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                 .accessibilityLabel(accessibilityLabel ?? name)
                                                 .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
                                         }
-                                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, contentOffset: variableStates.barContentOffset, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
+                                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
                                         .accessibilityIdentifier("keyboard-candidate-\(data.id)")
                                         .accessibilityAddTraits(variableStates.resultModel.selection == data.id ? .isSelected : [])
                                         .id(data.id)
@@ -136,7 +134,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                     .frame(height: 18)
                             }
                         }
-                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, hitInsets: ResultButtonStyle<Extension>.toggleHitInsets(buttonWidth: buttonWidth), contentOffset: variableStates.barContentOffset))
+                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, hitInsets: ResultButtonStyle<Extension>.toggleHitInsets(buttonWidth: buttonWidth)))
                         .accessibilityLabel("変換候補を開く")
                     }
                 }
@@ -224,18 +222,16 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
     private let height: CGFloat
     private let hitHeight: CGFloat?
     private let hitInsets: EdgeInsets
-    private let contentOffset: CGFloat
     private let userSizePreference: Double
     private let selected: SelectionState
 
     @Environment(Extension.Theme.self) private var theme
 
-    @MainActor init(height: CGFloat, hitHeight: CGFloat? = nil, hitInsets: EdgeInsets = .init(top: 0, leading: 5, bottom: 0, trailing: 5), contentOffset: CGFloat = 0, selected: SelectionState = .nothing) {
+    @MainActor init(height: CGFloat, hitHeight: CGFloat? = nil, hitInsets: EdgeInsets = .init(top: 0, leading: 5, bottom: 0, trailing: 5), selected: SelectionState = .nothing) {
         self.userSizePreference = Extension.SettingProvider.resultViewFontSize
         self.height = height
         self.hitHeight = hitHeight
         self.hitInsets = hitInsets
-        self.contentOffset = contentOffset
         self.selected = selected
     }
 
@@ -280,9 +276,9 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
             .padding(.all, 5)
             .foregroundStyle(foregroundColor(configuration: configuration)) // 文字色は常に不透明度1で描画する
             .background(AnyShapeStyle(background(configuration: configuration)))
-            .clipShape(.rect(cornerRadius: 5.0))
+            // 端の候補の地が、キーボードの角の丸みからはみ出さない大きさにする
+            .clipShape(.rect(cornerRadius: 12))
             .compositingGroup()
-            .offset(y: contentOffset)
             // 候補の見た目はそのままで、間の余白もタップできるようにしています。
             .padding(hitHeight == nil ? EdgeInsets() : hitInsets)
             .frame(minHeight: hitHeight)

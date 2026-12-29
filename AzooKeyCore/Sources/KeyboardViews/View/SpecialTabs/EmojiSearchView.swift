@@ -158,7 +158,6 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             Text("絵文字が見つかりません")
                 .font(.subheadline)
                 .foregroundStyle(theme.resultTextColor.color)
-                .offset(y: variableStates.barContentOffset)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
@@ -198,7 +197,6 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
             Text(emoji)
                 .font(.system(size: min(34, resultHeight * 0.62)))
                 .fixedSize()
-                .offset(y: variableStates.barContentOffset)
                 .frame(minWidth: 46)
                 .frame(height: resultHeight)
         }

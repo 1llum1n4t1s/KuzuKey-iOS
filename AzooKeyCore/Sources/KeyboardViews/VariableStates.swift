@@ -199,23 +199,6 @@ public final class VariableStates {
 
     public var barState: BarState = .none
 
-    /// キーボードの表示域の上に、iOSが余白を足しているとみられるかどうか
-    public var hasSystemTopMargin = false
-
-    /// バーの中身を縦に動かす量
-    @MainActor var barContentOffset: CGFloat {
-        guard resizingState != .resizing else {
-            return 0
-        }
-        switch upsideComponent {
-        case nil, .search:
-            return Design.barContentOffset(hasSystemTopMargin: hasSystemTopMargin, context: layoutContext)
-        case .supplementaryCandidates, .reportSuggestion:
-            // バーの上に別の部品がある
-            return 0
-        }
-    }
-
     /// 設定のパネルで最後に開いた分類
     var settingsSection = KeyboardSettingsSection.input
 

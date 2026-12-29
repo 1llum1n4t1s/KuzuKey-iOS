@@ -102,7 +102,7 @@ components:
 ## Shapes
 
 - キーの角丸は高さの 18%（上限 9pt）。
-- バーとパネルのボタン・カードは 8pt（`Design.panelCornerRadius`）。
+- パネルのボタン・カードは 8pt（`Design.panelCornerRadius`）。タブバーの選択中の地は両端を丸くし、変換候補の地は 12pt にして、キーボードの上の角からはみ出さないようにする。
 
 ## Components
 
