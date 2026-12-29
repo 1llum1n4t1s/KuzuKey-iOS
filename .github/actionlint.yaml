@@ -3,5 +3,5 @@
 self-hosted-runner:
   labels:
     - xcode-27
-    # mainへのpushで使う自前のMac
+    # mainでの手動の実行で使う自前のMac
     - kuzukey-ios
