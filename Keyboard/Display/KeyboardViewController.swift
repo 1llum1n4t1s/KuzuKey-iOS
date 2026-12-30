@@ -73,7 +73,6 @@ private func loadContactDictionary() -> [DicdataElement] {
 
 final class KeyboardViewController: UIInputViewController {
     private static var keyboardViewHost: KeyboardHostingController<Keyboard>?
-    private static var loadedInstanceCount: Int = 0
     /// 表示してから、閉じる処理をまだ行っていない
     private static var needsClosing = false
     private static let action = KeyboardActionManager()
@@ -101,6 +100,8 @@ final class KeyboardViewController: UIInputViewController {
     private var hostViewBottomConstraint: NSLayoutConstraint?
     /// 値の監視で最後に求めた高さ
     private var lastObservedHeight: CGFloat?
+    /// 高さの監視を識別する番号。表示していない間は`nil`
+    private var heightObservationID: UUID?
     private var lastSharedKeyboardSize: (size: CGSize, orientation: KeyboardOrientation)?
     private var lastKnownContainerSize: CGSize = .zero
 
@@ -179,31 +180,29 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidLoad() {
-        debug(#function, "loadedInstanceCount:", KeyboardViewController.loadedInstanceCount)
         super.viewDidLoad()
         SemiStaticStates.shared.setup()
         // 変換の管理が設定を読み始める前に呼ぶ
         SharedStore.useKeyboardLocalSettings()
-        KeyboardViewController.loadedInstanceCount += 1
         // 初期化の順序としてこの位置に置くこと
         KeyboardViewController.variableStates.initialize()
 
         self.setupInitialKeyboardHeight()
-
-        DispatchQueue.main.async { [weak self] in
-            self?.observeKeyboardHeight()
-        }
     }
 
     /// 高さを決める値が変わるたびに、キーボードの高さの制約を更新する
-    private func observeKeyboardHeight() {
+    private func observeKeyboardHeight(id: UUID) {
+        // iOSは、表示しない画面を作ったまま残すことがある。隠れた画面では監視を続けない
+        guard self.heightObservationID == id else {
+            return
+        }
         // 画面の配置まで監視の中で行うと、無関係な値の変化でも呼ばれるので、計算だけを監視する
         let height = withObservationTracking {
             self.resolveKeyboardHeight()
         } onChange: { [weak self] in
             // 値が変わる直前に呼ばれるので、新しい値は次の処理の順番で読む
             Task { @MainActor [weak self] in
-                self?.observeKeyboardHeight()
+                self?.observeKeyboardHeight(id: id)
             }
         }
         // Shiftの状態などが変わっただけでも呼ばれるので、高さが変わったときだけ画面へ反映する
@@ -338,10 +337,13 @@ final class KeyboardViewController: UIInputViewController {
         self.setupKeyboardView()
         // 入力の設定も読み直す。proxyを今の画面のものへ替えたあとに呼ぶ
         KeyboardViewController.action.reloadInputSettings()
+        let heightObservationID = UUID()
+        self.heightObservationID = heightObservationID
         // 大きさが前に表示したときと同じだと変化が通知されないので、ここで高さを設定する
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
             self.setKeyboardHeight(to: self.resolveKeyboardHeight())
+            self.observeKeyboardHeight(id: heightObservationID)
         }
     }
 
@@ -401,11 +403,6 @@ final class KeyboardViewController: UIInputViewController {
         // クリップボード履歴を更新する
         KeyboardViewController.variableStates.clipboardHistoryManager.reload()
         KeyboardViewController.variableStates.clipboardHistoryManager.checkUpdate()
-        // ロード済みのインスタンスの数が増えすぎるとパフォーマンスに悪影響があるので、適当なところで強制終了する
-        // viewDidAppearで強制終了すると再ロードが自然な形で実行される
-        if KeyboardViewController.loadedInstanceCount > 15 {
-            fatalError("Too many instance of KeyboardViewController was created")
-        }
 
         SemiStaticStates.shared.setNeedsInputModeSwitchKey(self.needsInputModeSwitchKey)
         SemiStaticStates.shared.setHapticsAvailable()
@@ -455,8 +452,8 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
         self.dictionaryImportTask?.cancel()
+        self.heightObservationID = nil
         KeyboardViewController.closeSharedKeyboard()
-        KeyboardViewController.loadedInstanceCount -= 1
         super.viewWillDisappear(animated)
     }
 
