@@ -43,6 +43,10 @@ public actor DictionarySyncDrive {
     private static let fileMark = "user-dictionary"
     private static let folderMark = "user-dictionary-folder"
     private static let rootMark = "root-folder"
+    /// Windows版のフォルダー方式が作る`KuzuKey`と重ならない名前にする。Windows版と同じ
+    private static let rootName = "KuzuKey Sync"
+    /// 前の版が付けた名前
+    private static let oldRootName = "KuzuKey"
 
     private let refreshToken: String
     private let transport: GoogleDriveAuthorization.Transport
@@ -88,6 +92,24 @@ public actor DictionarySyncDrive {
     /// - Parameter fileID: 前に書いたファイルの番号。無くなっていれば作り直す
     /// - returns: 書いたファイルの番号
     public func publish(name: String, data: Data, fileID: String?) async throws -> String {
+        let id = try await write(name: name, data: data, fileID: fileID)
+        // 辞書は送れているので、名前を変えられなくても失敗にしない（次に送るときにやり直す）
+        try? await renameOldRoot()
+        return id
+    }
+
+    /// 前の版が作ったフォルダーを、今の名前に変える。利用者が付けた名前は変えない
+    private func renameOldRoot() async throws {
+        for root in try await items(mark: Self.rootMark) where root.name == Self.oldRootName {
+            var request = URLRequest(url: GoogleDriveAuthorization.url("\(Self.api)/files/\(root.id)", [("fields", "id")]))
+            request.httpMethod = "PATCH"
+            request.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(Metadata(name: Self.rootName))
+            _ = try await perform(request)
+        }
+    }
+
+    private func write(name: String, data: Data, fileID: String?) async throws -> String {
         if let fileID {
             do {
                 let item = try await send(data, method: "PATCH", to: "\(Self.upload)/\(fileID)", metadata: .init(name: name))
@@ -153,7 +175,7 @@ public actor DictionarySyncDrive {
         let root = if let root = try await items(mark: Self.rootMark).first {
             root.id
         } else {
-            try await makeFolder("KuzuKey", in: nil, mark: Self.rootMark)
+            try await makeFolder(Self.rootName, in: nil, mark: Self.rootMark)
         }
         return try await makeFolder("UserDictionary", in: root, mark: Self.folderMark)
     }

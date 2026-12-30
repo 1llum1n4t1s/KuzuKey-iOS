@@ -35,7 +35,7 @@ If you choose a folder or Google Drive in "Sync with Other Devices" in the "Dict
 - The App does not encrypt the contents of the files. If you choose a cloud storage folder, that service sends the files to its servers and stores them. The policy of the service you choose applies.
 - The operator does not receive these files.
 - Once you start syncing, deleted words and their readings, and comments added on other devices, also stay on your device as a sync record. The record stays after you stop syncing, and is removed when you delete the App.
-- The files in the folder or in Google Drive remain after you stop syncing or delete the App. If you no longer need them, delete the "KuzuKey" folder there.
+- The files in the folder or in Google Drive remain after you stop syncing or delete the App. If you no longer need them, delete the "KuzuKey" folder in the folder you chose, or the "KuzuKey Sync" folder in Google Drive (it may be named "KuzuKey" if you synced with an earlier version).
 
 ### If you use Google Drive
 

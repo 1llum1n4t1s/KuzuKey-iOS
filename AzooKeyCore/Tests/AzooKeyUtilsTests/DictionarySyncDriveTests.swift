@@ -140,10 +140,27 @@ struct DictionarySyncDriveTests {
             }
         }
         #expect(try await drive(server).publish(name: "a.json", data: Data("abc".utf8), fileID: "mine") == "mine")
-        #expect(await server.summary() == ["PATCH /upload/drive/v3/files/mine", "PUT /upload/session"])
+        #expect(await server.summary() == ["PATCH /upload/drive/v3/files/mine", "PUT /upload/session", "GET /drive/v3/files"])
         let start = try #require(await server.requests.first { $0.httpMethod == "PATCH" }?.httpBody)
         #expect(String(decoding: start, as: UTF8.self) == #"{"name":"a.json"}"#)
-        #expect(await server.requests.last?.httpBody == Data("abc".utf8))
+        #expect(await server.requests.first { $0.httpMethod == "PUT" }?.httpBody == Data("abc".utf8))
+    }
+
+    /// Windows版のフォルダー方式が作る`KuzuKey`と重ならないようにする。変えられなくても、辞書は送れている
+    @Test(arguments: [200, 503]) func publishRenamesOnlyTheFolderNamedByAnOlderVersion(status: Int) async throws {
+        let server = Server { request, _ in
+            switch (request.httpMethod, request.url?.path()) {
+            case ("PATCH", "/upload/drive/v3/files/mine"): (200, "", Self.session)
+            case ("PUT", _): (200, #"{"id":"mine"}"#, [:])
+            case ("GET", _): (200, #"{"files":[{"id":"named","name":"辞書"},{"id":"old","name":"KuzuKey"}]}"#, [:])
+            case ("PATCH", _): (status, "{}", [:])
+            default: nil
+            }
+        }
+        #expect(try await drive(server).publish(name: "a.json", data: Data(), fileID: "mine") == "mine")
+        let renames = await server.requests.filter { $0.httpMethod == "PATCH" && $0.url?.path().hasPrefix("/drive/") == true }
+        #expect(renames.map { $0.url?.path() } == ["/drive/v3/files/old"])
+        #expect(renames.first?.httpBody.map { String(decoding: $0, as: UTF8.self) } == #"{"name":"KuzuKey Sync"}"#)
     }
 
     @Test(arguments: [true, false]) func publishRecreatesARemovedFile(isTrashed: Bool) async throws {
