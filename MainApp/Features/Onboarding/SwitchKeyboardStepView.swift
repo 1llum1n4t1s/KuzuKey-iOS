@@ -57,7 +57,6 @@ struct SwitchKeyboardStepView: View {
         }
         .animation(.default, value: isReady)
         .task {
-            // 画面が切り替わっている間は、入力欄を選べない
             try? await Task.sleep(for: .milliseconds(600))
             isFocused = true
         }
@@ -70,7 +69,6 @@ struct SwitchKeyboardStepView: View {
     }
 
     private func updateReadiness() {
-        // 参考：https://stackoverflow.com/questions/26153336/how-do-i-find-out-the-current-keyboard-used-on-ios8
         let identifier = NSArray(array: UITextInputMode.activeInputModes)
             .filtered(using: NSPredicate(format: "isDisplayed = YES"))
             .first

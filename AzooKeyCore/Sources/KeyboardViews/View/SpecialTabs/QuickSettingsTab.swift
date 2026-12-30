@@ -25,14 +25,12 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 .padding(.horizontal, Design.panelHorizontalPadding)
                 .padding(.vertical, 4)
             }
-            // 分類を変えたら、前の分類のスクロール位置を引き継がない
             .id(section)
             .frame(height: max(0, keysHeight - footerHeight))
             footer
         }
         .foregroundStyle(theme.resultTextColor.color)
         .frame(width: variableStates.interfaceSize.width)
-        // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
         .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onAppear(perform: reload)
     }
@@ -53,7 +51,6 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     private var content: some View {
         switch section {
         case .input:
-            // 横向きは縦が狭いので、横に並べて下の設定も見えるようにする
             let rows = isWide ? AnyLayout(HStackLayout(spacing: 12)) : AnyLayout(VStackLayout(spacing: 6))
             rows {
                 layoutRow("日本語", selection: japaneseLayout) { layout in
@@ -77,7 +74,6 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         case .sizeAndSound:
             rowButton("キーボードの大きさを変える", systemImage: "aspectratio") {
                 KeyboardFeedback<Extension>.tabOrOtherKey()
-                // 文字のキーを見ながら変えられるように、パネルを閉じてから始める
                 self.action.registerActions([.setTabBar(.off), .moveTab(.system(.last_tab)), .enableResizingMode], variableStates: variableStates)
             }
             toggleGrid
@@ -156,7 +152,6 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         let usedClipboardHistory = variableStates.clipboardHistoryManager.config.enabled
         change()
         if usedClipboardHistory != variableStates.clipboardHistoryManager.config.enabled {
-            // オフにすると保存した履歴も消えるので、手元の一覧も合わせる
             variableStates.clipboardHistoryManager.reload()
         }
         self.reload()

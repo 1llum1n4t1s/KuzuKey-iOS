@@ -14,23 +14,23 @@ private final class ClipboardHistory {
     private(set) var pinnedItems: [ClipboardHistoryItem] = []
     private(set) var notPinnedItems: [ClipboardHistoryItem] = []
 
-    func updatePinnedItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem]) -> Void) {
+    @MainActor func updatePinnedItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem]) -> Void) {
         var copied = self.pinnedItems
         process(&copied)
-        manager.items = copied + self.notPinnedItems
+        manager.replaceItems(copied + self.notPinnedItems)
     }
 
-    func updateNotPinnedItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem]) -> Void) {
+    @MainActor func updateNotPinnedItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem]) -> Void) {
         var copied = self.notPinnedItems
         process(&copied)
-        manager.items = self.pinnedItems + copied
+        manager.replaceItems(self.pinnedItems + copied)
     }
 
-    func updateBothItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem], inout [ClipboardHistoryItem]) -> Void) {
+    @MainActor func updateBothItems(manager: inout ClipboardHistoryManager, _ process: (inout [ClipboardHistoryItem], inout [ClipboardHistoryItem]) -> Void) {
         var pinnedItems = self.pinnedItems
         var notPinnedItems = self.notPinnedItems
         process(&pinnedItems, &notPinnedItems)
-        manager.items = pinnedItems + notPinnedItems
+        manager.replaceItems(pinnedItems + notPinnedItems)
     }
 
     func reload(manager: ClipboardHistoryManager) {

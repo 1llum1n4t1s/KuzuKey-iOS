@@ -7,7 +7,7 @@ struct ClipboardHistoryManagerTests {
     private struct Config: ClipboardHistoryManagerConfiguration {
         var enabled = true
         var saveDirectory: URL?
-        var maxCount: Int { 50 }
+        var maxCount = 50
     }
 
     private final class Pasteboard: ClipboardPasteboard {
@@ -52,6 +52,47 @@ struct ClipboardHistoryManagerTests {
             pasteboard.changeCount += 1
             restarted.checkUpdate()
             #expect(restarted.items.map(\.content) == [.text("コピー")])
+        }
+    }
+
+    @Test func editedItemsAreSavedWithoutClosingTheKeyboard() throws {
+        try withStorage { directory, userDefaults in
+            let config = Config(saveDirectory: directory)
+            let pasteboard = Pasteboard()
+            var manager = ClipboardHistoryManager(config: config, userDefaults: userDefaults, pasteboard: pasteboard)
+            manager.checkUpdate()
+            manager.save()
+            manager.replaceItems([])
+
+            var restarted = ClipboardHistoryManager(config: config, userDefaults: userDefaults, pasteboard: pasteboard)
+            restarted.checkUpdate()
+            #expect(restarted.items.isEmpty)
+        }
+    }
+
+    @Test func oldestItemIsDroppedAfterUnpinning() throws {
+        try withStorage { directory, userDefaults in
+            let config = Config(saveDirectory: directory, maxCount: 2)
+            var manager = ClipboardHistoryManager(config: config, userDefaults: userDefaults, pasteboard: Pasteboard())
+            manager.replaceItems([
+                .init(content: .text("古い"), createdData: Date(timeIntervalSince1970: 1)),
+                .init(content: .text("新しい"), createdData: Date(timeIntervalSince1970: 2)),
+            ])
+            manager.checkUpdate()
+            #expect(manager.items.map(\.content) == [.text("コピー"), .text("新しい")])
+        }
+    }
+
+    @Test func pinnedItemIsKeptWhenANewCopyExceedsTheLimit() throws {
+        try withStorage { directory, userDefaults in
+            let pinned = ClipboardHistoryItem(content: .text("ピン留め"), createdData: Date(timeIntervalSince1970: 1), pinnedDate: Date(timeIntervalSince1970: 3))
+            let recent = ClipboardHistoryItem(content: .text("新しい"), createdData: Date(timeIntervalSince1970: 2))
+            let config = Config(saveDirectory: directory, maxCount: 2)
+            try ClipboardHistoryManager.save([recent, pinned], config: config)
+            var manager = ClipboardHistoryManager(config: config, userDefaults: userDefaults, pasteboard: Pasteboard())
+            manager.reload()
+            manager.checkUpdate()
+            #expect(manager.items.map(\.content) == [.text("ピン留め"), .text("コピー")])
         }
     }
 

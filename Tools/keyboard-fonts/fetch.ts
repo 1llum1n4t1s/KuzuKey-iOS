@@ -1,4 +1,3 @@
-// キーボードで選べる書体を、公式の配布物から取り出す。使い方は README.md を参照。
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

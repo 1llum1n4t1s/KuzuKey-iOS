@@ -1,11 +1,5 @@
 import Foundation
 
-// `@Test` を付け忘れたテストを見つける。付け忘れると、実行されないままビルドもテストも成功する。
-//
-// テストの型（`@Test` があるか、名前が Tests で終わる型）の直下にある、`private` でなく値を返さない関数を、テストの書き方とみなす。
-// 補助の関数は `private` にする。字下げで入れ子を見分ける。
-//
-// 使い方: swift Tools/check-test-attributes.swift <フォルダー>...
 
 struct Line {
     var number: Int

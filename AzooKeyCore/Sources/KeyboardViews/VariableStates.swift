@@ -153,6 +153,7 @@ public final class VariableStates {
     @MainActor public func settingsDidChange() {
         self.settingsRevision += 1
         self.updateNumberRow()
+        self.tabManager.updateInputStyle(variableStates: self)
     }
 
     @MainActor private func updateNumberRow() {

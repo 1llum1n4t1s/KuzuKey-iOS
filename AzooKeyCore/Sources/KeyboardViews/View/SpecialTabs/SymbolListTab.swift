@@ -32,7 +32,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 .frame(height: metrics.categoryBarHeight)
         }
         .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
-        // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
         .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onAppear {
             variableStates.barState = .none
@@ -58,7 +57,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 }
             }
         }
-        // 分類を変えたときに、一覧の先頭から表示する
         .id(selectedCategory)
     }
 
@@ -232,7 +230,6 @@ enum SymbolListCategory: CaseIterable {
             []
         case .kaomoji:
             Kaomoji.groups.flatMap(\.faces)
-        // 全角と半角の両方がある記号は、全角、半角の順に隣り合わせる。段をまたがないように、組は偶数番目から始める
         case .common:
             [
                 "、", "､", "。", "｡",
@@ -301,7 +298,6 @@ enum SymbolListCategory: CaseIterable {
                 "↩", "↪", "↻", "↺",
                 "➡", "⬅", "⬆", "⬇",
             ]
-        // 大文字、小文字の順に隣り合わせる
         case .greek:
             [
                 "Α", "α", "Β", "β", "Γ", "γ", "Δ", "δ",

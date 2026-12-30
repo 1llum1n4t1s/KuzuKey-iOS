@@ -50,7 +50,6 @@ struct EmojiSearchFieldButton<Extension: ApplicationSpecificKeyboardViewExtensio
             }
             .font(.system(size: 15))
             .foregroundStyle(theme.resultTextColor.color.opacity(0.7))
-            // 検索中の入力欄（UISearchTextField）の虫眼鏡と文字に位置を合わせる
             .padding(.horizontal, 12)
             .modifier(EmojiSearchFieldBackground<Extension>())
             .contentShape(Rectangle())
@@ -101,13 +100,11 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                         .modifier(SlidingDeletionPreviewModifier<Extension>(height: resultHeight))
                     fieldRow
                         .frame(height: layout.fieldRowHeight)
-                        // 削除キーを滑らせる溝が検索欄まで伸びるときは、重ねずに隠す
                         .opacity(variableStates.slidingDeletion.map { $0.trailingInset > 0 } == true ? 0 : 1)
                 }
             }
         }
         .frame(width: variableStates.interfaceSize.width)
-        // 枠の大きさが決まっているので、キーの文字と同じ上限で止める
         .dynamicTypeSize(...Design.maximumDynamicTypeSize)
         .onAppear {
             self.action.setTextDocumentProxy(.preference(.ikTextField))
@@ -179,7 +176,6 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 }
                 .padding(.horizontal, Design.panelHorizontalPadding)
             }
-            // 検索の語を変えたときに、先頭から表示する
             .id(searchQuery)
         }
     }

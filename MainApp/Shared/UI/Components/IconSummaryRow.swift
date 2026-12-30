@@ -23,7 +23,6 @@ struct IconSummaryRow<Value: View>: View {
 
     var body: some View {
         Group {
-            // 文字が大きいときは横に並べると名前と説明が細切れになるので、縦に積む
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
                     icon

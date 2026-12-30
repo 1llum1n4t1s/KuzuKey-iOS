@@ -82,7 +82,6 @@ final class DictionarySyncManager {
             driveFile = UserDefaults.standard.data(forKey: Self.driveFileKey).flatMap { try? JSONDecoder().decode(DriveFile.self, from: $0) }
         } else {
             destination = UserDefaults.standard.data(forKey: Self.bookmarkKey).map(Destination.folder)
-            // アプリを入れ直しても、キーチェーンには前の許可が残る
             GoogleDriveCredential.delete()
         }
     }
@@ -126,7 +125,6 @@ final class DictionarySyncManager {
                 return
             }
             try GoogleDriveCredential.save(token)
-            // 前の許可を消した後に、新しい許可を消さないように、ここでは置き場だけを外す
             clearDestination()
             self.drive = drive
             destination = .drive(connection: UUID())
@@ -134,7 +132,6 @@ final class DictionarySyncManager {
             saveSettings()
             sync(force: true)
         } catch ASWebAuthenticationSessionError.canceledLogin, GoogleDriveAuthorization.Failure.denied {
-            // 利用者がやめた
         } catch {
             if signInID == id {
                 problem = error is GoogleDriveCredential.Failure ? .saveFailure : .signInFailure
@@ -192,7 +189,6 @@ final class DictionarySyncManager {
     func sourceChanged(_ source: DictionarySyncSource, isOn: Bool) {
         if isOn {
             do {
-                // オフにした後に同期していなくても入れ直しとして扱い、ほかの端末で消した単語を戻す
                 if case var .found(record) = try Self.loadRecord(), record.restartImport(from: source) {
                     try Self.save(Self.encoded(record))
                     recordRevision += 1
@@ -201,7 +197,6 @@ final class DictionarySyncManager {
                 problem = Self.problem(for: error)
             }
         } else if source == .systemDictionary {
-            // 同期できない間も、使わない単語を残さない
             SystemLexiconFile.remove()
         }
         sync(force: true)
@@ -215,10 +210,8 @@ final class DictionarySyncManager {
             let new = items.map(\.core)
             switch try Self.loadRecord() {
             case .damaged:
-                // 記録が壊れていたら、同期で作り直すまで、削除を伝えられない
                 return !isEnabled
             case .missing:
-                // 最初の同期がまだ済んでいない。伝える削除は無いので、次の同期だけを予約する
                 guard old != new else {
                     return true
                 }
@@ -243,13 +236,11 @@ final class DictionarySyncManager {
         }
         hasPendingEdit = true
         if UIApplication.shared.applicationState == .background {
-            // 待つ間に止められるので、すぐに始める。同期は、この後に続く辞書の保存より後に動く
             sync(force: true)
             return true
         }
         delayedSync?.cancel()
         delayedSync = Task {
-            // 続けて編集する間は待つ
             try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled {
                 sync(force: true)
@@ -271,7 +262,6 @@ final class DictionarySyncManager {
             return
         }
         guard !isSyncing else {
-            // 離れている間に時間切れで止まっていた同期は、古い内容で終わるので、やり直す
             needsAnotherSync = needsAnotherSync || force || backgroundTask == .invalid
             return
         }
@@ -316,7 +306,6 @@ final class DictionarySyncManager {
         do {
             let contents = try await load(from: destination)
             guard self.destination == destination else {
-                // 待つ間に、置き場を変えたか、同期をやめた
                 needsAnotherSync = true
                 return
             }
@@ -369,7 +358,6 @@ final class DictionarySyncManager {
         case .drive:
             let drive = try connectedDrive()
             let contents = try await drive.load()
-            // ログインのときに得られなかった名前を取り直す
             if driveAccount?.isEmpty == true, let account = try? await drive.accountName(), self.destination == destination {
                 driveAccount = account
             }
@@ -405,11 +393,9 @@ final class DictionarySyncManager {
     /// - returns: 計算の間に、置き場を変えたか、同期をやめたときは`nil`
     private func merge(_ files: [DictionarySyncFile], destination: Destination) async throws -> DictionarySyncResult? {
         while self.destination == destination {
-            // 待つ間の編集を見落とさないように、一覧より先に読む
             let imports = await Self.imports()
             let stored = UserDictionary.get()
             if stored == nil, UserDefaults.standard.data(forKey: "user_dict") != nil {
-                // 壊れた辞書を空とみなして上書きしない
                 throw Failure.unreadableDictionary
             }
             let screen = openDictionary
@@ -420,7 +406,6 @@ final class DictionarySyncManager {
             let entries = items.map(\.core)
             let computer = UIDevice.current.model
             let appVersion = SharedStore.currentAppVersion?.description ?? ""
-            // 単語が多いと時間がかかるので、画面の外で計算する
             let (result, record, nextID) = try await Task.detached(priority: .userInitiated) {
                 let stored = try Self.loadRecord()
                 var nextID = firstID
@@ -440,7 +425,6 @@ final class DictionarySyncManager {
                 return (result, result.record == stored.record ? nil : try Self.encoded(result.record), nextID)
             }.value
 
-            // ここからは待たないので、一覧での編集は間に入らない。計算の間に編集していたら、やり直す
             guard self.destination == destination else {
                 return nil
             }
@@ -450,7 +434,6 @@ final class DictionarySyncManager {
                   current.map({ $0.nextID == firstID }) ?? true else {
                 continue
             }
-            // 記録を先に保存する。途中で止まっても、次の同期で辞書を記録に合わせられる
             if let record {
                 try Self.save(record)
             }
@@ -459,7 +442,6 @@ final class DictionarySyncManager {
                 let updated = result.entries.map { UserDictionaryData($0, shared: shared[$0.id] ?? false) }
                 current?.replaceItems(updated, nextID: nextID)
                 UserDictionary(items: updated).save()
-                // 失敗しても、次に起動したときに作り直す
                 AdditionalDictManager().userDictUpdate()
             }
             return result
@@ -472,7 +454,6 @@ final class DictionarySyncManager {
     }
 
     private static func imports() async -> [DictionarySyncSource: DictionarySyncSource.Content] {
-        // 許可を取り消されたときも、流した単語を消す
         let syncsSystemDictionary = SyncsSystemDictionary.value && SemiStaticStates.shared.hasFullAccess
         let syncsContacts = SyncsContacts.value && canReadContacts
         return await Task.detached(priority: .userInitiated) {

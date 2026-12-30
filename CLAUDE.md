@@ -33,7 +33,7 @@ swift Tools/check-test-attributes.swift AzooKeyCore/Tests azooKeyTests
 - UI テストはスキーム `AppUITests` で、署名の指定は `azooKeyTests` と同じです。
 - 1つの型に絞るには `-only-testing:<ターゲット>/<型>` を足します。親の型に入れ子にしたテストは、親から書きます（例: `-only-testing:AzooKeyUtilsTests/KeyboardSceneTests/TabSwitchKeyTests`）。`KeyboardLayoutTests` はスキームの名前で、ターゲットは `KeyboardViewsTests`・`AzooKeyUtilsTests`・`KeyboardExtensionUtilsTests` です。
 - スキームを替えて同じ DerivedData を使い回すと、パッケージのリンクに失敗することがあります。`-derivedDataPath` をスキームごとに分けます。
-- SwiftLint（`.swiftlint.yml`）は Xcode のビルド中に動き、`CI=true` でなければソースを自動で直します。
+- SwiftLint（`.swiftlint.yml`）は Archive のときだけ動き、`CI=true` でなければソースを自動で直します。ふだんのビルドとテストでは動きません。
 - シミュレータでの起動と撮影は、スキル `run-kuzukey-ios` を使います。
 
 ## 構造

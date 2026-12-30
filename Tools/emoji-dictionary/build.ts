@@ -1,4 +1,3 @@
-// 絵文字の辞書を、公開されている元データから作る。使い方は README.md を参照。
 import { createHash } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";

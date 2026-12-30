@@ -22,6 +22,9 @@ struct ClipboardHistoryItem: Equatable, Comparable, Hashable, Codable, Identifia
             }
             return true
         }
+        if lhs.pinnedDate != nil {
+            return false
+        }
         return lhs.createdData < rhs.createdData
     }
 
@@ -81,6 +84,7 @@ public struct ClipboardHistoryManager {
         do {
             let newItems = try Self.load(config: config)
             self.items = newItems
+            self.sort()
             self.collapsed = false
             // 保存できていない項目はここで失われるので、取り込み済みの記録も保存した時点へ戻す
             self.processedChangeCount = userDefaults.object(forKey: Self.processedChangeCountKey) as? Int
@@ -115,6 +119,12 @@ public struct ClipboardHistoryManager {
         } catch {
             debug("ClipboardHistoryManager.init: save failed", error)
         }
+    }
+
+    @MainActor mutating func replaceItems(_ items: [ClipboardHistoryItem]) {
+        self.items = items
+        self.sort()
+        self.save()
     }
 
     private mutating func sort() {

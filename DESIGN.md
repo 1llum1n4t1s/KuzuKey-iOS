@@ -13,23 +13,22 @@ colors:
   keyboard-dark: "#000000"
 typography:
   key-kana:
-    fontFamily: "Hiragino Sans"
+    fontFamily: "IBM Plex Sans JP"
     fontSize: "23pt"
   key-lowercase:
-    fontFamily: "SF Pro"
+    fontFamily: "IBM Plex Sans JP"
     fontSize: "25pt"
   key-uppercase:
-    fontFamily: "SF Pro"
+    fontFamily: "IBM Plex Sans JP"
     fontSize: "22pt"
   key-label-ja:
-    fontFamily: "Hiragino Sans"
+    fontFamily: "IBM Plex Sans JP"
     fontSize: "16pt"
   key-label-latin:
-    fontFamily: "SF Pro"
+    fontFamily: "IBM Plex Sans JP"
     fontSize: "17pt"
 rounded:
   key: "9pt"
-  bar-item: "8pt"
 components:
   key:
     backgroundColor: "{colors.key}"

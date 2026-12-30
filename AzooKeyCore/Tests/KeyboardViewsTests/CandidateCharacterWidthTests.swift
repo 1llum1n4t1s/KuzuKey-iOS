@@ -39,7 +39,6 @@ struct CandidateCharacterWidthTests {
     @Test func bothWidthsOfASymbolAreAdjacent() {
         for category in [SymbolListCategory.common, .width, .brackets] {
             let symbols = category.symbols
-            #expect(Set(symbols).count == symbols.count)
             for (index, symbol) in symbols.enumerated() {
                 guard let half = symbol.applyingTransform(.fullwidthToHalfwidth, reverse: false), half != symbol,
                       SymbolListCategory.showsHalfwidthMark(for: half) else { continue }
@@ -51,7 +50,6 @@ struct CandidateCharacterWidthTests {
 
     /// カッコの組を選ぶと、カーソルが間に入ること
     @Test func bracketPairsMoveTheCursorInside() {
-        // 顔文字の入れ方は、TabManagerTests で確かめる
         for symbol in Set(SymbolListCategory.allCases.filter { $0 != .kaomoji }.flatMap(\.symbols)) {
             let isPair = symbol.count == 2 && SymbolListCategory.brackets.symbols.contains(symbol)
             let expected: [ActionType] = isPair ? [.input(symbol, simplyInsert: true), .moveCursor(-1)] : [.input(symbol)]

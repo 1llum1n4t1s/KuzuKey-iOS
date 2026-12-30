@@ -93,7 +93,6 @@ public actor DictionarySyncDrive {
     /// - returns: 書いたファイルの番号
     public func publish(name: String, data: Data, fileID: String?) async throws -> String {
         let id = try await write(name: name, data: data, fileID: fileID)
-        // 辞書は送れているので、名前を変えられなくても失敗にしない（次に送るときにやり直す）
         try? await renameOldRoot()
         return id
     }

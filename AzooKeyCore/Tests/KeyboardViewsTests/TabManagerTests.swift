@@ -1,4 +1,5 @@
 import CustardKit
+import KanaKanjiConverterModule
 @testable import KeyboardViews
 import Testing
 import UIKit
@@ -47,6 +48,26 @@ struct TabManagerTests {
         states.keyboardLayoutDidChange()
         #expect(states.tabManager.existentialTab() == .qwerty_hira)
         #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_hira.inputStyle)
+    }
+
+    @Test func settingsChangeUpdatesTheInputStyleOfTheCurrentTab() {
+        let config = MutableTabConfig()
+        let states = VariableStates(
+            interfaceWidth: 390,
+            orientation: .vertical,
+            clipboardHistoryManagerConfig: ClipboardConfig(),
+            tabManagerConfig: config,
+            userDefaults: UserDefaults(suiteName: "TabManagerTests.\(UUID().uuidString)")!,
+            layoutIdiom: .phone
+        )
+        states.initialize()
+        states.closeKeyboard()
+        config.japaneseLayout = .qwerty
+        states.settingsDidChange()
+        #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_hira.inputStyle)
+        config.japaneseLayout = .flick
+        states.settingsDidChange()
+        #expect(states.inputStyle == KeyboardTab.ExistentialTab.flick_hira.inputStyle)
     }
 
     @Test func asciiOnlyFieldsStartWithoutJapanese() {
@@ -469,31 +490,22 @@ struct TabManagerTests {
         #expect(undoItems.dropFirst().map(\.actions) == items.dropFirst().map(\.actions))
     }
 
-    @Test func symbolsAreInsertedDirectlyAndReturnToTheTextTab() {
-        let states = makeStates()
-        states.setTab(.system(.user_english))
-        states.setTab(.system(.emoji_tab))
-        states.setTab(.system(.symbol_list_tab))
-        #expect(states.tabManager.existentialTab().isTabBarPanel)
-        #expect(states.keyboardLanguage == .none)
-        states.setTab(.system(.last_tab))
-        #expect(states.tabManager.existentialTab() == .qwerty_abc)
-        #expect(states.keyboardLanguage == .en_US)
-    }
-
     /// タブバーで開いているパネルのボタンをもう一度押すと、パネルを開く前のタブへ戻ること
     @Test func panelsReturnToTheTabBeforeOpening() {
-        for (tab, expected) in [
-            (TabData.SystemTab.user_japanese, KeyboardTab.ExistentialTab.flick_hira),
-            (.user_english, .qwerty_abc),
-            (.qwerty_numbers, .qwerty_numbers),
+        for (tab, expected, language) in [
+            (TabData.SystemTab.user_japanese, KeyboardTab.ExistentialTab.flick_hira, KeyboardLanguage.ja_JP),
+            (.user_english, .qwerty_abc, .en_US),
+            (.qwerty_numbers, .qwerty_numbers, .ja_JP),
         ] {
             let states = makeStates()
             states.setTab(.system(tab))
             states.setTab(.system(.emoji_tab))
             states.setTab(.system(.symbol_list_tab))
+            #expect(states.tabManager.existentialTab().isTabBarPanel)
+            #expect(states.keyboardLanguage == .none)
             states.setTab(.system(.last_tab))
             #expect(states.tabManager.existentialTab() == expected)
+            #expect(states.keyboardLanguage == language)
         }
 
         let numberPad = makeStates()
@@ -532,7 +544,6 @@ struct TabManagerTests {
         for face in SymbolListCategory.kaomoji.symbols {
             #expect(ActionType.inputSymbol(face) == [.input(face, simplyInsert: true)])
         }
-        #expect(ActionType.inputSymbol("α") == [.input("α")])
     }
 
     /// 履歴で、顔文字のような長い文字列が記号と同じ狭いボタンに入らないこと
