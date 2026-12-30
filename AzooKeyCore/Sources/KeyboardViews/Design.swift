@@ -220,18 +220,17 @@ public enum Design {
     }
 
     /// iOS 26以降の縦向きのiPhoneでは、キーボードの表示域の上に、iOSが約17ptの余白を足すことがある。
-    /// 標準のキーボードとキーの位置をそろえるため、キーの下の余白を無くす。
-    /// 幅402ptのiPhoneの画面で測ったもの。横向きとiPadは測っていないので変えない。
-    private static func isBelowSystemTopMargin(context: KeyboardLayoutContext) -> Bool {
+    /// 表示域のすぐ下には、キーボードからは色を変えられないiOSの段（地球儀とマイク）が続く。
+    private static func isAboveSystemDock(context: KeyboardLayoutContext) -> Bool {
         guard #available(iOS 26, *), context.idiom == .phone else {
             return false
         }
         return layoutMode(context: context) == .phoneVertical
     }
 
-    /// 一番下の段のキーの下に空ける余白
+    /// 一番下の段のキーの下に空ける余白。iOSの段との境目で、キーが切れて見えないようにする。
     public static func keyboardScreenBottomPadding(context: KeyboardLayoutContext) -> CGFloat {
-        isBelowSystemTopMargin(context: context) ? 0 : 2
+        isAboveSystemDock(context: context) ? 4 : 2
     }
 
     /// バーの上下に空ける余白の合計。候補とタブバーを押しやすいように、バー全体を44ptより細くしない。

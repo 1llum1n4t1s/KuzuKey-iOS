@@ -11,8 +11,8 @@ struct KeyboardLayoutTests {
                 upsideComponent: nil
             )
         }
-        // iOS 26以降は、キーの下に余白を足さない
-        let bottomPadding: CGFloat = if #available(iOS 26, *) { 0 } else { 2 }
+        // iOS 26以降は、iOSの段との境目でキーが切れて見えないように、余白を広げる
+        let bottomPadding: CGFloat = if #available(iOS 26, *) { 4 } else { 2 }
         for width: CGFloat in [320, 375, 390, 402] {
             #expect(abs(height(width, .vertical) - (254 + bottomPadding)) <= 0.001)
         }
