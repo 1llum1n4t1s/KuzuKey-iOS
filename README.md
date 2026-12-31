@@ -51,11 +51,12 @@ App Store での公開を準備しています。それまでは、下の「ビ�
 
 ## ビルド
 
-最新の Xcode、Apple Developer Account、Git LFS が必要です。サブモジュールで Zenzai のモデルを取り込むので、`--recursive` を付けてクローンします。
+最新の Xcode、Apple Developer Account、Git LFS が必要です。サブモジュールで Zenzai のモデルを取り込むので、`--recursive` を付けてクローンします。優先度「標準」と「精度」のモデルは GitHub に置けない大きさなので、`Tools/zenz-model/fetch.sh` で取得します。無くてもビルドできますが、Archive には必要です。
 
 ```
 git lfs install
 git clone https://github.com/1llum1n4t1s/KuzuKey-iOS --recursive
+bash KuzuKey-iOS/Tools/zenz-model/fetch.sh
 ```
 
 `azooKey.xcodeproj` を開き、自分の開発チームで署名して、スキーム `MainApp` を実行してください。

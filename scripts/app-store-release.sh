@@ -245,6 +245,10 @@ else
 fi
 
 if [[ "${ACTION}" != "upload-only" ]]; then
+    if [[ "${DRY_RUN}" != "YES" ]]; then
+        log "Zenzaiのモデルを確かめます"
+        /bin/bash "${REPO_ROOT}/Tools/zenz-model/fetch.sh"
+    fi
     ARCHIVE_COMMAND=(
         /usr/bin/xcodebuild
         -project "${PROJECT_PATH}"

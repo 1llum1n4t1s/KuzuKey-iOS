@@ -43,6 +43,9 @@ jobs:
           submodules: true
           persist-credentials: false
 
+      - name: Fetch the Zenzai model
+        run: bash Tools/zenz-model/fetch.sh
+
       # @Test を付け忘れたテストは、実行されないままビルドもテストも成功する
       - name: Check for tests without @Test
         run: swift Tools/check-test-attributes.swift AzooKeyCore/Tests azooKeyTests
@@ -199,6 +202,9 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: "27.3"
+
+      - name: Fetch the Zenzai model
+        run: bash Tools/zenz-model/fetch.sh
 
       - name: Cache DerivedData
         uses: actions/cache@v6

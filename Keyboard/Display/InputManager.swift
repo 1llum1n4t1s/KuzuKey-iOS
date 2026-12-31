@@ -35,8 +35,12 @@ final class InputManager {
     /// かな漢字変換を受け持つ変換器。
     @MainActor private lazy var kanaKanjiConverter = KanaKanjiConverter(dicdataStore: self.dicdataStore)
     @MainActor private var dynamicUserDictionary: [DicdataElement] = []
+    /// Zenzaiの優先度が「精度」のときに使う、文の全体を作る変換器。大きいので、使うまで読み込まない
+    @MainActor private lazy var sentenceConverter = SentenceConverter(modelURL: self.zenzWeightURL)
 
     private let chosenWordStore: ChosenWordStore
+    /// 優先度「標準」と「精度」のモデル
+    private let zenzWeightURL: URL
     /// 画面に出している、読み全体の変換
     private struct ShownConversion {
         var reading: String
@@ -51,8 +55,9 @@ final class InputManager {
     }
     private var shownConversion: ShownConversion?
 
-    init(chosenWordStore: ChosenWordStore = ChosenWordStore(directory: InputManager.memoryDirectoryURL)) {
+    init(chosenWordStore: ChosenWordStore = ChosenWordStore(directory: InputManager.memoryDirectoryURL), zenzWeightURL: URL = InputManager.defaultZenzWeightURL) {
         self.chosenWordStore = chosenWordStore
+        self.zenzWeightURL = zenzWeightURL
         @KeyboardSetting(.liveConversion) var liveConversion
         @KeyboardSetting(.markedTextSetting) var markedTextSetting
 
@@ -127,8 +132,24 @@ final class InputManager {
 
     static let memoryDirectoryURL = (try? FileManager.default.url(for: .libraryDirectory, in: .userDomainMask, appropriateFor: nil, create: false)) ?? sharedContainerURL
     private static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
-    private static let zenzSmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-small-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
+    static let defaultZenzWeightURL = Bundle.main.bundleURL.appendingPathComponent("kuzukey-zenz-gguf/model-Q8_0.gguf", isDirectory: false)
     private static let zenzXsmallWeightURL = Bundle.main.bundleURL.appendingPathComponent("zenz-v3.2-xsmall-gguf/ggml-model-Q5_K_M.gguf", isDirectory: false)
+
+    @MainActor private var sentenceConverterIfEnabled: SentenceConverter? {
+        @KeyboardSetting(.zenzaiEnable) var isEnabled
+        @KeyboardSetting(.zenzaiEffort) var effort
+        return isEnabled && effort == .high && self.keyboardLanguage == .ja_JP ? self.sentenceConverter : nil
+    }
+
+    /// 「精度」のとき、モデルが作った文を候補の上に加える
+    @MainActor private func addingSentences(to candidates: [Candidate], inputData: ComposingText) -> [Candidate] {
+        let reading = inputData.convertTarget
+        guard let (kana, rest) = SentenceCandidates.split(reading: reading), let converter = self.sentenceConverterIfEnabled else {
+            return candidates
+        }
+        let sentences = converter.convert(reading: kana, leftContext: self.getSurroundingText().leftText).map { $0 + rest }
+        return SentenceCandidates.merging(sentences, into: candidates, reading: reading, composingCount: .inputCount(inputData.input.count))
+    }
 
     @MainActor private func getConvertRequestOptions(inputStylePreference: InputStyle? = nil) -> ConvertRequestOptions {
         let requireJapanesePrediction: Bool
@@ -158,11 +179,12 @@ final class InputManager {
 
         let zenzaiMode: ConvertRequestOptions.ZenzaiMode
         @KeyboardSetting(.zenzaiEnable) var zenzaiToggle
-        if zenzaiToggle {
+        // 「精度」では、変換器は辞書の候補だけを出し、文は`sentenceConverter`が作る
+        if zenzaiToggle, self.sentenceConverterIfEnabled == nil {
             @KeyboardSetting(.zenzaiEffort) var effort
             let (inferenceLimit, weightURL): (Int, URL) = switch effort {
-            case .high: (3, Self.zenzSmallWeightURL)
-            case .medium: (1, Self.zenzSmallWeightURL)
+            case .high: (3, self.zenzWeightURL)
+            case .medium: (1, self.zenzWeightURL)
             case .low: (2, Self.zenzXsmallWeightURL)
             }
             zenzaiMode = .on(
@@ -1304,7 +1326,7 @@ final class InputManager {
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
         debug("InputManager.setResult: options", options)
         var results = self.requestCandidatesResettingMemoryIfNeeded(inputData, options: options)
-        results.mainResults = self.reorder(results.mainResults, inputData: inputData)
+        results.mainResults = self.reorder(self.addingSentences(to: results.mainResults, inputData: inputData), inputData: inputData)
 
         // 表示を更新する
         if !self.isSelected {

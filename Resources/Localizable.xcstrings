@@ -121,6 +121,16 @@
         }
       }
     },
+    "zenz-v3.2-smallとgenmai-90Mは、2つの重みを混ぜて1つのモデルにしています。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The weights of zenz-v3.2-small and genmai-90M are blended into a single model."
+          }
+        }
+      }
+    },
     "Zenzai" : {
       "localizations" : {
         "en" : {

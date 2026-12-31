@@ -36,3 +36,6 @@ xcuserdata/
 **/xcshareddata/WorkspaceSettings.xcsettings
 
 # End of https://www.toptal.com/developers/gitignore/api/xcode
+
+# GitHub に置けない大きさなので、Tools/zenz-model/fetch.sh で取得する
+/kuzukey-zenz-gguf/*.gguf

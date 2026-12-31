@@ -1,0 +1,1 @@
+Zenzai のモデル（`model-Q8_0.gguf`、約104MB）を置くフォルダーです。`bash Tools/zenz-model/fetch.sh` で取得します。作り方とライセンスは [Tools/zenz-model](../Tools/zenz-model/README.md) にあります。モデルが無くてもビルドできますが、Archive は失敗します。ビルドしたアプリでは、Zenzai の優先度「標準」と「精度」が、辞書だけの変換になります。

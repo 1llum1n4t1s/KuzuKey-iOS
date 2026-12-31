@@ -96,10 +96,14 @@ let package = Package(
             name: "KeyboardExtensionUtils",
             dependencies: [
                 "CustardKit",
+                "ZenzBackendBridge",
                 .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter"),
             ],
             resources: [],
             swiftSettings: swiftSettings
+        ),
+        .target(
+            name: "ZenzBackendBridge"
         ),
         .testTarget(
             name: "CustardKitTests",

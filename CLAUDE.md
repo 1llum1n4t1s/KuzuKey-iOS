@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## コマンド
 
-macOS と Xcode が要ります。サブモジュール（Zenzai のモデル、Git LFS）は空でもビルドできますが、Zenzai の変換は確かめられません。CI と同じ指定は `.github/workflows/build-on-push.yml` にあります。
+macOS と Xcode が要ります。Zenzai のモデル（サブモジュールの Git LFS と、`Tools/zenz-model/fetch.sh` で取得する `kuzukey-zenz-gguf/`）は無くてもビルドできますが、Zenzai の変換は確かめられません。CI と同じ指定は `.github/workflows/build-on-push.yml` にあります。
 
 ```bash
 # 本体アプリとキーボード拡張のビルド

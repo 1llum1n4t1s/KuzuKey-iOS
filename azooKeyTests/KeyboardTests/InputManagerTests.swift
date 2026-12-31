@@ -362,7 +362,7 @@ extension KeyboardExtensionTests {
                 try? FileManager.default.removeItem(at: directory)
                 _ = LearningMemoryStorage.removeAll(in: InputManager.memoryDirectoryURL)
             }
-            let manager = InputManager(chosenWordStore: ChosenWordStore(directory: directory))
+            let manager = InputManager(chosenWordStore: ChosenWordStore(directory: directory), zenzWeightURL: Self.zenzWeightURL)
             manager.setTextDocumentProxy(.mainProxy(TextDocumentProxy()))
             var model = ResultModel()
             manager.setUpdateResult { $0(&model) }
@@ -376,6 +376,39 @@ extension KeyboardExtensionTests {
                     candidates.append(candidate)
                 }
                 return candidates
+            }
+        }
+
+        /// リポジトリに置いたモデル。シミュレータは Mac のファイルを読める
+        private nonisolated static let zenzWeightURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("kuzukey-zenz-gguf/model-Q8_0.gguf")
+
+        /// モデルは大きくてリポジトリに無いので、作ってあるときだけ確かめる
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
+        func highEffortConvertsWithSentencesOfTheModel() throws {
+            @KeyboardSetting(.zenzaiEffort) var effort
+            let previous = effort
+            defer {
+                effort = previous
+            }
+            try withLearning { manager, candidates in
+                @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
+                (zenzaiEnable, effort) = (true, .high)
+                for character in "あついひはあついおちゃをのむ" {
+                    manager.input(text: String(character), inputStyle: .direct)
+                }
+                let sentence = try #require(candidates().first)
+                #expect(sentence.text == "暑い日は熱いお茶を飲む")
+                manager.complete(candidate: sentence)
+                #expect(manager.composingText.isEmpty)
+
+                // 選び直した表記は、次から先頭に出る
+                manager.input(text: "はし", inputStyle: .direct)
+                try manager.complete(candidate: #require(candidates().first { $0.text == "端" }))
+                manager.input(text: "はし", inputStyle: .direct)
+                #expect(candidates().first?.text == "端")
+                manager.stopComposition()
             }
         }
 

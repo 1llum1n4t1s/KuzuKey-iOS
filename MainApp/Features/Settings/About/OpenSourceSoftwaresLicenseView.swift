@@ -298,8 +298,10 @@ struct OpenSourceSoftwaresLicenseView: View {
                         Text(verbatim: "zenz").font(.title).padding()
                         Text("本アプリケーションはZenzaiのかな漢字変換モデルとしてzenzを使用しています。")
                         FallbackLink(verbatim: "CC BY-SA 4.0", destination: "https://creativecommons.org/licenses/by-sa/4.0/")
-                        FallbackLink(verbatim: "zenz-v3.2-small-gguf", destination: "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf")
                         FallbackLink(verbatim: "zenz-v3.2-xsmall-gguf", destination: "https://huggingface.co/Miwa-Keita/zenz-v3.2-xsmall-gguf")
+                        FallbackLink(verbatim: "zenz-v3.2-small", destination: "https://huggingface.co/Miwa-Keita/zenz-v3.2-small")
+                        FallbackLink(verbatim: "genmai-90M", destination: "https://huggingface.co/subdiox/genmai-90M")
+                        Text("zenz-v3.2-smallとgenmai-90Mは、2つの重みを混ぜて1つのモデルにしています。")
                     }
                     Section {
                         Text(verbatim: "llama.cpp").font(.title).padding()
