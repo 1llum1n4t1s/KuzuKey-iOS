@@ -119,6 +119,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
             ForEach(SymbolListCategory.allCases, id: \.self) { category in
                 categoryButton(category)
             }
+            PaletteDeleteButton<Extension>()
         }
         .padding(.horizontal, Design.panelHorizontalPadding)
     }
@@ -132,6 +133,8 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 if let sample = category.sample {
                     Text(verbatim: sample)
                         .minimumScaleFactor(0.4)
+                        // 隣の分類の見本とつながって見えないようにする
+                        .padding(.horizontal, 3)
                 } else {
                     Image(systemName: "clock")
                 }

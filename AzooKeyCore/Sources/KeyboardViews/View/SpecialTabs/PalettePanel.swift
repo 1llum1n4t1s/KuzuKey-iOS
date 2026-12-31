@@ -74,3 +74,44 @@ struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
+
+/// 分類の段の右端に置く削除のボタン。文字のキーに戻らずに、選び間違えたものを消せる。
+struct PaletteDeleteButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
+    var onDelete: () -> Void = {}
+
+    @Environment(VariableStates.self) private var variableStates
+    @Environment(\.userActionManager) private var action
+
+    private var metrics: PaletteMetrics {
+        .init(variableStates)
+    }
+
+    var body: some View {
+        Button {
+            let delete = ActionType.delete(1)
+            delete.feedback(variableStates: variableStates, extension: Extension.self)
+            action.registerAction(delete, variableStates: variableStates)
+            onDelete()
+        } label: {
+            Image(systemName: "delete.left")
+                .font(.system(size: 18))
+        }
+        .buttonStyle(PaletteDeleteButtonStyle<Extension>())
+        .frame(width: min(48, metrics.gridWidth * 0.14))
+        .accessibilityLabel("削除")
+    }
+}
+
+private struct PaletteDeleteButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+    @Environment(Extension.Theme.self) private var theme
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(theme.textColor.color)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(PanelButtonBackground<Extension>(isPressed: configuration.isPressed))
+            .padding(.vertical, 4)
+            .padding(.leading, 4)
+            .contentShape(Rectangle())
+    }
+}

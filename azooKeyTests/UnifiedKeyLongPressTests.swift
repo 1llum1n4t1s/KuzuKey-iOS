@@ -94,6 +94,14 @@ extension KeyboardExtensionTests {
                 end(self)
                 try await Task.sleep(for: .milliseconds(50))
             }
+            /// 画面に出していないウィンドウは自動では描き直されないので、押している途中の見た目の変化を反映させる
+            func redraw() async throws {
+                for _ in 0..<3 {
+                    window.rootViewController?.view.setNeedsLayout()
+                    window.rootViewController?.view.layoutIfNeeded()
+                    try await Task.sleep(for: .milliseconds(100))
+                }
+            }
             func close() { window.rootViewController = nil; window.isHidden = true }
         }
 
@@ -133,6 +141,12 @@ extension KeyboardExtensionTests {
             let sliding = SlidingFlag()
             let design = TabDependentDesign(width: 5, height: 4, interfaceSize: .init(width: 320, height: 200), layoutContext: .init(containerWidth: 320, orientation: .vertical, idiom: .phone))
             let key = UnifiedGenericKeyView<AzooKeyKeyboardViewExtension>(model: model, tabDesign: design, size: .init(width: 60, height: 40), isSuggesting: .constant(false), isSliding: Binding(get: { sliding.isSliding }, set: { sliding.isSliding = $0 }))
+            return try await fixture(key, states: states, actions: actions, sliding: sliding)
+        }
+
+        @available(iOS 27.0, *)
+        private func fixture(_ content: some View, states: VariableStates, actions: RecordingActions, sliding: SlidingFlag) async throws -> Fixture {
+            let key = content
                 .environment(states)
                 .environment(\.userActionManager, actions)
             let controller = UIHostingController(rootView: key)
@@ -341,6 +355,33 @@ extension KeyboardExtensionTests {
                 try await key.finish { $0.up() }
                 #expect(key.actions.inputs == [.delete(1), .delete(1)])
             }
+        }
+
+        /// 滑らせている間にキーの地が消えても、押下が取り消されず、離したときに消すこと
+        @available(iOS 27.0, *)
+        @Test(arguments: [false, true]) func deleteKeyKeepsThePressWhileItsBackgroundIsHidden(usesLiquidGlass: Bool) async throws {
+            @KeyboardSetting(.deleteKeyFlick) var deleteKeyFlick
+            let previous = deleteKeyFlick
+            deleteKeyFlick = true
+            defer { deleteKeyFlick = previous }
+            let states = makeStates()
+            let models = Custard.flickJapanese.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self)
+                .filter { $0.model.pressActions(variableStates: states) == [.delete(1)] }
+            try #require(models.count == 1)
+            let design = TabDependentDesign(width: 5, height: 4, interfaceSize: .init(width: 320, height: 200), layoutContext: .init(containerWidth: 320, orientation: .vertical, idiom: .phone))
+            let keys = UnifiedKeysView<AzooKeyKeyboardViewExtension, _>(models: models, tabDesign: design) { key, _ in key }
+                .environment(\.usesLiquidGlass, usesLiquidGlass)
+            let key = try await fixture(keys, states: states, actions: RecordingActions(), sliding: SlidingFlag())
+            defer { key.close() }
+            key.down()
+            key.move(to: .init(x: 30, y: 100))
+            try await key.redraw()
+            #expect(key.surface.window != nil)
+            key.move(to: .init(x: -20, y: 100))
+            key.move(to: .init(x: 30, y: 100))
+            #expect(states.slidingDeletion?.deletedText == "天気がいい")
+            try await key.finish { $0.up() }
+            #expect(key.actions.slidDeletions == [["いい", "天気が"]])
         }
 
         @available(iOS 27.0, *)

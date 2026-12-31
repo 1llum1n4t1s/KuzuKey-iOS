@@ -303,6 +303,12 @@ public final class VariableStates {
         return self.resultModel.resultData[index].candidate
     }
 
+    /// 予測候補を閉じて、タブバーを出す。次に文字を入力すると、また候補を表示する。
+    @MainActor func closePredictions() {
+        self.resultModel.setPredictionResults([])
+        self.barState = .tab
+    }
+
     @MainActor public func setResizingMode(_ state: ResizingState) {
         let baseHeight = Design.keyboardHeight(context: layoutContext)
         switch state {

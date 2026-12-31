@@ -4781,13 +4781,13 @@
         }
       }
     },
-    "タブバーを開く" : {
+    "予測候補を閉じる" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Open Tab Bar"
+            "value" : "Close Suggestions"
           }
         }
       }

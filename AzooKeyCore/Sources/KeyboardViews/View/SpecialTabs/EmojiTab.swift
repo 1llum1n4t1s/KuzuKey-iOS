@@ -210,13 +210,16 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             emojiGrid
                 .frame(maxHeight: .infinity)
             // 続けて押す絵文字に重ならず、一覧の位置も動かないよう、肌の色などの候補は分類と入れ替えて出す
-            Group {
+            HStack(spacing: 0) {
                 if variants.isEmpty {
                     genreBar
                 } else {
                     variantBar
                 }
+                // 消した絵文字の候補を残すと、押したときに、その前の文字を置き換えてしまう
+                PaletteDeleteButton<Extension>(onDelete: clearReplacementCandidates)
             }
+            .padding(.horizontal, Design.panelHorizontalPadding)
             .frame(height: metrics.categoryBarHeight)
         }
         .frame(width: variableStates.interfaceSize.width, height: metrics.keysHeight)
@@ -291,7 +294,6 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 expandButton
             }
         }
-        .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
     private var barIconSize: CGFloat {
@@ -346,7 +348,6 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             }
             .frame(width: 44)
         }
-        .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
     private var variantList: some View {

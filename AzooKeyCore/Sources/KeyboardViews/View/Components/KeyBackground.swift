@@ -67,21 +67,24 @@ private struct GlassKeyBackground: View {
         // ガラスの明るさを変えても色が変わらないよう、先に決めておく
         let resolved = fill.resolve(in: environment)
         // 見えない地のキーと、溝に替わっている間の削除キーには、ガラスも出さない
-        if resolved.opacity > 0.01 {
-            // アクセントは、上の文字が読めるように濃いまま残す
-            let tint: Color = style.isAccent ? Color(resolved) : Color(resolved).opacity(isBlended ? 0.12 : 0.4)
-            Color.clear
-                .glassEffect(.regular.tint(tint), in: shape)
-                .environment(\.colorScheme, glassColorScheme)
-                .overlay {
-                    // 色を薄く載せるので、押したキーの色の差だけでは分からない
-                    if style.isPressed, !style.isAccent {
-                        shape.fill(style.textColor.opacity(0.15))
+        // 中身が空になると、上に重ねたタッチの受け口も外れて、押している途中で取り消されるので、ZStack で枠を残す
+        ZStack {
+            if resolved.opacity > 0.01 {
+                // アクセントは、上の文字が読めるように濃いまま残す
+                let tint: Color = style.isAccent ? Color(resolved) : Color(resolved).opacity(isBlended ? 0.12 : 0.4)
+                Color.clear
+                    .glassEffect(.regular.tint(tint), in: shape)
+                    .environment(\.colorScheme, glassColorScheme)
+                    .overlay {
+                        // 色を薄く載せるので、押したキーの色の差だけでは分からない
+                        if style.isPressed, !style.isAccent {
+                            shape.fill(style.textColor.opacity(0.15))
+                        }
                     }
-                }
-                .overlay {
-                    shape.stroke(borderColor, lineWidth: borderWidth)
-                }
+                    .overlay {
+                        shape.stroke(borderColor, lineWidth: borderWidth)
+                    }
+            }
         }
     }
 }

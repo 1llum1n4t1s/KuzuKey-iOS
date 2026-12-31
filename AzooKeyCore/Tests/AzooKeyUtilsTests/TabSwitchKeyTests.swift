@@ -103,11 +103,12 @@ extension KeyboardSceneTests {
             try #expect(label(.qwertyJapanese, x: 0, y: 0) == qwerty)
         }
 
-        /// フリックの言語のキーは、未確定の文字がある間だけ「カナ」になること
+        /// フリックの言語のキーは、文字のタブで未確定の文字がある間だけ「カナ」になること
         @Test func flickLanguageKeyBecomesKatakanaKeyOnlyWhileComposing() throws {
             let position = CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 2))
-            for custard in [Custard.flickJapanese, .flickEnglish, .flickNumberSymbols] {
+            for (custard, tab) in [(Custard.flickJapanese, TabData.SystemTab.user_japanese), (.flickEnglish, .user_english)] {
                 let states = makeStates()
+                states.setTab(.system(tab))
                 let idle = try actions(position, custard: custard, states: states)
                 states.setEnterKeyState(.complete)
                 try #expect(actions(position, custard: custard, states: states) == [.completeCharacterForm([.katakana])])
@@ -115,6 +116,12 @@ extension KeyboardSceneTests {
                 try #expect(actions(position, custard: custard, states: states) == idle)
                 #expect(idle != [.completeCharacterForm([.katakana])])
             }
+            let numbers = makeStates()
+            numbers.setTab(.system(.flick_numbersymbols))
+            let idle = try actions(position, custard: .flickNumberSymbols, states: numbers)
+            numbers.setEnterKeyState(.complete)
+            try #expect(actions(position, custard: .flickNumberSymbols, states: numbers) == idle)
+            #expect(idle != [.completeCharacterForm([.katakana])])
             let states = makeStates()
             states.setEnterKeyState(.complete)
             try #expect(actions(.gridFit(.init(x: 0, y: 3)), custard: .qwertyJapanese, states: states) == [.moveTab(.system(.user_english))])

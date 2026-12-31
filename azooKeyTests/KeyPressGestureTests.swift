@@ -159,5 +159,21 @@ extension KeyboardExtensionTests {
             recognizer.touchesEnded([first], with: event)
             #expect(endings == 1)
         }
+
+        /// OSが後から付けるタップの認識器だけを止め、ほかの認識器とタッチには影響しないこと
+        @Test func suppressorDisablesOnlySystemTapRecognizersAddedLater() {
+            final class SystemTap: UITapGestureRecognizer {}
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 320, height: 240))
+            let view = UIView(frame: window.bounds)
+            window.addSubview(view)
+            let suppressor = SystemTapSuppressor()
+            view.addGestureRecognizer(suppressor)
+            let systemTap = SystemTap(), plainTap = UITapGestureRecognizer(), pan = UIPanGestureRecognizer()
+            for recognizer in [systemTap, plainTap, pan] { window.addGestureRecognizer(recognizer) }
+            #expect(!suppressor.shouldReceive(UIEvent()))
+            #expect(!systemTap.isEnabled)
+            #expect(plainTap.isEnabled)
+            #expect(pan.isEnabled)
+        }
     }
 }

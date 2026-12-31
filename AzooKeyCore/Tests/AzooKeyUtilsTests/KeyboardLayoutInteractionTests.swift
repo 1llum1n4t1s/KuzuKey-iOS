@@ -41,6 +41,17 @@ extension KeyboardSceneTests {
             }
         }
 
+        @Test func closingPredictionsShowsTheTabBarUntilTheNextPrediction() {
+            let states = makeStates()
+            states.resultModel.setPredictionResults([CandidateMock(text: "です")])
+            #expect(states.resultModel.displayState == .predictions)
+            states.closePredictions()
+            #expect(states.resultModel.displayState == .nothing)
+            #expect(states.barState == .tab)
+            states.resultModel.setPredictionResults([CandidateMock(text: "ます")])
+            #expect(states.resultModel.displayState == .predictions)
+        }
+
         @Test func candidateHitAreaDoesNotExpandOtherBars() async throws {
             for (tab, barState) in [
                 (KeyboardTab.ExistentialTab.flick_abc, BarState.cursor),

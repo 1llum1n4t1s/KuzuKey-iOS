@@ -98,23 +98,6 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
             Color(hue: h, saturation: s, brightness: min(1, 0.7 * v + 0.3), opacity: min(1, 0.8 * a + 0.2 ))
         } ?? self.normalKeyFillColor.color
     }
-
-    public var tabBarButtonBackgroundColor: Color {
-        if case .dynamic(.clear, .normal) = self.resultBackgroundColor {
-            .white
-        } else {
-            prominentBackgroundColor
-        }
-    }
-
-    public var tabBarButtonForegroundColor: Color {
-        if case .dynamic(.clear, .normal) = self.resultBackgroundColor {
-            .black
-        } else {
-            self.resultTextColor.color
-        }
-    }
-
 }
 
 public struct ThemeShadowData<ColorData>: Codable, Equatable, Sendable where ColorData: Codable & Equatable & Sendable {

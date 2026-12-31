@@ -39,7 +39,7 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var showsSymbols: Bool {
-        // ロゴのボタンで開いたときと、取り消しができるときは、機能のボタンを優先する
+        // 予測候補を閉じたときと、取り消しができるときは、機能のボタンを優先する
         isNumberOrSymbolTab && !hidesSymbols && undoAction == nil && variableStates.barState != .tab
     }
 

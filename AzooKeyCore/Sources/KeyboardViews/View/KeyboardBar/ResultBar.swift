@@ -46,9 +46,22 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         self._isResultViewExpanded = isResultViewExpanded
     }
 
-    private var tabBarButton: some View {
-        TabBarButton<Extension>()
-            .zIndex(10)
+    /// 予測候補を閉じて、タブバーに戻すボタン。候補を開くボタンと同じ右端に置く。
+    private var closeButton: some View {
+        Button {
+            KeyboardFeedback<Extension>.tabOrOtherKey()
+            variableStates.closePredictions()
+        } label: {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: buttonWidth * 0.9))
+                .foregroundStyle(theme.resultTextColor.color)
+                .frame(width: 44, height: hitHeight)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .dynamicTypeSize(...Design.maximumDynamicTypeSize)
+        .padding(.trailing, 4)
+        .accessibilityLabel("予測候補を閉じる")
     }
 
     var body: some View {
@@ -59,10 +72,6 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                     .frame(maxHeight: .infinity)
             } else {
                 HStack {
-                    if variableStates.resultModel.displayState == .predictions {
-                        tabBarButton
-                        Spacer()
-                    }
                     ScrollView(.horizontal, showsIndicators: false) {
                         ScrollViewReader {scrollViewProxy in
                             LazyHStack(spacing: 0) {
@@ -120,7 +129,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                             }
                         }
                     }
-                    .zIndex(0)
+                    if variableStates.resultModel.displayState == .predictions {
+                        closeButton
+                    }
                     if variableStates.resultModel.displayState == .results {
                         // 候補を展開するボタン
                         Button {

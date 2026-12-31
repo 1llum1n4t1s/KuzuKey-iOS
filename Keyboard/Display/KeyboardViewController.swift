@@ -267,6 +267,9 @@ final class KeyboardViewController: UIInputViewController {
         self.addChild(host)
         self.view.addSubview(host.view)
         host.didMove(toParent: self)
+        if #available(iOS 27.0, *), !(self.view.gestureRecognizers ?? []).contains(where: { $0 is SystemTapSuppressor }) {
+            self.view.addGestureRecognizer(SystemTapSuppressor())
+        }
 
         // 初期値に対してはゼロを指定しておく
         self.keyboardHeightConstraint = self.keyboardHeightConstraint ?? self.view.heightAnchor.constraint(equalToConstant: 0)
