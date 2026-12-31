@@ -9,6 +9,7 @@
 * 構成を変える前に [docs/design/architecture.md](docs/design/architecture.md) を、画面を変える前に [DESIGN.md](DESIGN.md) と [PRODUCT.md](PRODUCT.md) を読んでください。
 * `docs/design/`、`docs/app-store/`、規約・プライバシーポリシー（`docs/terms-of-service*.md`・`docs/privacy-policy*.md`）以外の `docs/` は本家から取り込んだ文書で、現在の KuzuKey と違うことがあります。コードを正としてください。
 * App Store の掲載文、審査メモ、申告内容は [docs/app-store/listing.md](docs/app-store/listing.md) に置いています。掲載している機能や情報の扱いを変えるときは、ここも合わせて直します。
+* 変換エンジン（AzooKeyKanaKanjiConverter）の revision を上げるときは、`ZenzBackendBridge` の関数の表の並びと `bridge.c` の版を `ZenzBackend.framework` に合わせます。版や大きさが違うと、エラーを出さずに「精度」が変換器の Zenzai に戻るためです。
 * `ExternalSubmission.isEnabled` は `false` のままにします。送信先が azooKey のものを指すためです。
 * 情報の扱い（通信、保存、権限）を変えるときは、プライバシーポリシーの日本語と英語も直します。
 * 画面の文言を加えるときは、`Resources/Localizable.xcstrings` に英語訳も加えます。設定項目は分類・説明・検索の語を `SettingsItem` にそろえます。
