@@ -40,6 +40,11 @@ extension ThemeData where ApplicationExtension: ApplicationSpecificKeyboardViewE
         pushedKeyFillColor.color.opacity(0.5)
     }
 
+    /// 地のあるボタンの枠線の色。背景と同じ色のキーは地だけでは見えないので、キーの枠線の色で示す。
+    var panelBorderColor: Color {
+        normalKeyFillColor == backgroundColor ? borderColor.color : .clear
+    }
+
     /// `keyAccentColor`の上に置く文字の色。
     var keyAccentTextColor: Color {
         accentTextColor?.color ?? .white

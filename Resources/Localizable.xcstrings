@@ -6299,6 +6299,17 @@
         }
       }
     },
+    "ホワイト" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "White"
+          }
+        }
+      }
+    },
     "ライト" : {
       "extractionState" : "manual",
       "localizations" : {

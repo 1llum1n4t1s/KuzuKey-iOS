@@ -99,6 +99,8 @@ private struct ThemeSample<Extension: ApplicationSpecificKeyboardViewExtension>:
             .fill(color.color)
             .blendMode(color.blendMode)
             .overlay {
+                RoundedRectangle(cornerRadius: 4)
+                    .strokeBorder(theme.panelBorderColor, lineWidth: 1)
                 Text(verbatim: label)
                     .font(.system(size: 12))
                     .foregroundStyle(theme.textColor.color)

@@ -19,7 +19,7 @@
 | 一覧・段・道具の列の左右の余白（7.5pt） | `Design.panelHorizontalPadding` |
 | ボタン・カードの地の角丸（8pt。タブバーは両端を丸く、変換候補は 12pt） | `Design.panelCornerRadius` |
 | 枠の大きさが決まっている場所の、文字の大きさの上限 | `.dynamicTypeSize(...Design.maximumDynamicTypeSize)` |
-| 地のあるボタンとカード | `PanelButtonBackground`（`isSelected` は枠線付き、`isPressed` は色だけ） |
+| 地のあるボタンとカード | `PanelButtonBackground`（`isSelected` は枠線付き、`isPressed` は色だけ。背景とキーが同じ色の着せ替えでは、キーの枠線の色で縁取る） |
 | 地の無いボタンと候補の、押している間・選択中の薄い地 | `theme.highlightFillColor` |
 | キーの並びの高さ、分類の段の高さ、一覧の幅 | `PaletteMetrics` |
 | 下の段に等幅で並べる分類 | `PaletteCategoryButton` |

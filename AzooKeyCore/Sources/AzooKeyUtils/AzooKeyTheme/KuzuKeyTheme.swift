@@ -1,11 +1,13 @@
 import KeyboardThemes
 import SwiftUI
 
-/// アプリに付属する着せ替え。「ライト」以外は、KuzuKey（Windows版）の配色にそろえる。
+/// アプリに付属する着せ替え。「ライト」と「ホワイト」以外は、KuzuKey（Windows版）の配色にそろえる。
 /// 値は保存済みの選択（`ThemeIndices`）で使うので変えない。負の値にして、利用者が作った着せ替えの番号と重ならないようにする。
 enum KuzuKeyTheme: Int, CaseIterable {
     /// 端末の外観モードに従わない、明るい配色
     case light = -9
+    /// 背景もキーも白い配色。キーは細い枠線で見分ける
+    case white = -10
     case dark = -3
     case oneDark = -4
     case pastelPink = -5
@@ -16,6 +18,7 @@ enum KuzuKeyTheme: Int, CaseIterable {
     var title: LocalizedStringKey {
         switch self {
         case .light: "ライト"
+        case .white: "ホワイト"
         case .dark: "ダーク"
         case .oneDark: "OneDark"
         case .pastelPink: "パステルピンク"
@@ -28,6 +31,7 @@ enum KuzuKeyTheme: Int, CaseIterable {
     var theme: AzooKeyTheme {
         switch self {
         case .light: Self.lightTheme
+        case .white: Self.whiteTheme
         case .dark: Self.darkTheme
         case .oneDark: Self.oneDarkTheme
         case .pastelPink: Self.pastelPinkTheme
@@ -42,6 +46,10 @@ enum KuzuKeyTheme: Int, CaseIterable {
         background: 0xD1D2D8, key: 0xFFFFFF, specialKey: 0xC6C8CF, pushedKey: 0xE4E5EA,
         text: 0x000000, border: nil, suggest: 0xFFFFFF, accent: 0x0A6CFF, accentText: 0xFFFFFF,
         keyShadow: .init(color: .color(.black.opacity(0.35)), radius: 0.5, x: 0, y: 0.75)
+    )
+    private static let whiteTheme = make(
+        background: 0xFFFFFF, key: 0xFFFFFF, specialKey: 0xF3F5F8, pushedKey: 0xE3E8EF,
+        text: 0x1C1C1E, border: 0xD5DAE1, suggest: 0xFFFFFF, accent: 0x6B7280, accentText: 0xFFFFFF
     )
     private static let darkTheme = make(
         background: 0x1C1C1E, key: 0x48484A, specialKey: 0x2C2C2E, pushedKey: 0x5E5E61,

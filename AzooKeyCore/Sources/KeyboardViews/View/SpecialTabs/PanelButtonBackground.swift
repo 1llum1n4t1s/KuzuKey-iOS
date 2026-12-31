@@ -17,6 +17,9 @@ struct PanelButtonBackground<Extension: ApplicationSpecificKeyboardViewExtension
                 if isSelected {
                     RoundedRectangle(cornerRadius: cornerRadius)
                         .strokeBorder(theme.keyAccentColor ?? theme.textColor.color, lineWidth: 2)
+                } else {
+                    RoundedRectangle(cornerRadius: cornerRadius)
+                        .strokeBorder(theme.panelBorderColor, lineWidth: 1)
                 }
             }
     }

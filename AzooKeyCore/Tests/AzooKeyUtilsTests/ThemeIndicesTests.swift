@@ -33,6 +33,24 @@ struct ThemeIndicesTests {
         #expect(indices == ThemeIndices(currentIndices: [0], selectedIndex: light, selectedIndex_dark: light))
     }
 
+    /// 付属の配色の文字が、キーと背景の上で読めること
+    @Test(arguments: KuzuKeyTheme.allCases)
+    func bundledThemesKeepTextReadable(_ bundled: KuzuKeyTheme) throws {
+        func luminance(_ color: Color) -> Double {
+            let resolved = color.resolve(in: EnvironmentValues())
+            return 0.2126 * Double(resolved.linearRed) + 0.7152 * Double(resolved.linearGreen) + 0.0722 * Double(resolved.linearBlue)
+        }
+        func contrast(_ first: Color, _ second: Color) -> Double {
+            let values = [luminance(first), luminance(second)].sorted()
+            return (values[1] + 0.05) / (values[0] + 0.05)
+        }
+        let theme = bundled.theme
+        for fill in [theme.normalKeyFillColor, theme.specialKeyFillColor, theme.backgroundColor] {
+            #expect(contrast(theme.textColor.color, fill.color) >= 4.5)
+        }
+        #expect(try contrast(#require(theme.accentTextColor).color, #require(theme.accentColor).color) >= 4.5)
+    }
+
     @Test func otherThemesAreKept() throws {
         let indices = try decode(#"{"currentIndices":[0,1],"selectedIndex":1,"selectedIndex_dark":-3}"#)
         #expect(indices == ThemeIndices(currentIndices: [0, 1], selectedIndex: 1, selectedIndex_dark: -3))
