@@ -161,17 +161,6 @@
         }
       }
     },
-    "Zenzaiの優先度" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zenzai priority"
-          }
-        }
-      }
-    },
     "Zenzaiを使う" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -190,16 +179,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Also use the iOS user dictionary"
-          }
-        }
-      }
-    },
-    "iPhone 15 Proより上位の端末では「標準」か「精度」でも快適に利用できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On devices above iPhone 15 Pro, “Standard” and “Accuracy” also run smoothly."
           }
         }
       }
@@ -242,16 +221,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Access to contacts is restricted on this device."
-          }
-        }
-      }
-    },
-    "それ以前の端末では、「速さ」を推奨します。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "On earlier devices, “Speed” is recommended."
           }
         }
       }
@@ -1564,16 +1533,6 @@
         }
       }
     },
-    "一部の端末では動作が重い場合があります。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Performance may be slow on some devices."
-          }
-        }
-      }
-    },
     "上" : {
       "localizations" : {
         "en" : {
@@ -1793,16 +1752,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Note"
-          }
-        }
-      }
-    },
-    "優先度の選び方" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choosing a priority"
           }
         }
       }
@@ -4067,27 +4016,6 @@
         }
       }
     },
-    "精度" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accuracy"
-          }
-        }
-      }
-    },
-    "精度を優先するほど変換は正確になりますが、動作が重くなります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Prioritizing accuracy gives better conversion but makes typing slower."
-          }
-        }
-      }
-    },
     "「絵文字」をオンにすると選べます。" : {
       "localizations" : {
         "en" : {
@@ -4542,16 +4470,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fast"
-          }
-        }
-      }
-    },
-    "速さ" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Speed"
           }
         }
       }

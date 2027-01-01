@@ -46,7 +46,7 @@ components:
 
 構成、データの流れ、採用した判断は [docs/design/architecture.md](docs/design/architecture.md) にある。この文書は見た目と部品の決まりを扱う。
 
-変換と辞書の判断は、[誤変換の直し方](docs/design/conversion-correction.md)、[ユーザ辞書の同期](docs/design/dictionary-sync.md)、[Zenzai の「精度」](docs/design/zenzai-accuracy.md) にある。
+変換と辞書の判断は、[誤変換の直し方](docs/design/conversion-correction.md)、[ユーザ辞書の同期](docs/design/dictionary-sync.md)、[Zenzai の変換](docs/design/zenzai-accuracy.md) にある。
 
 値はコードから書き起こしたもの。方針の言葉は `PRODUCT.md` と依頼の内容からの推測で、本人の確認は受けていない。
 

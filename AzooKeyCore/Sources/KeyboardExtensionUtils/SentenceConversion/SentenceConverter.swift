@@ -26,10 +26,15 @@ public final class SentenceConverter {
         public var maxReadingLength = 90
         /// 使う左側の文章の長さの上限
         public var maxContextLength = 20
-        /// これより長くかかったら、残りの差し替えは試さない
-        public var budget: Duration = .milliseconds(60)
 
         public init() {}
+    }
+
+    public struct Conversion: Sendable {
+        /// 良い順に並べた文。変換できないときは空
+        public var sentences: [String]
+        /// 差し替えを全部調べたかどうか
+        public var isComplete: Bool
     }
 
     private typealias Token = SentenceModel.Token
@@ -102,6 +107,8 @@ public final class SentenceConverter {
     private var cachedContext = ""
     private var edits: [EditKey: CachedEdit] = [:]
     private var fluencies: [FluencyKey: CachedFluency] = [:]
+    /// 調べ残した差し替えがあるかどうか
+    private var hasSkippedEdits = false
 
     public init?(modelURL: URL, threads: Int? = nil, configuration: Configuration = .init()) {
         guard let model = SentenceModel(path: modelURL.path(percentEncoded: false), threads: threads ?? SentenceModel.recommendedThreadCount) else {
@@ -113,11 +120,13 @@ public final class SentenceConverter {
 
     /// - Parameters:
     ///   - reading: カタカナの読み
-    /// - Returns: 良い順に並べた文。変換できないときは空
-    public func convert(reading: String, leftContext: String) -> [String] {
-        let deadline = ContinuousClock.now + self.configuration.budget
+    ///   - budget: これより長くかかったら、残りの差し替えは試さない
+    ///   - isCancelled: 途中で true になったら、残りの差し替えは試さない
+    public func convert(reading: String, leftContext: String, budget: Duration, isCancelled: () -> Bool = { false }) -> Conversion {
+        let deadline = ContinuousClock.now + budget
+        self.hasSkippedEdits = false
         guard !reading.isEmpty, reading.count <= self.configuration.maxReadingLength else {
-            return []
+            return Conversion(sentences: [], isComplete: true)
         }
         let reading = Self.normalize(reading)
         let context = String(Self.normalize(leftContext).suffix(self.configuration.maxContextLength))
@@ -128,9 +137,11 @@ public final class SentenceConverter {
             self.model.remove(sequence: Self.editSequence)
         }
         guard let sentence = self.greedySentence(prompt: prompt, limit: reading.count * 2 + 8) else {
-            return []
+            return Conversion(sentences: [], isComplete: true)
         }
-        let edits = self.scoredEdits(of: sentence, promptLength: prompt.count, context: context, deadline: deadline)
+        let edits = self.scoredEdits(of: sentence, promptLength: prompt.count, context: context) {
+            isCancelled() || ContinuousClock.now >= deadline
+        }
         // 良くなる差し替えを、重ならないように全部使う
         var applied: [Edit] = []
         for edit in edits where edit.total > 0 && !applied.contains(where: { $0.range.overlaps(edit.range) }) {
@@ -151,7 +162,7 @@ public final class SentenceConverter {
                 results.append(text)
             }
         }
-        return results
+        return Conversion(sentences: results, isComplete: !self.hasSkippedEdits)
     }
 
     /// 空白と改行は、モデルが覚えている形に直す
@@ -251,7 +262,7 @@ public final class SentenceConverter {
     }
 
     /// 差し替えの候補を、良い順に返す
-    private func scoredEdits(of sentence: Sentence, promptLength: Int, context: String, deadline: ContinuousClock.Instant) -> [Edit] {
+    private func scoredEdits(of sentence: Sentence, promptLength: Int, context: String, shouldStop: () -> Bool) -> [Edit] {
         var candidates: [(index: Int, token: Token, gap: Float)] = []
         for (index, prediction) in sentence.predictions.enumerated() {
             for item in prediction.tokens.dropFirst() where item.token != self.model.eos {
@@ -269,7 +280,8 @@ public final class SentenceConverter {
             if let cached = self.edits[key], sentence.tokens[candidate.index...].starts(with: cached.original) {
                 edit = cached.edit
             } else {
-                guard ContinuousClock.now < deadline else {
+                guard !shouldStop() else {
+                    self.hasSkippedEdits = true
                     continue
                 }
                 edit = self.edit(at: candidate.index, to: candidate.token, gap: candidate.gap, in: sentence, promptLength: promptLength)
@@ -282,7 +294,7 @@ public final class SentenceConverter {
             guard var edit, edit.score > -self.configuration.margin, !results.contains(where: { $0.range == edit.range && $0.tokens == edit.tokens }) else {
                 continue
             }
-            guard let fluency = self.fluencyDifference(of: edit, in: sentence.tokens, context: context, deadline: deadline) else {
+            guard let fluency = self.fluencyDifference(of: edit, in: sentence.tokens, context: context, shouldStop: shouldStop) else {
                 continue
             }
             edit.total = edit.score + self.configuration.fluencyWeight * fluency
@@ -348,7 +360,7 @@ public final class SentenceConverter {
     }
 
     /// 差し替えると、文章としての確率の対数がどれだけ増えるか
-    private func fluencyDifference(of edit: Edit, in tokens: [Token], context: String, deadline: ContinuousClock.Instant) -> Float? {
+    private func fluencyDifference(of edit: Edit, in tokens: [Token], context: String, shouldStop: () -> Bool) -> Float? {
         let end = tokens.count - 1
         let lookahead = Array(tokens[edit.range.upperBound ..< max(edit.range.upperBound, min(edit.range.upperBound + self.configuration.fluencyLookahead, end))])
         let key = FluencyKey(prefix: Array(tokens[..<edit.range.lowerBound]), tokens: edit.tokens, original: Array(tokens[edit.range]))
@@ -362,7 +374,11 @@ public final class SentenceConverter {
         let prefix = [self.model.bos] + self.model.tokenize(Tag.context + context)
         let start = prefix.count + edit.range.lowerBound
         let replaced = edit.tokens + lookahead
-        guard ContinuousClock.now < deadline, self.loadFluency(prefix + tokens.dropLast()), start > 0 else {
+        guard !shouldStop() else {
+            self.hasSkippedEdits = true
+            return nil
+        }
+        guard self.loadFluency(prefix + tokens.dropLast()), start > 0 else {
             return nil
         }
         var after: Float = 0

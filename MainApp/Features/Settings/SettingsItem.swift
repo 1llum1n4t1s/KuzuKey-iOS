@@ -68,7 +68,7 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .nextCandidateKey: ["空白キー", "スペース", "じこうほ", "space"]
         case .liveConversion: ["自動変換", "らいぶへんかん", "live"]
         case .automaticCompletion: ["ライブ変換", "じどうかくてい", "live"]
-        case .zenzai: ["ぜんざい", "AI", "ニューラル", "優先度", "エフォート", "精度", "重い", "effort"]
+        case .zenzai: ["ぜんざい", "AI", "ニューラル", "精度"]
         case .englishCandidate: ["英語変換", "えいたんご", "english"]
         case .typographyLetter: ["フォント", "太字", "タイポグラフィ", "そうしょく", "font"]
         case .learning: ["がくしゅう", "履歴", "learning"]

@@ -1,6 +1,6 @@
 # Zenzai のモデル
 
-Zenzai の優先度「標準」と「精度」で使うモデル `kuzukey-zenz-gguf/model-Q8_0.gguf` を取得するスクリプトと、作るスクリプトです。
+Zenzai で使うモデル `kuzukey-zenz-gguf/model-Q8_0.gguf` を取得するスクリプトと、作るスクリプトです。
 
 ```
 bash Tools/zenz-model/fetch.sh

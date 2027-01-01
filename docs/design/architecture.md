@@ -18,7 +18,7 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 | `AzooKeyCore/SwiftUIUtils` | SwiftUI の共通部品 |
 | `azooKeyTests/`、`MainAppUITests/`、`AzooKeyCore/Tests/` | テスト |
 
-変換エンジンは外部パッケージ [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) で、`Package.swift` で revision を固定し、`ZenzaiCPU` trait を使う。Zenzai のモデルは、優先度「速さ」のものをサブモジュールから取り込み、「標準」と「精度」のものは GitHub に置けない大きさなので、Cloudflare R2 から `Tools/zenz-model/fetch.sh` で取得する。絵文字の辞書（`EmojiDictionary/`）は、`Tools/emoji-dictionary` が Unicode・CLDR・Mozc のデータから作る。変換エンジンに付属する azooKey の絵文字辞書は使わず、`Keyboard` のビルドの最後に配布物から除く。キーボードで選べる書体（`KeyboardFonts/`）は、`Tools/keyboard-fonts` が公式の配布物から取り出したもので、キーボード拡張にだけ入れる。本体アプリは、見本を描くときに拡張の中のファイルを読む。
+変換エンジンは外部パッケージ [AzooKeyKanaKanjiConverter](https://github.com/azooKey/AzooKeyKanaKanjiConverter) で、`Package.swift` で revision を固定し、`ZenzaiCPU` trait を使う。Zenzai のモデルは GitHub に置けない大きさなので、Cloudflare R2 から `Tools/zenz-model/fetch.sh` で取得する。絵文字の辞書（`EmojiDictionary/`）は、`Tools/emoji-dictionary` が Unicode・CLDR・Mozc のデータから作る。変換エンジンに付属する azooKey の絵文字辞書は使わず、`Keyboard` のビルドの最後に配布物から除く。キーボードで選べる書体（`KeyboardFonts/`）は、`Tools/keyboard-fonts` が公式の配布物から取り出したもので、キーボード拡張にだけ入れる。本体アプリは、見本を描くときに拡張の中のファイルを読む。
 
 ## データの流れ
 
@@ -40,6 +40,6 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 - **azooKey の名前を残す**: プロジェクト・ターゲット・モジュール・型の名前は変えない。本家の変更を取り込みやすくする代わりに、製品名とコード内の名前が食い違う。表示名と識別子は KuzuKey にしている。
 - **利用者によるキー配列の編集を持たない**: カスタムタブ、カスタマイズキー、タブバーの編集を削除し、タブバーは固定の項目にした。自由度より、迷わず使えることを取る。CustardKit は組み込みの配列の記述に使い続ける。
 - **誤変換は、変換器を改造せずに候補の並びと学習で直す**: 本家の変換器をそのまま使える代わりに、点数の付け方が原因の誤変換は直せない。詳細は [誤変換の直し方](conversion-correction.md)。
-- **Zenzai の「精度」は、変換器を通さずにモデルで文を作る**: 辞書の語の組み合わせでは作れない文も出せる。詳細は [Zenzai の「精度」](zenzai-accuracy.md)。
+- **Zenzai は、変換器を通さずにモデルで文を作る**: 辞書の語の組み合わせでは作れない文も出せる。詳細は [Zenzai の変換](zenzai-accuracy.md)。
 - **ユーザ辞書の同期は、サーバーを持たない**: 利用者が選んだフォルダーか Google ドライブ（`drive.file`）のファイルを本体アプリが読み書きし、形式は Windows 版と共通にする。詳細は [ユーザ辞書の同期](dictionary-sync.md)。
 - **キーの文字と間隔は設定で変えさせない**: 間隔は iOS 標準に合わせ、文字は iPhone では標準の大きさ、iPad ではキーの高さに合わせた大きさにする。打ち心地を標準のキーボードに合わせる代わりに、キーの文字サイズは設定で変えられない。

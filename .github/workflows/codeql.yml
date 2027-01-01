@@ -62,8 +62,6 @@ jobs:
     steps:
     - name: Checkout repository
       uses: actions/checkout@v7
-      with:
-        submodules: true
 
     - name: Set up Xcode
       if: matrix.language == 'swift'

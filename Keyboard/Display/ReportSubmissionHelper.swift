@@ -121,12 +121,6 @@ struct ReportSubmissionHelper {
         let appVersion = SharedStore.currentAppVersion?.description ?? "Unknown Version"
         let osVersion = ProcessInfo.processInfo.operatingSystemVersionString
         @KeyboardSetting(.zenzaiEnable) var zenzaiEnabled
-        @KeyboardSetting(.zenzaiEffort) var zenzaiEffort
-        let effortValue: String = switch zenzaiEffort {
-        case .low: "low"
-        case .medium: "medium"
-        case .high: "high"
-        }
         let layout = resolveJapaneseLayout(variableStates: variableStates)
         let dateString = ISO8601DateFormatter().string(from: Date())
         let textContentType = variableStates.textContentType?.rawValue ?? "nil"
@@ -161,7 +155,6 @@ struct ReportSubmissionHelper {
                 ReportDetailEntry(field: "appVersion", value: appVersion, isExcluded: false, isOptional: false),
                 ReportDetailEntry(field: "osVersion", value: osVersion, isExcluded: false, isOptional: false),
                 ReportDetailEntry(field: "zenzaiEnabled", value: zenzaiEnabled ? "true" : "false", isExcluded: false, isOptional: false),
-                ReportDetailEntry(field: "zenzaiEffort", value: effortValue, isExcluded: false, isOptional: false),
                 ReportDetailEntry(field: "japaneseLayout", value: layout, isExcluded: false, isOptional: false),
                 ReportDetailEntry(field: "textContentType", value: textContentType, isExcluded: false, isOptional: false),
                 ReportDetailEntry(field: "returnKeyType", value: returnKeyType, isExcluded: false, isOptional: false),

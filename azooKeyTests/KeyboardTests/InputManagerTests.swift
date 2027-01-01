@@ -290,8 +290,8 @@ extension KeyboardExtensionTests {
             }
         }
 
-        @Test func bracketsBeforeRemainingTextDoNotMoveTheCursor() throws {
-            try withLearning { manager, _ in
+        @Test func bracketsBeforeRemainingTextDoNotMoveTheCursor() async throws {
+            try await withLearning { manager, _ in
                 manager.input(text: "かっこのはな", requireSetResult: false, inputStyle: .direct)
                 let candidate = bracketCandidate(composingCount: .inputCount(3))
                 manager.complete(candidate: candidate)
@@ -348,7 +348,7 @@ extension KeyboardExtensionTests {
         }
 
         /// `body`の間だけ、空の保存先で学習を使う
-        private func withLearning(_ body: (InputManager, () -> [Candidate]) throws -> Void) throws {
+        private func withLearning(_ body: @MainActor (InputManager, @MainActor () -> [Candidate]) async throws -> Void) async throws {
             @KeyboardSetting(.learningType) var learningType
             @KeyboardSetting(.liveConversion) var liveConversion
             @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
@@ -366,7 +366,7 @@ extension KeyboardExtensionTests {
             manager.setTextDocumentProxy(.mainProxy(TextDocumentProxy()))
             var model = ResultModel()
             manager.setUpdateResult { $0(&model) }
-            try body(manager) {
+            try await body(manager) {
                 var candidates: [Candidate] = []
                 for index in 0..<1000 {
                     model.setSelectionRequest(.exact(index))
@@ -386,18 +386,14 @@ extension KeyboardExtensionTests {
 
         /// モデルは大きくてリポジトリに無いので、作ってあるときだけ確かめる
         @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
-        func highEffortConvertsWithSentencesOfTheModel() throws {
-            @KeyboardSetting(.zenzaiEffort) var effort
-            let previous = effort
-            defer {
-                effort = previous
-            }
-            try withLearning { manager, candidates in
+        func zenzaiConvertsWithSentencesOfTheModel() async throws {
+            try await withLearning { manager, candidates in
                 @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
-                (zenzaiEnable, effort) = (true, .high)
+                zenzaiEnable = true
                 for character in "あついひはあついおちゃをのむ" {
                     manager.input(text: String(character), inputStyle: .direct)
                 }
+                await manager.waitForSentences()
                 let sentence = try #require(candidates().first)
                 #expect(sentence.text == "暑い日は熱いお茶を飲む")
                 manager.complete(candidate: sentence)
@@ -405,15 +401,17 @@ extension KeyboardExtensionTests {
 
                 // 選び直した表記は、次から先頭に出る
                 manager.input(text: "はし", inputStyle: .direct)
+                await manager.waitForSentences()
                 try manager.complete(candidate: #require(candidates().first { $0.text == "端" }))
                 manager.input(text: "はし", inputStyle: .direct)
+                await manager.waitForSentences()
                 #expect(candidates().first?.text == "端")
                 manager.stopComposition()
             }
         }
 
-        @Test func chosenWordLeadsTheNextConversion() throws {
-            try withLearning { manager, candidates in
+        @Test func chosenWordLeadsTheNextConversion() async throws {
+            try await withLearning { manager, candidates in
                 // 学習の点だけでは先頭にならない、下位の候補も選び直せる
                 for word in ["端", "橋"] {
                     manager.input(text: "はし", inputStyle: .direct)
@@ -427,8 +425,8 @@ extension KeyboardExtensionTests {
             }
         }
 
-        @Test func correctedPhraseIsForgotten() throws {
-            try withLearning { manager, candidates in
+        @Test func correctedPhraseIsForgotten() async throws {
+            try await withLearning { manager, candidates in
                 let reading = "これでないようにしてください"
                 manager.input(text: reading, inputStyle: .direct)
                 manager.complete(candidate: Candidate(
@@ -453,8 +451,8 @@ extension KeyboardExtensionTests {
             }
         }
 
-        @Test func volitionalFormLeads() throws {
-            try withLearning { manager, candidates in
+        @Test func volitionalFormLeads() async throws {
+            try await withLearning { manager, candidates in
                 manager.input(text: "りょこうとしよう", inputStyle: .direct)
                 #expect(candidates().first?.text == "旅行としよう")
             }
