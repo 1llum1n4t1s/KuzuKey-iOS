@@ -28,12 +28,19 @@ extension KeyboardExtensionTests {
 
         @Test(arguments: bundledFonts)
         func boldIsDifferentFromRegular(font: KeyboardFont) throws {
-            func image(_ weight: ThemeFontWeight) throws -> Data {
-                let renderer = ImageRenderer(content: Text("永").keyboardFont(font.textFont(size: 40, weight: weight)))
-                return try #require(renderer.uiImage?.pngData())
+            func pixels(_ textFont: KeyboardTextFont) throws -> Data {
+                let context = try #require(CGContext(
+                    data: nil, width: 64, height: 64, bitsPerComponent: 8, bytesPerRow: 64 * 4,
+                    space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                ))
+                ImageRenderer(content: Text("永").keyboardFont(textFont)).render { _, draw in draw(context) }
+                let drawn = Data(bytes: try #require(context.data), count: 64 * 64 * 4)
+                #expect(drawn.contains { $0 != 0 })
+                return drawn
             }
-            #expect(try image(.regular) != image(.bold))
-            #expect(try image(.regular) != #require(ImageRenderer(content: Text("永").keyboardFont(KeyboardFont.system.textFont(size: 40))).uiImage?.pngData()))
+            let regular = try pixels(font.textFont(size: 40, weight: .regular))
+            #expect(try regular != pixels(font.textFont(size: 40, weight: .bold)))
+            #expect(try regular != pixels(KeyboardFont.system.textFont(size: 40)))
         }
 
         @Test(arguments: bundledFonts, ["あ", "a", "、。?!"])
