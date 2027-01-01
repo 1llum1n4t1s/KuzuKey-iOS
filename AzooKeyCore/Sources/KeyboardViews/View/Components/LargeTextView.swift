@@ -57,5 +57,7 @@ struct LargeTextView: View {
             alignment: .bottom
         )
         .background(Color.background)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
     }
 }

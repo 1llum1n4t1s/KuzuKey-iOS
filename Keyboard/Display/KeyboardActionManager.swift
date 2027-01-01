@@ -65,6 +65,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 self?.refreshUpsideComponent(for: variableStates)
             }
         }
+        self.inputManager.isSlidingToDelete = { [weak variableStates] in
+            variableStates?.isSlidingToDelete == true
+        }
+        self.inputManager.isPressingCandidate = { [weak variableStates] in
+            variableStates?.isPressingCandidate == true
+        }
         self.inputManager.notifyLearningResetFailure = { [weak variableStates] in
             variableStates?.temporalMessage = .failedResetLearning
         }
@@ -80,6 +86,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         // 入力の途中なら、確定したときに新しい設定へ切り替わる
         if self.inputManager.composingText.isEmpty {
             self.inputManager.stopComposition()
+            self.inputManager.releaseSentenceConversionIfDisabled()
         }
     }
 
@@ -93,6 +100,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             self.isUndoingDeletion = false
         }
         self.registerActions([action], variableStates: variableStates)
+    }
+
+    override func candidatePressDidEnd() {
+        self.inputManager.applyPostponedSentenceUpdate()
     }
 
     override func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) {
@@ -501,6 +512,11 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 guard let self, let variableStates else {
                     return
                 }
+                guard !deletedText.isEmpty else {
+                    variableStates.undoAction = nil
+                    self.reflectActionResult(undoAction: previousUndoAction, variableStates: variableStates)
+                    return
+                }
                 let previousText = if case let .input(text, _) = previousUndoAction { text } else { "" }
                 self.reflectActionResult(undoAction: .input(deletedText + previousText, simplyInsert: true), variableStates: variableStates)
             }
@@ -889,8 +905,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     @MainActor private func stopCompositionIfEditedExternally(variableStates: VariableStates) {
         let displayedTextManager = self.inputManager.displayedTextManager
         guard displayedTextManager.isEditingInKeyboardTextField,
-              !displayedTextManager.isApplyingEdit,
-              !displayedTextManager.hasMarkedTextInKeyboardTextField else {
+              !displayedTextManager.isApplyingEdit else {
             return
         }
         if !self.inputManager.composingText.isEmpty {
@@ -945,15 +960,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             afterCenter: a_center,
             afterRight: a_right
         )
-        // 検索欄のproxyは、MarkedTextがある間はずっと空を返すので、前後の文字列では未確定の変化を判断できない。
-        // 再変換の選択中はMarkedTextを使っていないので、通常どおり判断する
         let displayedTextManager = self.inputManager.displayedTextManager
-        if source == .keyboardTextField, displayedTextManager.shouldSkipMarkedTextChange,
-           !self.inputManager.composingText.isEmpty, !self.inputManager.isSelected {
-            self.textChangeContext.reset()
-            self.stopCompositionIfEditedExternally(variableStates: variableStates)
-            return
-        }
         switch expectedEditConsumption {
         case .matched(let hasMoreEdits):
             // 入力して消した記録は、変化のない通知とも一致する。本文を操作した通知なので、検索欄からは戻る
@@ -1067,15 +1074,6 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 return
             }
 
-            // MarkedTextを利用する設定では、ホスト側の送信や確定が起きても UITextDocumentProxy からは before/after の差分が見えず、no-op callback としてここに到達することがある。
-            // このとき composition が残っているなら、外部要因で入力が閉じられたとみなして stopComposition し、内部状態をホスト側に合わせる。
-            @KeyboardSetting(.markedTextSetting) var markedTextSetting
-            if markedTextSetting != .disabled, !self.inputManager.composingText.isEmpty {
-                debug("user operation id: 2.5")
-                self.inputManager.stopComposition()
-                self.discardStateAfterExternalChange(variableStates: variableStates)
-                return
-            }
             // 前後の文字列が同じ別の入力欄へ移った場合
             if isNewDocument, !self.inputManager.composingText.isEmpty {
                 self.inputManager.stopComposition()

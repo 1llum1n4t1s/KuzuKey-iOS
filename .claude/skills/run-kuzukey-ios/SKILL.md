@@ -35,5 +35,5 @@ iOS シミュレータのテスト（`azooKeyTests`、`KeyboardLayoutTests`、`A
 
 - **タップはできない**（`simctl` に無い）。driver が確かめられるのは追加の案内が進むところまでで、アプリの各タブと文字入力は `AppUITests` か手で操作する。
 - キーボードの追加は、端末の `AppleKeyboards` の先頭に `com.kuzukey.app.keyboard` を書いて再起動する。2番目に置くと「切り替える」の手順で止まる。
-- `zenz-*-gguf` のサブモジュールと `kuzukey-zenz-gguf/` のモデル（`Tools/zenz-model/fetch.sh` で取得）が無くてもビルドできる（Zenzai の変換は確かめられない）。
+- `kuzukey-zenz-gguf/` のモデル（`Tools/zenz-model/fetch.sh` で取得）が無くてもビルドできる（Zenzai の変換は確かめられない）。
 - **`Install Failed: パッケージをインストールするには、認証が必要です`** が `xcrun` のたびに出る場合は、Xcode の初回設定が未完了。driver はそのまま通る。このとき端末を指定する `xcodebuild`（`CoreSimulator is out of date`）は失敗するので、ビルドは generic 宛てにしており、iOS シミュレータのテストは実行できない。

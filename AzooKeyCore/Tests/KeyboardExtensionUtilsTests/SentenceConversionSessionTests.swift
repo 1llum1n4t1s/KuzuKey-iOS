@@ -4,7 +4,6 @@ import Testing
 
 @MainActor
 struct SentenceConversionSessionTests {
-    /// 読みごとの結果を、`open`にするまで返さない変換
     private actor Model {
         private var results: [String: [SentenceConverter.Conversion]]
         private var waiting: [CheckedContinuation<Void, Never>] = []
@@ -58,7 +57,6 @@ struct SentenceConversionSessionTests {
         await session.waitUntilFinished()
         #expect(!session.isProvisional)
         #expect(session.sentences(reading: "アツイヒ", leftContext: "") == ["暑い日"])
-        // 消して戻ったときは、計算し直さない
         #expect(session.sentences(reading: "アツイ", leftContext: "") == ["暑い"])
         await session.waitUntilFinished()
         #expect(await model.requests == ["アツイ", "アツイヒ"])
@@ -104,7 +102,6 @@ struct SentenceConversionSessionTests {
         await session.waitUntilFinished()
         #expect(session.sentences(reading: "オチャ", leftContext: "今日は熱い") == ["お茶"])
         await session.waitUntilFinished()
-        // 関係のない場所へ移ったら、前の結果を使わない
         #expect(session.sentences(reading: "オチャ", leftContext: "明日は").isEmpty)
     }
 

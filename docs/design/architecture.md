@@ -14,6 +14,7 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 | `AzooKeyCore/AzooKeyUtils` | 本体アプリとキーボードが共有する設定、着せ替え、App Group の扱い |
 | `AzooKeyCore/KeyboardThemes` | 着せ替えのデータ形式 |
 | `AzooKeyCore/KeyboardExtensionUtils` | キーボード拡張向けの補助処理 |
+| `AzooKeyCore/ZenzBackendBridge` | Zenzai のモデルを動かす `ZenzBackend.framework` を、C の関数の表で呼ぶ橋渡し |
 | `AzooKeyCore/CustardKit` | キー配列のデータ形式 |
 | `AzooKeyCore/SwiftUIUtils` | SwiftUI の共通部品 |
 | `azooKeyTests/`、`MainAppUITests/`、`AzooKeyCore/Tests/` | テスト |

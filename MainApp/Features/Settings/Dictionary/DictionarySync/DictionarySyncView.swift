@@ -5,7 +5,6 @@ import SwiftUI
 import SwiftUIUtils
 import UniformTypeIdentifiers
 
-/// ユーザ辞書を、選んだフォルダーか Google ドライブを通してほかの端末とそろえる設定
 @MainActor
 struct DictionarySyncView: View {
     @State private var sync = DictionarySyncManager.shared
@@ -16,7 +15,6 @@ struct DictionarySyncView: View {
     @State private var systemDictionary = SettingUpdater<SyncsSystemDictionary>()
     @State private var contacts = SettingUpdater<SyncsContacts>()
     @State private var contactAuthorization = CNContactStore.authorizationStatus(for: .contacts)
-    /// キーボードがまだ iOS の単語を渡していない
     @State private var isWaitingForKeyboard = false
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
     @Environment(\.scenePhase) private var scenePhase
@@ -119,7 +117,7 @@ struct DictionarySyncView: View {
                     canOpenSettings: contactAuthorization == .denied
                 )
             } else {
-                Toggle(isOn: Binding(get: { contacts.value && contactAuthorization != .notDetermined }, set: { setSyncsContacts($0) })) { // メソッドを直接渡すと、Xcode 26.3 のコンパイラーが異常終了する
+                Toggle(isOn: Binding(get: { contacts.value && contactAuthorization != .notDetermined }, set: { setSyncsContacts($0) })) {
                     SettingLabel(title: SyncsContacts.title, explanation: SyncsContacts.explanation)
                 }
             }
@@ -209,7 +207,7 @@ struct DictionarySyncView: View {
                 } label: {
                     SettingLabel(
                         title: "この端末だけで使う単語",
-                        explanation: "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は同期しません。"
+                        explanation: "読みに英字や数字を含む単語、長すぎる単語などは同期しません。"
                     )
                 }
             }

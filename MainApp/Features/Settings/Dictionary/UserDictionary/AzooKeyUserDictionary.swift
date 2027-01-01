@@ -9,7 +9,6 @@
 import AzooKeyUtils
 import Foundation
 import struct KanaKanjiConverterModule.Candidate
-import struct KanaKanjiConverterModule.DateTemplateLiteral
 import struct KanaKanjiConverterModule.TemplateData
 import KeyboardViews
 import SwiftUI
@@ -239,8 +238,6 @@ private struct UserDictionaryDataEditor: CancelableEditor {
     @State private var hasSaved = false
     private let variables: UserDictManagerVariables
     @Environment(\.dismiss) private var dismiss
-    // 日付・時刻変換用のテンプレート編集一時領域
-    @State private var templateLiteralData: TemplateData
 
     // CancelableEditor Conformance
     typealias EditTarget = (UserDictionaryData, [TemplateData])
@@ -254,9 +251,6 @@ private struct UserDictionaryDataEditor: CancelableEditor {
         self._savedData = State(initialValue: item.makeStableData())
         self._isNew = State(initialValue: !variables.items.contains(where: {$0.id == data.id}))
         self._base = State(initialValue: (data, variables.templates))
-        self._templateLiteralData = State(
-            initialValue: TemplateData(template: data.formatLiteral ?? DateTemplateLiteral.example.export(), name: "")
-        )
     }
 
     @State private var shareThisWord = false
@@ -322,29 +316,13 @@ private struct UserDictionaryDataEditor: CancelableEditor {
                     }
                 }
             }
-            Section(header: Text("詳細な設定")) {
-                if item.neadVerbCheck() {
-                    Toggle("「\(item.mizenkeiWord)(\(item.mizenkeiRuby))」と言える", isOn: $item.data.isVerb)
-                        .disabled(item.data.isTemplateMode)
-                }
-                if !item.data.isTemplateMode {
+            if !item.data.isTemplateMode {
+                Section(header: Text("詳細な設定")) {
+                    if item.neadVerbCheck() {
+                        Toggle("「\(item.mizenkeiWord)(\(item.mizenkeiRuby))」と言える", isOn: $item.data.isVerb)
+                    }
                     Toggle("人・動物・会社などの名前である", isOn: $item.data.isPersonName)
                     Toggle("場所・建物などの名前である", isOn: $item.data.isPlaceName)
-                }
-                Toggle("時刻・ランダム変換", isOn: $item.data.isTemplateMode)
-                    .onChange(of: item.data.isTemplateMode) { (_, value) in
-                        if value, item.data.formatLiteral == nil {
-                            item.data.formatLiteral = DateTemplateLiteral.example.export()
-                            templateLiteralData = TemplateData(template: item.data.formatLiteral!, name: "")
-                        }
-                    }
-            }
-            if item.data.isTemplateMode {
-                TemplateEditorView($templateLiteralData) { template in
-                    // 取消のあとに届く終了時の保存で、戻した内容を上書きしない
-                    guard !isCancelled else { return }
-                    item.data.formatLiteral = TemplateLiteralStorage.export(template.literal)
-                    templateLiteralData = template
                 }
             }
             if ExternalSubmission.isEnabled,

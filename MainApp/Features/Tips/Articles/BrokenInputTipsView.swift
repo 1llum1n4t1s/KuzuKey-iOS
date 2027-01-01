@@ -2,12 +2,12 @@ import AzooKeyUtils
 import KeyboardViews
 import SwiftUI
 
-struct UseMarkedTextTipsView: View {
+struct BrokenInputTipsView: View {
     var body: some View {
         TipsArticleView(.brokenInput) {
             Section {
-                Text("アプリとの相性で、うまく入力できないことがあります。次の設定をオンにすると直る場合があります。")
-                MarkedTextSettingView()
+                Text("アプリとの相性で、うまく入力できないことがあります。ライブ変換をオフにすると、入力中の書き換えが減り、直る場合があります。")
+                BoolSettingView(.liveConversion)
             }
             Section {
                 NavigationLink(value: TipsArticle.contact) {

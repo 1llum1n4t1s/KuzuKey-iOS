@@ -42,7 +42,6 @@ struct BunsetsuBoundaryTests {
         #expect(long.count > 50)
     }
 
-    /// 繰り返すと必ず空になり、途中で止まらないこと
     @Test func alwaysMakesProgress() {
         var text = "お茶を3杯、ｶﾞｷﾞ🇯🇵と〜〜\r\n　(笑) e\u{301}!!ー"
         while !text.isEmpty {

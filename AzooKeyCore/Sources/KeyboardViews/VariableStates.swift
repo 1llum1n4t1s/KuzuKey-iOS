@@ -208,6 +208,29 @@ public final class VariableStates {
     /// 削除キーを左へ滑らせている間だけ値を持つ
     var slidingDeletion: SlidingDeletion?
 
+    public var isSlidingToDelete: Bool {
+        self.slidingDeletion != nil
+    }
+
+    @ObservationIgnored private(set) var pressedCandidateIDs: Set<Int> = []
+
+    public var isPressingCandidate: Bool {
+        !self.pressedCandidateIDs.isEmpty
+    }
+
+    @MainActor func candidatePressDidChange(_ isPressed: Bool, id: Int, action: UserActionManager) {
+        if isPressed {
+            self.pressedCandidateIDs.insert(id)
+            return
+        }
+        Task { @MainActor in
+            self.pressedCandidateIDs.remove(id)
+            if !self.isPressingCandidate {
+                action.candidatePressDidEnd()
+            }
+        }
+    }
+
     public var upsideComponent: UpsideComponent? {
         didSet {
             switch (oldValue, upsideComponent) {
@@ -375,7 +398,10 @@ public final class VariableStates {
         self.tabManager.closeKeyboard(variableStates: self)
         self.barState = .none
         self.slidingDeletion = nil
+        self.pressedCandidateIDs = []
         self.upsideComponent = nil
+        self.boolStates.isTextMagnifying = false
+        self.magnifyingText = ""
         // 次の入力欄では、前の欄への取り消しと予測を使わない
         self.undoAction = nil
         self.resultModel.setPredictionResults([])

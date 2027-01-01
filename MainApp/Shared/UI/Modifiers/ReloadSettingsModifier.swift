@@ -16,7 +16,6 @@ private struct ReloadSettingsModifier: ViewModifier {
 }
 
 extension View {
-    /// 表示したときと、アプリが前面に戻ったときに呼ぶ。キーボードの中で変えられる設定に使う。
     func onReloadSettings(perform reload: @escaping () -> Void) -> some View {
         modifier(ReloadSettingsModifier(reload: reload))
     }

@@ -1,28 +1,22 @@
 import CryptoKit
 import Foundation
 
-/// Google ドライブを使う許可。KuzuKey が作ったファイルだけを読み書きできる範囲を求める
 public enum GoogleDriveAuthorization {
     public enum Failure: Error {
-        /// 許可が無いか、取り消された。もう一度ログインしてもらう
         case signInRequired
-        /// 利用者が、許可の画面でやめた
         case denied
         case invalidResponse
-        /// Google が一時的に応じられない
         case unavailable
     }
 
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
 
-    /// 公開してよい番号。アプリに埋め込む種類なので、秘密の値は無い
     static let clientID = "354658507380-c6p42q41dfhtjhqchej9080p68t9lu5g.apps.googleusercontent.com"
     public static let callbackScheme = clientID.split(separator: ".").reversed().joined(separator: ".")
     static let scope = "https://www.googleapis.com/auth/drive.file"
 
     static var redirectURI: String { "\(callbackScheme):/oauth2redirect" }
 
-    /// 1回のログイン
     public struct Attempt: Sendable {
         let verifier: String
         let state: String
@@ -46,7 +40,6 @@ public enum GoogleDriveAuthorization {
             ])
         }
 
-        /// ログインの画面から戻った結果を、保存する許可に換える
         public func finish(callback: URL, transport: Transport = GoogleDriveAuthorization.send) async throws -> String {
             let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
             func value(_ name: String) -> String? {

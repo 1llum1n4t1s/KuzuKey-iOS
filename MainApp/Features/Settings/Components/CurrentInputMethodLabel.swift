@@ -1,7 +1,6 @@
 import KeyboardViews
 import SwiftUI
 
-/// 今の入力方法。日本語と英語で違うときは両方を出す。
 struct CurrentInputMethodLabel: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
@@ -21,7 +20,6 @@ struct CurrentInputMethodLabel: View {
     }
 }
 
-/// フルアクセスがオフの間だけ出す、キーボードの中で変えられる設定の表示についての注記。
 struct HiddenKeyboardChangesNote: View {
     @Environment(KeyboardConfigurationState.self) private var keyboardConfiguration
 

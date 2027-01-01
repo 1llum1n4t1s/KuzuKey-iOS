@@ -2,7 +2,6 @@ import AzooKeyUtils
 import KeyboardViews
 import SwiftUI
 
-/// 「使い方」に並ぶ記事。一覧の行と記事の題は、どちらもここから作る。
 enum TipsArticle: String, Hashable, Identifiable {
     case inputStyle, fullAccess
     case cursor, deleteSentence, space, capsLock, emoji, passwordAutoFill
@@ -49,7 +48,6 @@ enum TipsArticle: String, Hashable, Identifiable {
         }
     }
 
-    /// 記事を開かなくても操作が分かるように、一覧にはやり方を先に書く。
     @MainActor func summary(in configuration: KeyboardConfigurationState) -> LocalizedStringResource {
         switch self {
         case .inputStyle: "フリックかローマ字を、日本語と英語で別々に選べます"
@@ -95,7 +93,6 @@ enum TipsArticle: String, Hashable, Identifiable {
         }
     }
 
-    /// 今の入力方法や権限では起きない話は出さない。
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
         case .pasteDialog:

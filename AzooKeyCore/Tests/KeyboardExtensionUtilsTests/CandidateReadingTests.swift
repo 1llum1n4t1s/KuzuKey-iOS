@@ -14,7 +14,6 @@ struct CandidateReadingTests {
     }
 
     private let noun = CIDData.一般名詞.cid
-    /// 係助詞の「は」
     private let particle = 261
 
     @Test func readsAsTheWholeReading() {

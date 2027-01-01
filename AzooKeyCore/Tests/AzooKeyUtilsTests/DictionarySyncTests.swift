@@ -7,7 +7,6 @@ import Testing
 struct DictionarySyncTests {
     private typealias Entry = UserDictionaryEntryCore
 
-    /// 1台の端末。同期フォルダーは、名前と中身の辞書で表す
     private struct Device {
         var record: DictionarySyncRecord?
         var isRecordDamaged = false
@@ -195,7 +194,6 @@ struct DictionarySyncTests {
         #expect(restartedTablet.words == tablet.words)
     }
 
-    /// 流した単語と同じ単語を登録したら、流すのをやめても残す
     @Test(arguments: [false, true]) func registeredWordsSurviveTurningOffImports(isPerson: Bool) throws {
         var folder: [String: Data] = [:]
         var phone = Device()
@@ -214,7 +212,6 @@ struct DictionarySyncTests {
         #expect(tablet.words == expected)
     }
 
-    /// アプリを入れ直すか、同じ連絡先を使う端末が増えても、流した単語を消せる
     @Test func importedWordsCanBeWithdrawnAfterReinstalling() throws {
         var folder: [String: Data] = [:]
         var old = Device()
@@ -233,7 +230,6 @@ struct DictionarySyncTests {
         #expect(tablet.words.isEmpty)
     }
 
-    /// まだ届いていない登録は、後から流した同じ単語に負けない
     @Test func unsharedRegistrationWinsOverLaterImport() throws {
         var folder: [String: Data] = [:]
         var phone = Device()
@@ -253,7 +249,6 @@ struct DictionarySyncTests {
         #expect(phone.words == tablet.words)
     }
 
-    /// 届いた単語と同じものを登録したか、届いた単語を直したら、流した端末がやめても残す
     @Test(arguments: [false, true]) func editedReceivedWordsSurvive(isDuplicate: Bool) throws {
         var folder: [String: Data] = [:]
         var phone = Device()
@@ -346,7 +341,6 @@ struct DictionarySyncTests {
         try #expect(phone.sync(&emptyFolder, now: 10).publication == nil)
     }
 
-    /// 流した名前をほかの端末で消した後も、置き場を変えたら、その名前を書かない。消した単語は、古い端末が移ってきても戻らない
     @Test(arguments: [false, true]) func namesDeletedElsewhereAreNotWrittenToANewDestination(isRestarted: Bool) throws {
         var folder: [String: Data] = [:]
         var phone = Device()

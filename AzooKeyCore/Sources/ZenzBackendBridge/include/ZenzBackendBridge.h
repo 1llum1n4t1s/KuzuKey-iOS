@@ -12,8 +12,6 @@ extern "C" {
 typedef struct kz_model kz_model;
 typedef struct kz_context kz_context;
 
-/// 変換エンジンに入っている ZenzBackend.framework の関数の表（AZKNeuralBackend.h の azk_neural_api_v1 と同じ並び）。
-/// 互換性は保証されていないので、変換エンジンの revision を上げたら、並びと kz_backend_api の版を確かめる。
 typedef struct {
     uint32_t size;
     const char *revision;
@@ -36,7 +34,6 @@ typedef struct {
     size_t (*write_state)(kz_context *, const uint8_t *, size_t, int32_t sequence);
 } kz_backend_api_v1;
 
-/// 読み込み済みの ZenzBackend.framework の表。無いときと、確かめた版と違うときは NULL。
 const kz_backend_api_v1 *kz_backend_api(void);
 
 #ifdef __cplusplus

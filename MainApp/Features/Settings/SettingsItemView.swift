@@ -2,7 +2,6 @@ import AzooKeyUtils
 import KeyboardViews
 import SwiftUI
 
-/// 設定1項目の表示と操作。
 @MainActor
 struct SettingsItemView: View {
     @Environment(AppRouter.self) private var router
@@ -42,8 +41,6 @@ struct SettingsItemView: View {
             LearningTypeSettingView()
         case .learningReset:
             MemoryResetSettingItemView()
-        case .markedText:
-            MarkedTextSettingView()
         case .userDictionary:
             NavigationLink(value: SettingsRoute.userDictionary) {
                 SettingLabel(title: item.title, explanation: "よく使う単語や名前を登録します。")

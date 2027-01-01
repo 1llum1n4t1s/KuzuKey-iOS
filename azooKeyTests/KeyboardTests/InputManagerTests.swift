@@ -13,14 +13,10 @@ extension KeyboardExtensionTests {
     struct InputManagerTests {
         private func withLiveConversion(_ body: () throws -> Void) rethrows {
             @KeyboardSetting(.liveConversion) var liveConversion
-            @KeyboardSetting(.markedTextSetting) var markedTextSetting
             let previousLiveConversion = liveConversion
-            let previousMarkedTextSetting = markedTextSetting
             liveConversion = true
-            markedTextSetting = .disabled
             defer {
                 liveConversion = previousLiveConversion
-                markedTextSetting = previousMarkedTextSetting
             }
             try body()
         }
@@ -208,14 +204,10 @@ extension KeyboardExtensionTests {
 
         @Test func directInputInTheMiddleOfACompositionKeepsTheRest() {
             @KeyboardSetting(.liveConversion) var liveConversion
-            @KeyboardSetting(.markedTextSetting) var markedTextSetting
             let previousLiveConversion = liveConversion
-            let previousMarkedTextSetting = markedTextSetting
             liveConversion = false
-            markedTextSetting = .disabled
             defer {
                 liveConversion = previousLiveConversion
-                markedTextSetting = previousMarkedTextSetting
             }
             for (offset, before, after) in [(-1, "か→", "き"), (0, "かき→", "")] {
                 let manager = InputManager()
@@ -408,6 +400,153 @@ extension KeyboardExtensionTests {
                 #expect(candidates().first?.text == "端")
                 manager.stopComposition()
             }
+        }
+
+        private func startSentence(_ manager: InputManager) {
+            @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
+            zenzaiEnable = true
+            manager.stopComposition()
+            manager.setTextDocumentProxy(.mainProxy(TextDocumentProxy()))
+            manager.input(text: "このはしをわたるべからず", inputStyle: .direct)
+        }
+
+        private nonisolated static let expectedSentence = "この橋を渡るべからず"
+
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
+        func sentenceArrivesAfterSwitchingTheLanguage() async throws {
+            try await withLearning { manager, candidates in
+                startSentence(manager)
+                manager.setKeyboardLanguage(.en_US)
+                await manager.waitForSentences()
+                #expect(candidates().first?.text == Self.expectedSentence)
+            }
+        }
+
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
+        func sentenceWaitsUntilThePressedCandidateIsReleased() async throws {
+            try await withLearning { manager, candidates in
+                startSentence(manager)
+                var isPressing = true
+                manager.isPressingCandidate = { isPressing }
+                await manager.waitForSentences()
+                #expect(candidates().first?.text != Self.expectedSentence)
+
+                startSentence(manager)
+                await manager.waitForSentences()
+                isPressing = false
+                manager.applyPostponedSentenceUpdate()
+                #expect(candidates().first?.text == Self.expectedSentence)
+            }
+        }
+
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
+        func sentenceDoesNotReplaceTextReplacementCandidates() async throws {
+            try await withLearning { manager, candidates in
+                startSentence(manager)
+                manager.isSelected = true
+                manager.updateTextReplacementCandidates(left: "", center: "", right: "", target: [])
+                await manager.waitForSentences()
+                #expect(candidates().isEmpty)
+            }
+        }
+
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
+        func turningZenzaiOffAndOnConvertsAgain() async throws {
+            try await withLearning { manager, candidates in
+                startSentence(manager)
+                @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
+                await manager.waitForSentences()
+                manager.stopComposition()
+                zenzaiEnable = false
+                manager.releaseSentenceConversionIfDisabled()
+                startSentence(manager)
+                await manager.waitForSentences()
+                #expect(candidates().first?.text == Self.expectedSentence)
+            }
+        }
+
+        @Test func firstClauseIsNotCompletedWhileSlidingToDelete() async throws {
+            try await withLearning { manager, _ in
+                @KeyboardSetting(.liveConversion) var liveConversion
+                @KeyboardSetting(.automaticCompletionStrength) var strength
+                let previous = strength
+                liveConversion = true
+                strength = .ultrastrong
+                defer {
+                    strength = previous
+                }
+                manager.stopComposition()
+                var isSliding = true
+                manager.isSlidingToDelete = { isSliding }
+                let reading = "きょうはとてもいいてんきなのでこうえんにさんぽにいきます"
+                for character in reading {
+                    manager.input(text: String(character), inputStyle: .direct)
+                }
+                #expect(manager.composingText.convertTarget == reading)
+                isSliding = false
+                manager.input(text: "か", inputStyle: .direct)
+                #expect(manager.composingText.convertTarget.count < reading.count)
+                manager.stopComposition()
+            }
+        }
+
+        @Test(.enabled(if: FileManager.default.fileExists(atPath: Self.zenzWeightURL.path)))
+        func sentenceIsNotSplitAfterSwitchingTheLanguage() async throws {
+            try await withLearning { manager, _ in
+                @KeyboardSetting(.liveConversion) var liveConversion
+                @KeyboardSetting(.zenzaiEnable) var zenzaiEnable
+                @KeyboardSetting(.automaticCompletionStrength) var strength
+                let previous = strength
+                (liveConversion, zenzaiEnable, strength) = (true, true, .ultrastrong)
+                defer {
+                    strength = previous
+                }
+                manager.stopComposition()
+                let reading = "きょうはとてもいいてんきなのでこうえんにさんぽにいきます"
+                for character in reading {
+                    manager.input(text: String(character), inputStyle: .direct)
+                }
+                #expect(manager.composingText.convertTarget == reading)
+                manager.setKeyboardLanguage(.en_US)
+                await manager.waitForSentences()
+                #expect(manager.composingText.convertTarget == reading)
+                manager.stopComposition()
+            }
+        }
+
+        @Test func clausesKeepWhetherTheCandidateIsLearned() {
+            func clause(isLearningTarget: Bool) -> Candidate? {
+                let manager = LiveConversionManager(enabled: true)
+                @KeyboardSetting(.automaticCompletionStrength) var strength
+                for count in 1...strength.threshold {
+                    let reading = "サクラ" + String(repeating: "ア", count: count)
+                    manager.setLastUsedCandidate(Candidate(
+                        text: reading,
+                        value: 0,
+                        composingCount: .surfaceCount(reading.count),
+                        lastMid: MIDData.一般.mid,
+                        data: [.init(word: "桜", ruby: reading, cid: CIDData.一般名詞.cid, mid: MIDData.一般.mid, value: 0)],
+                        isLearningTarget: isLearningTarget
+                    ))
+                }
+                return manager.candidateForCompleteFirstClause()
+            }
+            #expect(clause(isLearningTarget: false)?.isLearningTarget == false)
+            #expect(clause(isLearningTarget: true)?.isLearningTarget == true)
+
+            var candidate = Candidate(
+                text: "桜が",
+                value: 0,
+                composingCount: .surfaceCount(4),
+                lastMid: MIDData.一般.mid,
+                data: [
+                    .init(word: "桜", ruby: "サクラ", cid: CIDData.一般名詞.cid, mid: MIDData.一般.mid, value: 0),
+                    .init(word: "が", ruby: "ガ", cid: CIDData.一般名詞.cid, mid: MIDData.一般.mid, value: 0),
+                ],
+                isLearningTarget: false
+            )
+            LiveConversionManager(enabled: true).adjustCandidate(candidate: &candidate)
+            #expect(!candidate.isLearningTarget)
         }
 
         @Test func chosenWordLeadsTheNextConversion() async throws {

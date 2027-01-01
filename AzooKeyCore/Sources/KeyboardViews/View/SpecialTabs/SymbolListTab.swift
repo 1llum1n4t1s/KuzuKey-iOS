@@ -1,7 +1,6 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 記号を分類ごとに選んで入力するタブ。絵文字のパネルと同じ並べ方で表示する。
 @MainActor
 struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
@@ -9,7 +8,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     @Environment(\.userActionManager) private var action
 
     @State private var selectedCategory: SymbolListCategory = .common
-    /// 入力するたびに並びが変わると押し間違えるので、分類を開いたときの履歴を表示し続ける。
     @State private var recentSymbols: [String] = []
 
     private var metrics: PaletteMetrics {
@@ -133,7 +131,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 if let sample = category.sample {
                     Text(verbatim: sample)
                         .minimumScaleFactor(0.4)
-                        // 隣の分類の見本とつながって見えないようにする
                         .padding(.horizontal, 3)
                 } else {
                     Image(systemName: "clock")
@@ -148,20 +145,17 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     }
 }
 
-/// 一覧の中のまとまり。顔文字やドメインのような長い文字列は、幅の広いボタンで並べる。
 struct SymbolListSection: Identifiable {
     let id: Int
     var title: LocalizedStringKey?
     let symbols: [String]
     let isWide: Bool
 
-    /// 全角と半角の組が横に並ぶように、狭いボタンの列は偶数にする。
     func columnCount(gridWidth: CGFloat) -> Int {
         let count = Int(gridWidth / (isWide ? 110 : 42))
         return isWide ? max(1, count) : max(2, count / 2 * 2)
     }
 
-    /// 履歴は、1文字の記号と長い文字列を分けて並べる。
     static func recent(_ symbols: [String]) -> [Self] {
         let isLong: (String) -> Bool = { $0.count > 3 }
         return [
@@ -198,7 +192,6 @@ enum SymbolListCategory: CaseIterable {
         }
     }
 
-    /// 分類のボタンに見せる代表の記号
     var sample: String? {
         switch self {
         case .recent: nil
@@ -355,7 +348,6 @@ enum SymbolListCategory: CaseIterable {
         }
     }
 
-    /// 読み上げで伝える幅。「全角半角」の分類は、全角と半角の組だけを並べている。
     func width(of symbol: String) -> CandidateCharacterWidth? {
         if Self.showsHalfwidthMark(for: symbol) {
             return .half
@@ -363,7 +355,6 @@ enum SymbolListCategory: CaseIterable {
         return self == .width ? .full : CandidateCharacterWidth(symbol).flatMap { $0 == .full ? .full : nil }
     }
 
-    /// 全角の記号と見分けられるように、半角の記号には印を付ける。
     static func showsHalfwidthMark(for symbol: String) -> Bool {
         symbol.count <= 2 && symbol.unicodeScalars.allSatisfy { scalar in
             scalar.isASCII || scalar == "¥" || (0xFF61 ... 0xFF9F).contains(scalar.value)

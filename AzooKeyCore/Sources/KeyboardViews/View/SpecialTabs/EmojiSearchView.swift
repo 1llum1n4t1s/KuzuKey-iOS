@@ -2,13 +2,9 @@ import enum KanaKanjiConverterModule.ConverterBehaviorSemantics
 import KeyboardThemes
 import SwiftUI
 
-/// 絵文字のパネルの検索欄の置き方。
-/// パネルでも検索中でも同じ場所に置き、キーボード全体の高さは変えない。
 @MainActor
 struct EmojiSearchLayout {
-    /// キーの並びが低いときは、専用の段を作らず、結果と同じ段に並べる。
     let isInline: Bool
-    /// 検索欄の段の高さ。段を作らないときは`0`
     let fieldRowHeight: CGFloat
 
     init(_ variableStates: VariableStates) {
@@ -18,7 +14,6 @@ struct EmojiSearchLayout {
     }
 }
 
-/// 検索欄の見た目。パネルに置くボタンと、検索中の入力欄で同じものを使う。
 private struct EmojiSearchFieldBackground<Extension: ApplicationSpecificKeyboardViewExtension>: ViewModifier {
     @Environment(Extension.Theme.self) private var theme
 
@@ -30,7 +25,6 @@ private struct EmojiSearchFieldBackground<Extension: ApplicationSpecificKeyboard
     }
 }
 
-/// 絵文字のパネルに置く検索欄。押すと検索を始める。
 @MainActor
 struct EmojiSearchFieldButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let action: () -> Void
@@ -60,7 +54,6 @@ struct EmojiSearchFieldButton<Extension: ApplicationSpecificKeyboardViewExtensio
     }
 }
 
-/// 検索中に、候補バーの代わりに出す結果と検索欄。検索欄は、パネルと同じ場所に残す。
 @MainActor
 struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let target: [ConverterBehaviorSemantics.ReplacementTarget]
@@ -69,7 +62,6 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     @Environment(Extension.Theme.self) private var theme
     @Environment(VariableStates.self) private var variableStates
     @State private var searchQuery = ""
-    /// 何も入力していないときに並べる、最近使った絵文字。選んだ直後に並びが変わらないよう、開いたときのものを使う。
     @State private var recentEmojis: [(base: String, emoji: String)] = []
 
     private var layout: EmojiSearchLayout {
@@ -199,7 +191,6 @@ struct EmojiSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         .buttonStyle(EmojiButtonStyle<Extension>())
     }
 
-    /// 絵文字のパネルへ戻る。
     private func close() {
         self.action.finishComposition()
         self.action.setTextDocumentProxy(.preference(.main))

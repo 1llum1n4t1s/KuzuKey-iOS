@@ -3,7 +3,6 @@ import KeyboardViews
 import SwiftUI
 
 extension KeyboardFont {
-    /// 書体の名前。固有の名前は訳さない。
     var label: Text {
         name.map { Text(verbatim: $0) } ?? Text("iOS標準")
     }
@@ -25,7 +24,6 @@ extension KeyboardFont {
     }
 }
 
-/// 設定の一覧に出す行。今の書体を、選ぶ画面を開く前に見せる。
 @MainActor
 struct KeyboardFontSettingItemView: View {
     @State private var setting = SettingUpdater<KeyboardFontSetting>()
@@ -45,7 +43,6 @@ struct KeyboardFontSettingItemView: View {
     }
 }
 
-/// キーボードの書体を選ぶ画面
 @MainActor
 struct KeyboardFontSettingView: View {
     @State private var setting = SettingUpdater<KeyboardFontSetting>()

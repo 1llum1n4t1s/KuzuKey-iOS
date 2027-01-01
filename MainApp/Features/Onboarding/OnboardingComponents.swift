@@ -1,7 +1,6 @@
 import KeyboardViews
 import SwiftUI
 
-/// 案内の一番下に固定する操作。
 struct OnboardingFooter<Content: View>: View {
     @ViewBuilder let content: Content
 
@@ -17,7 +16,6 @@ struct OnboardingFooter<Content: View>: View {
     }
 }
 
-/// 「設定」アプリの1行の絵。写真と違い、暗い配色や英語の表示にも合う。
 struct SettingsRowFigure: View {
     enum Accessory {
         case chevron
@@ -63,7 +61,6 @@ struct SettingsRowFigure: View {
     }
 }
 
-/// 「設定」アプリでの操作を、繰り返し動く絵で見せる。
 struct AddKeyboardDemo: View {
     enum Phase: CaseIterable {
         case app, pressKeyboard, keyboards, turnOn

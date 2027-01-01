@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// 初めて開いたときに、日本語と英語の入力方法を順に選んでもらう画面。
-/// 途中で閉じたときに次も最初から選べるように、2つとも選び終えてから保存する。
 @MainActor
 struct LayoutChoiceView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     enum Step {
@@ -51,6 +49,7 @@ struct LayoutChoiceView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 .fill(Color(white: 0.15))
         }
         .dynamicTypeSize(...DynamicTypeSize.xLarge)
+        .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
     }
 
@@ -156,7 +155,6 @@ struct LayoutChoiceView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     }
 }
 
-/// 入力方法の違いが分かる、小さなキーボードの見本。
 private struct LayoutSample: View {
     struct Key: Hashable {
         var label: String

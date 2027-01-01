@@ -1,13 +1,10 @@
 import Foundation
 
-/// 同期フォルダーから読んだ1つのファイル
 public struct DictionarySyncFile: Sendable {
     enum Content: Sendable {
         case state(device: String, SyncState)
-        /// 壊れているか、別の形式のファイル
         case unusable
         case newerVersion
-        /// 通信できないなどで、今は読めなかった
         case unread
     }
 
@@ -35,46 +32,31 @@ public struct DictionarySyncFile: Sendable {
 
 public struct DictionarySyncResult: Sendable {
     public var record: DictionarySyncRecord
-    /// 合わせた後の、この端末の単語
     public var entries: [UserDictionaryEntryCore]
-    /// 自分のファイルを書き直す必要があるときの、名前と中身
     public var publication: (name: String, data: Data)?
     public var deviceCount: Int
-    /// 新しい版の KuzuKey が書いた、読めないファイルがあった
     public var hasNewerVersion: Bool
-    /// 今は読めなかったファイルがあった
     public var hasUnreadFile: Bool
 }
 
-/// この端末が知っている全部の語と削除の印、同期の進み具合。
-///
-/// 削除は、一覧で消したとき（`recordEdit`）にだけ記録する。単語が見当たらないだけでは、消したとは考えない。
 public struct DictionarySyncRecord: Equatable, Sendable {
     public enum Failure: Error {
-        /// 新しい版の KuzuKey が保存した記録
         case newerVersion
-        /// 読めないファイルがあり、最初の同期を始められない
         case unreadFile
     }
 
     private static let maxPublished = 256
-    /// ほかの端末から受け取る単語の上限。同じ読みの単語が65535語を超えると、変換用の辞書を作れない
     private static let maxEntries = 100_000
     private static let maxEntriesPerReading = 1_000
 
     private(set) var device = DictionarySyncFormat.makeDeviceID()
     private(set) var clock = SyncClock()
-    /// 自分が書いた（書こうとした）内容の指紋。新しいものほど後ろ
     private(set) var published: [String] = []
     private(set) var state = SyncState()
-    /// 連絡先や iOS のユーザ辞書から流した単語。この端末の一覧には出さない
     private(set) var imported: [SyncKey: DictionarySyncSource] = [:]
-    /// 前の同期で流していた出どころ
     private(set) var sources: Set<DictionarySyncSource> = []
 
     init() {}
-
-    // MARK: 保存
 
     private struct Stored: Encodable {
         var format = DictionarySyncFormat.recordFormat
@@ -103,7 +85,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         var source: String
     }
 
-    /// - Returns: 壊れていれば`nil`
     public static func load(from data: Data) throws(Failure) -> Self? {
         do throws(DictionarySyncFormat.ParseError) {
             try DictionarySyncFormat.checkHeader(data, format: DictionarySyncFormat.recordFormat)
@@ -141,9 +122,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         ))
     }
 
-    // MARK: 端末の単語との対応
-
-    /// iPhone の単語で選べる品詞
     private struct Flags: Equatable {
         var person = false
         var place = false
@@ -160,7 +138,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             self.init(person: !parts.isDisjoint(with: Self.personParts), place: parts.contains("place"))
         }
 
-        /// この印の単語には付かない品詞
         var unwantedParts: Set<String> {
             var parts: Set<String> = []
             if !person {
@@ -175,7 +152,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
             return parts
         }
 
-        /// この編集で外す品詞。編集の前から付いていなかった印の品詞は、ほかの端末から届いて辞書にまだ入っていないものなので残す
         func removedParts(from old: Flags?) -> Set<String> {
             var parts = unwantedParts
             guard let old else {
@@ -191,7 +167,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
     }
 
-    /// ほかの端末と共有できる単語なら、その読みと語句。時刻・ランダム変換と、読みに英数字などを含む単語は共有できない
     private static func sharedKey(of entry: UserDictionaryEntryCore) -> SyncKey? {
         guard !entry.isTemplateMode, let key = DictionarySyncFormat.key(reading: entry.ruby, word: entry.word), !looksLikeTemplate(key) else {
             return nil
@@ -199,12 +174,10 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         return key
     }
 
-    /// 語句に時刻・ランダム変換の書式と同じ形があるか。Windows 版ではただの文字だが、iPhone の変換器は展開する
     private static func looksLikeTemplate(_ key: SyncKey) -> Bool {
         key.word.contains("<date ") || key.word.contains("<random ")
     }
 
-    /// この端末だけに残る単語の数
     public static func unsharedCount(in entries: [UserDictionaryEntryCore]) -> Int {
         entries.count { sharedKey(of: $0) == nil }
     }
@@ -227,9 +200,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
     }
 
-    // MARK: 編集
-
-    /// 一覧での追加・変更・削除を記録する
     public mutating func recordEdit(from old: [UserDictionaryEntryCore], to new: [UserDictionaryEntryCore], now: UInt64) {
         let oldCounts = Self.counts(of: old)
         let newCounts = Self.counts(of: new)
@@ -268,7 +238,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
     }
 
-    /// 流した単語と同じ単語を利用者が登録したら、利用者のものにする。流すのをやめても消えないように、印のコメントを外す
     private mutating func takeOver(_ word: SyncKey, _ parts: Set<String>, now: UInt64) {
         for part in parts.sorted() {
             var key = word
@@ -294,7 +263,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         state.merge(key, .init(comment: "", deleted: true, stamp: stamp(for: key, now: now)))
     }
 
-    /// 今ある記録より新しい刻印。時計を合わせなかった、先すぎる時刻の記録も上書きできるようにする
     private mutating func stamp(for key: SyncKey, now: UInt64) -> SyncStamp {
         let stamp = clock.next(now: now, by: device)
         guard let old = state.entries[key]?.stamp, old > stamp else {
@@ -305,7 +273,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         return raised.at <= DictionarySyncFormat.maxStampAt ? raised : stamp
     }
 
-    /// 足りない品詞だけを足す
     private mutating func add(_ word: SyncKey, _ flags: Flags, to parts: Set<String>, comment: String = "", now: UInt64) {
         for part in Self.missingParts(of: flags, in: parts) {
             insert(word, part, comment: comment, now: now)
@@ -332,16 +299,11 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         state.merge(key, .init(comment: comment, deleted: false, stamp: stamp(for: key, now: now)))
     }
 
-    /// 記録に足りない品詞がある、この端末の単語
     private func unrecorded(in entries: [UserDictionaryEntryCore]) -> [SyncKey: Flags] {
         let live = state.livePartsOfSpeech
         return Self.flags(of: entries).filter { !Self.missingParts(of: $0.value, in: live[$0.key] ?? []).isEmpty }
     }
 
-    /// 足りない品詞を、この端末での追加とする
-    /// - Parameters:
-    ///   - keepsDeletions: 削除の印がある単語と品詞は足さない
-    ///   - takesOver: ほかの端末が流した単語と同じなら、利用者のものにする
     private mutating func reconcile(_ words: [SyncKey: Flags], keepsDeletions: Bool, takesOver: Bool, now: UInt64) {
         let live = state.livePartsOfSpeech
         var deleted: [SyncKey: Set<String>] = [:]
@@ -367,15 +329,10 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
     }
 
-    // MARK: ユーザ辞書の外の単語
-
-    /// 次の同期で、この出どころを新しく流し始めたものとして扱う
-    /// - returns: 記録が変わったか
     public mutating func restartImport(from source: DictionarySyncSource) -> Bool {
         sources.remove(source) != nil
     }
 
-    /// 連絡先と iOS のユーザ辞書の単語を記録に足し、無くなったものを消す
     private mutating func applyImports(_ contents: [DictionarySyncSource: DictionarySyncSource.Content]) {
         imported = imported.filter { key, source in
             state.entries[key].map { !$0.deleted && $0.comment == source.comment } ?? false
@@ -427,7 +384,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         }
     }
 
-    /// 流した単語の刻印。今ある記録をやっと上書きできるだけの古いものにして、まだ届いていない利用者の登録や編集が、いつ届いても勝つようにする
     private func importStamp(for key: SyncKey) -> SyncStamp {
         guard let old = state.entries[key]?.stamp else {
             return .init(at: 0, seq: 0, by: device)
@@ -436,19 +392,10 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         return clock.next(now: 0, by: device)
     }
 
-    /// 流した単語としてだけ記録にあるか
     private func isOnlyImported(_ word: SyncKey, _ parts: Set<String>) -> Bool {
         !parts.isEmpty && parts.allSatisfy { imported[.init(reading: word.reading, word: word.word, pos: $0)] != nil }
     }
 
-    // MARK: 同期
-
-    /// フォルダーのファイルと、この端末の単語を合わせる
-    /// - Parameters:
-    ///   - record: 前の記録。初めて同期するときと、壊れているときは`nil`
-    ///   - isRecordDamaged: 前の記録が壊れているか。前の同期の後にほかの端末で消した単語を、足し直さないようにする
-    ///   - imports: 連絡先と iOS のユーザ辞書の単語。無いものは流さない
-    ///   - makeID: 新しい単語に付ける、重ならない番号
     public static func merge(
         record: Self?,
         isRecordDamaged: Bool = false,
@@ -530,7 +477,6 @@ public struct DictionarySyncRecord: Equatable, Sendable {
         )
     }
 
-    /// 記録に合わせた単語の一覧。共有できない単語と、動詞の印は、この端末のものを残す
     private func applied(to entries: [UserDictionaryEntryCore], makeID: () -> Int) -> [UserDictionaryEntryCore] {
         let live = state.livePartsOfSpeech.filter { !isOnlyImported($0.key, $0.value) }.mapValues(Flags.init)
         let current = Self.flags(of: entries)

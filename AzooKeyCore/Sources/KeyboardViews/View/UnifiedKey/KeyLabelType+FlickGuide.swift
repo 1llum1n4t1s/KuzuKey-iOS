@@ -1,7 +1,6 @@
 import CustardKit
 
 extension KeyLabelType {
-    /// 主の文字のまわりに、フリックで入る文字を向きに合わせて添える。
     func withFlickGuide(_ flickMap: [FlickDirection: UnifiedVariation]) -> Self {
         let main: String? = switch self {
         case let .text(text): text.first.map(String.init)

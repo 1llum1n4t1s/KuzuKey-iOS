@@ -1,6 +1,5 @@
 import Foundation
 
-/// 設定の分類。`summary`がある分類は設定画面に並び、無い分類は専用のタブで開く。
 enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
     case inputMethod
     case conversion
@@ -57,8 +56,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
             .init(title: "ライブ変換", items: [.liveConversion, .automaticCompletion]),
             .init(title: "Zenzai", items: [.zenzai]),
             .init(title: "変換候補", items: [.englishCandidate, .typographyLetter]),
-            .init(title: "学習", items: [.learning, .learningReset]),
-            .init(title: "困ったとき", items: [.markedText])
+            .init(title: "学習", items: [.learning, .learningReset])
         ]
         case .dictionary: [
             .init(title: "単語", items: [.userDictionary, .dictionarySync, .osUserDictionary, .contactImport]),

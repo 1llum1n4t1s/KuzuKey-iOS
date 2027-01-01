@@ -6,7 +6,6 @@ import Testing
 import UIKit
 
 extension KeyboardExtensionTests {
-    /// 拡張に入れた書体のファイルを、本体アプリから読んで確かめる
     @MainActor
     struct KeyboardFontFileTests {
         nonisolated private static let bundledFonts = KeyboardFont.allCases.filter { $0 != .system }
@@ -37,7 +36,6 @@ extension KeyboardExtensionTests {
             #expect(try image(.regular) != #require(ImageRenderer(content: Text("永").keyboardFont(KeyboardFont.system.textFont(size: 40))).uiImage?.pngData()))
         }
 
-        /// 書体を変えても、キーの文字の縦の位置と、添えた文字の入り方が変わらないこと
         @Test(arguments: bundledFonts, ["あ", "a", "、。?!"])
         func lineHeightMatchesStandardFont(font: KeyboardFont, text: String) {
             for size in [CGFloat(12), 23, 40] {

@@ -2,11 +2,9 @@ import Accelerate
 import Foundation
 import ZenzBackendBridge
 
-/// かな漢字変換のモデル1つと、その計算の途中の状態。同時に使えるのは1つのスレッドだけ。
 final class SentenceModel {
     typealias Token = Int32
 
-    /// 次に来る文字の候補を、確率の高い順に並べたもの
     struct Prediction {
         var tokens: [(token: Token, logProbability: Float)]
     }
@@ -17,7 +15,6 @@ final class SentenceModel {
     private let vocabularySize: Int
     let bos: Token
     let eos: Token
-    /// 1つの計算で扱える長さの上限（ZenzBackend の n_ctx と n_batch）
     static let capacity = 512
 
     init?(path: String, threads: Int) {
@@ -41,7 +38,6 @@ final class SentenceModel {
         self.api.free_model(self.model)
     }
 
-    /// 端末の高性能コアの数。性能の違うコアをまたぐと、待ち合わせで遅くなる
     static var recommendedThreadCount: Int {
         var count: Int32 = 0
         var size = MemoryLayout<Int32>.size
@@ -61,11 +57,9 @@ final class SentenceModel {
         guard count > 0 else {
             return []
         }
-        // モデルの設定によっては、頼まなくても文頭の記号が付く
         return Array(tokens[..<count].drop { $0 == self.bos })
     }
 
-    /// 文字の途中で終わっているときは nil
     func text(of tokens: [Token]) -> String? {
         var bytes: [UInt8] = []
         var buffer = [CChar](repeating: 0, count: 64)
@@ -79,7 +73,6 @@ final class SentenceModel {
         return String(bytes: bytes, encoding: .utf8)
     }
 
-    /// `tokens` を読み込み、`firstOutput` 番目から後ろの、それぞれの次の文字の点数を返す
     private func decode(_ tokens: [Token], position: Int, sequence: Int32, firstOutput: Int) -> UnsafeMutablePointer<Float>? {
         guard !tokens.isEmpty, position + tokens.count <= Self.capacity,
               self.api.decode(self.context, tokens, Int32(tokens.count), Int32(position), sequence, Int32(firstOutput)) == 0 else {
@@ -88,7 +81,6 @@ final class SentenceModel {
         return self.api.logits(self.context)
     }
 
-    /// 後ろから数えて `outputs` 個の位置の予測を返す
     func predictions(for tokens: [Token], position: Int, sequence: Int32, outputs: Int, count: Int) -> [Prediction]? {
         let first = tokens.count - outputs
         guard let logits = self.decode(tokens, position: position, sequence: sequence, firstOutput: first) else {
@@ -97,7 +89,6 @@ final class SentenceModel {
         return (0 ..< outputs).map { self.prediction(from: logits + $0 * self.vocabularySize, count: count) }
     }
 
-    /// `prefix` の後に `tokens` が続く確率の対数を、1つずつ返す。`prefix` は1つ以上
     func logProbabilities(of tokens: [Token], after prefix: [Token], position: Int, sequence: Int32) -> [Float]? {
         let input = prefix + tokens.dropLast()
         guard !tokens.isEmpty,

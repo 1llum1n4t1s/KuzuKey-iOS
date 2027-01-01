@@ -94,7 +94,6 @@ struct TabManagerTests {
         #expect(states.keyboardLanguage == .ja_JP)
     }
 
-    /// 欄に合わせた英語から「123」を開き、戻るキーで戻っても、次の普通の欄へ英語が残らないこと
     @Test func returningFromNumbersKeepsTheTabOfTheFieldTemporary() {
         for numbers in [[TabData.SystemTab.flick_numbersymbols], [.qwerty_numbers, .qwerty_symbols], [.qwerty_numbers, .emoji_tab, .last_tab]] {
             let states = makeStates()
@@ -163,7 +162,6 @@ struct TabManagerTests {
         #expect(english.tabManager.existentialTab() == .qwerty_abc)
     }
 
-    /// 数字のタブのまま次の欄へ移っても、自分で最後に選んだ言語へ戻れること
     @Test func numbersKeepTheLanguageChosenBeforeTheField() {
         func search(_ states: VariableStates, choosing tab: TabData.SystemTab) {
             states.setTab(.system(.emoji_tab))
@@ -266,7 +264,6 @@ struct TabManagerTests {
         #expect(states.keyboardLanguage == .en_US)
     }
 
-    /// 絵文字の検索の途中で閉じても、検索用の日本語のタブではなく、絵文字を開く前のタブから始まること
     @Test func closingDuringEmojiSearchReturnsToTheTabBeforeThePanel() {
         for opensPanelAgain in [false, true] {
             let states = makeStates()
@@ -304,7 +301,6 @@ struct TabManagerTests {
         #expect(states.tabManager.existentialTab() == .flick_hira)
     }
 
-    /// 絵文字の検索は日本語のタブへ移るが、絵文字へ戻った後の戻り先は、絵文字を最初に開く前のタブのままにすること
     @Test func emojiSearchKeepsTheTabToReturnTo() {
         func search(_ states: VariableStates) {
             states.setTab(.system(.emoji_tab))
@@ -349,7 +345,6 @@ struct TabManagerTests {
         #expect(temporary.tabManager.existentialTab() == .qwerty_abc)
     }
 
-    /// 検索の途中で本文へ移ると、絵文字を開く前のタブで入力を続けられること
     @Test func leavingTheSearchReturnsToTheTabBeforeThePanel() {
         let states = makeStates()
         states.setTab(.system(.user_english))
@@ -363,7 +358,6 @@ struct TabManagerTests {
         #expect(states.inputStyle == KeyboardTab.ExistentialTab.qwerty_abc.inputStyle)
     }
 
-    /// 前に使った言語が日本語でも、入力欄に合わせた英語のタブへ戻ったら、英語で入力できること
     @Test func leavingTheSearchRestoresTheLanguageOfTheField() {
         let states = makeStates()
         states.setKeyboardType(.URL)
@@ -375,7 +369,6 @@ struct TabManagerTests {
         #expect(states.keyboardLanguage == .en_US)
     }
 
-    /// 検索の途中で開いたパネルは、本文に記号を入れても開いたままにし、閉じたら絵文字を開く前のタブへ戻ること
     @Test func panelOpenedDuringTheSearchStaysOpen() {
         for isTemporary in [false, true] {
             let states = makeStates()
@@ -397,7 +390,6 @@ struct TabManagerTests {
         }
     }
 
-    /// 検索を始めても、キーボード全体の高さが変わらないこと
     @Test func searchKeepsTheHeightOfTheKeyboard() {
         let states = makeStates()
         #expect(Design.upsideComponentHeight(.search([.emoji]), context: states.layoutContext) == 0)
@@ -462,7 +454,6 @@ struct TabManagerTests {
         #expect(states.keyboardLanguage == .en_US)
     }
 
-    /// パネルはタブバーの項目をもう一度押して閉じるので、開いている間はタブバーを隠せない
     @MainActor @Test func everyTabBarDestinationKeepsTheTabBar() {
         let states = makeStates()
         let destinations = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).compactMap(\.destination)
@@ -490,7 +481,6 @@ struct TabManagerTests {
         #expect(undoItems.dropFirst().map(\.actions) == items.dropFirst().map(\.actions))
     }
 
-    /// タブバーで開いているパネルのボタンをもう一度押すと、パネルを開く前のタブへ戻ること
     @Test func panelsReturnToTheTabBeforeOpening() {
         for (tab, expected, language) in [
             (TabData.SystemTab.user_japanese, KeyboardTab.ExistentialTab.flick_hira, KeyboardLanguage.ja_JP),
@@ -516,7 +506,6 @@ struct TabManagerTests {
         #expect(numberPad.tabManager.existentialTab() == numberTab)
     }
 
-    /// 数字専用の入力欄の後で数字のタブに戻っても、直前の言語へ移れること
     @Test func initializeRestoresTheTextLanguageOnANumberTab() {
         let states = makeStates()
         states.setTab(.system(.user_english))
@@ -539,14 +528,12 @@ struct TabManagerTests {
         }
     }
 
-    /// 顔文字は、変換で別の字にならないように確定した文字として入れること
     @Test func kaomojiIsInsertedDirectly() {
         for face in SymbolListCategory.kaomoji.symbols {
             #expect(ActionType.inputSymbol(face) == [.input(face, simplyInsert: true)])
         }
     }
 
-    /// 履歴で、顔文字のような長い文字列が記号と同じ狭いボタンに入らないこと
     @Test func recentSymbolsSeparateLongTexts() {
         let sections = SymbolListSection.recent(["α", "(^_^)", "「」", ".com", "√"])
         #expect(sections.map(\.symbols) == [["α", "「」", "√"], ["(^_^)", ".com"]])

@@ -250,6 +250,65 @@ struct OneHandedModeBottomOffsetTests {
         #expect(states.interfaceSize == CGSize(width: 300, height: 250))
     }
 
+    @MainActor @Test func closingTheKeyboardHidesTheMagnifiedText() {
+        let states = makeStates(width: 402, idiom: .phone)
+        states.magnifyingText = "前の欄の文字"
+        states.boolStates.isTextMagnifying = true
+        states.closeKeyboard()
+        #expect(!states.boolStates.isTextMagnifying)
+        #expect(states.magnifyingText.isEmpty)
+    }
+
+    private struct Item: ResultViewItemData {
+        var label: ResultViewItemLabelStyle { .text("候補") }
+        var inputable: Bool { true }
+        #if DEBUG
+        func getDebugInformation() -> String { "" }
+        #endif
+    }
+
+    private final class PressEndCounter: UserActionManager, @unchecked Sendable {
+        @MainActor var count = 0
+        override func candidatePressDidEnd() {
+            self.count += 1
+        }
+    }
+
+    @MainActor @Test func candidatesArePressedUntilEveryFingerIsLifted() async {
+        let states = makeStates(width: 402, idiom: .phone)
+        let action = PressEndCounter()
+        states.candidatePressDidChange(true, id: 0, action: action)
+        states.candidatePressDidChange(true, id: 1, action: action)
+        states.candidatePressDidChange(false, id: 0, action: action)
+        while states.pressedCandidateIDs.contains(0) {
+            await Task.yield()
+        }
+        #expect(states.isPressingCandidate)
+        #expect(action.count == 0)
+        states.candidatePressDidChange(false, id: 1, action: action)
+        while states.isPressingCandidate {
+            await Task.yield()
+        }
+        #expect(action.count == 1)
+        states.candidatePressDidChange(true, id: 0, action: action)
+        states.closeKeyboard()
+        #expect(!states.isPressingCandidate)
+    }
+
+    @Test func updatingTheResultsKeepsTheScrollPositionAndSupplementaryCandidates() {
+        var model = ResultModel()
+        model.setResults([Item()])
+        model.setSupplementaryCandidates([Item()])
+        let updateResult = model.updateResult
+        model.updateResults([Item(), Item()])
+        #expect(model.results.count == 2)
+        #expect(model.hasSupplementaryCandidates)
+        #expect(model.updateResult == updateResult)
+        model.setResults([Item()])
+        #expect(!model.hasSupplementaryCandidates)
+        #expect(model.updateResult != updateResult)
+    }
+
     /// 「完了」を押す前に閉じたら、動かした大きさを残さず、始める前の大きさに戻ること
     @MainActor @Test func closingTheKeyboardDiscardsTheUnfinishedSize() {
         func resizeAndClose(_ states: VariableStates) {

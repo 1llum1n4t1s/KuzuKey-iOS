@@ -48,7 +48,7 @@ public extension KeyboardSettingKey where Self == LiveConversionInputMode {
 public struct EnableZenzai: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "Zenzaiを使う"
     public static let explanation: LocalizedStringResource = "端末の中で動く言語モデルが、文脈に合わせて変換します。動作が重いときはオフにしてください。"
-    public static let defaultValue = false
+    public static let defaultValue = true
     public static let key: String = "enable_zenzai"
 }
 

@@ -1,16 +1,11 @@
 import KeyboardThemes
 import SwiftUI
 
-/// アプリに付属する着せ替え。「ライト」「ホワイト」「Claude Code 風」以外は、KuzuKey（Windows版）の配色にそろえる。
-/// 値は保存済みの選択（`ThemeIndices`）で使うので変えない。負の値にして、利用者が作った着せ替えの番号と重ならないようにする。
 enum KuzuKeyTheme: Int, CaseIterable {
-    /// 端末の外観モードに従わない、明るい配色
     case light = -9
-    /// 背景もキーも白い配色。キーは細い枠線で見分ける
     case white = -10
     case dark = -3
     case oneDark = -4
-    /// 暖かみのある黒に、オレンジのアクセント
     case claudeCode = -11
     case pastelPink = -5
     case pastelBlue = -6
@@ -45,7 +40,6 @@ enum KuzuKeyTheme: Int, CaseIterable {
         }
     }
 
-    /// iOS標準のキーボードのライトに合わせる
     private static let lightTheme = make(
         background: 0xD1D2D8, key: 0xFFFFFF, specialKey: 0xC6C8CF, pushedKey: 0xE4E5EA,
         text: 0x000000, border: nil, suggest: 0xFFFFFF, accent: 0x0A6CFF, accentText: 0xFFFFFF,

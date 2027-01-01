@@ -10,12 +10,8 @@ import KeyboardExtensionUtils
 import SwiftUtils
 import UIKit
 
-final class IKTextDocumentProxy: NSObject, MarkedTextReportingProxy {
+final class IKTextDocumentProxy: NSObject, UITextDocumentProxy {
     private var input: any UITextInput
-
-    var hasMarkedText: Bool {
-        self.input.markedTextRange != nil
-    }
 
     var documentContextBeforeInput: String? {
         if self.input.markedTextRange != nil {

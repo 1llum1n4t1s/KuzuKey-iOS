@@ -3,7 +3,6 @@ import CustardKit
 import Testing
 
 struct QwertyNumberRowTests {
-    /// 数字の段を足しても、元のキーが欠けたり重なったりせず、1段ずつ下がること
     @Test func numberRowIsAddedAboveTheLetters() {
         for (original, custard) in [(Custard.qwertyJapanese, Custard.qwertyJapaneseWithNumberRow), (.qwertyEnglish, .qwertyEnglishWithNumberRow)] {
             #expect(custard.interface.keyLayout == .gridFit(.init(rowCount: 10, columnCount: 5)))

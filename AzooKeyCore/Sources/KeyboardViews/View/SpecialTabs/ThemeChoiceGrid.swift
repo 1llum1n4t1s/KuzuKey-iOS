@@ -1,7 +1,6 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 設定のパネルの中で、着せ替えを選ぶ一覧。
 @MainActor
 struct ThemeChoiceGrid<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
@@ -70,7 +69,6 @@ struct ThemeChoiceGrid<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     }
 }
 
-/// 着せ替えの色が分かる、小さなキーの見本。
 private struct ThemeSample<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let theme: Extension.Theme
 

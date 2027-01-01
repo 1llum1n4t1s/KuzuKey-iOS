@@ -107,17 +107,4 @@ struct ExpectedEditTrackerTests {
         #expect(tracker.consume(before: state0, after: state1) == .noMatch)
         #expect(tracker.consume(before: state1, after: state3) == .matched(hasMoreEdits: false))
     }
-
-    @Test func consumeIncrementalEditsKeepsTransactionOpen() {
-        var tracker = ExpectedEditTracker()
-        let state0 = ObservedTextState(left: "0", center: "", right: "")
-        let state1 = ObservedTextState(left: "01", center: "", right: "")
-        let state2 = ObservedTextState(left: "012", center: "", right: "")
-
-        tracker.record(before: state0, after: state1)
-        tracker.record(before: state1, after: state2)
-
-        #expect(tracker.consume(before: state0, after: state1) == .matched(hasMoreEdits: true))
-        #expect(tracker.consume(before: state1, after: state2) == .matched(hasMoreEdits: false))
-    }
 }

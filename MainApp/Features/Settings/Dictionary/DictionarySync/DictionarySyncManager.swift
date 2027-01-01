@@ -6,19 +6,13 @@ import KeyboardViews
 import SwiftUI
 import UIKit
 
-/// 開いているユーザ辞書の画面。同期で変わった単語を、その場で受け取る
 @MainActor
 protocol OpenUserDictionary: AnyObject {
     var items: [UserDictionaryData] { get }
-    /// 次に使う、ほかの単語と重ならない番号
     var nextID: Int { get }
-    /// 同期で変わった一覧に入れ替える
     func replaceItems(_ items: [UserDictionaryData], nextID: Int)
 }
 
-/// 選んだフォルダーか Google ドライブのファイルを使って、ユーザ辞書をほかの端末とそろえる。
-///
-/// 本体のアプリを開いている間だけ動く。キーボードは、そろえた後の変換用の辞書を読むだけ。
 @MainActor
 @Observable
 final class DictionarySyncManager {
@@ -27,13 +21,11 @@ final class DictionarySyncManager {
         case signInRequired, signInFailure, driveUnavailable, driveFull
     }
 
-    /// 同期の置き場。待つ間に変わったかどうかを見分けられるように、つなぐたびに別のものにする
     private enum Destination: Equatable {
         case folder(bookmark: Data)
         case drive(connection: UUID)
     }
 
-    /// 前に Google ドライブに書いた、自分のファイル。検索にまだ出てこなくても、同じファイルを書き直すために覚えておく
     private struct DriveFile: Codable {
         var name: String
         var id: String
@@ -49,28 +41,23 @@ final class DictionarySyncManager {
     private static let minimumInterval: TimeInterval = 60
 
     private(set) var folderName = UserDefaults.standard.string(forKey: folderNameKey)
-    /// つないでいる Google アカウント。名前を得られなかったときは空
     private(set) var driveAccount = UserDefaults.standard.string(forKey: driveAccountKey)
     private(set) var lastSyncDate = UserDefaults.standard.object(forKey: lastSyncKey) as? Date
     private(set) var isSyncing = false
     private(set) var deviceCount: Int?
     private(set) var problem: Problem?
-    /// 進行中のログイン。待つ間に同期を止めたか、置き場を選び直したら、結果を使わないように外す
     private var signInID: UUID?
 
     @ObservationIgnored weak var openDictionary: (any OpenUserDictionary)?
     @ObservationIgnored private var destination: Destination?
     @ObservationIgnored private var drive: DictionarySyncDrive?
     @ObservationIgnored private var driveFile: DriveFile?
-    /// 起動時の辞書の移行が済むまでは、同期しない
     @ObservationIgnored private var isReady = false
     @ObservationIgnored private var hasPendingEdit = false
     @ObservationIgnored private var needsAnotherSync = false
-    /// 同期の計算の間に、記録が変わったかどうかを見分ける番号
     @ObservationIgnored private var recordRevision = 0
     @ObservationIgnored private var lastAttempt = Date.distantPast
     @ObservationIgnored private var delayedSync: Task<Void, Never>?
-    /// アプリを離れても同期を続けるための時間。時間切れになると、同期中でも`.invalid`に戻る
     @ObservationIgnored private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
     var isEnabled: Bool { folderName != nil || driveAccount != nil }
@@ -86,9 +73,6 @@ final class DictionarySyncManager {
         }
     }
 
-    // MARK: 置き場
-
-    /// フォルダーを選ぶ画面が、選んだフォルダーを渡せなかった
     func folderSelectionFailed() {
         problem = .folderMissing
     }
@@ -105,8 +89,6 @@ final class DictionarySyncManager {
         sync(force: true)
     }
 
-    /// Google にログインして、Google ドライブで同期を始める
-    /// - Parameter authenticate: ログインの画面を開き、戻った結果を返す
     func signIn(authenticate: (URL) async throws -> URL) async {
         let attempt = GoogleDriveAuthorization.Attempt()
         let id = UUID()
@@ -156,11 +138,6 @@ final class DictionarySyncManager {
         problem = nil
     }
 
-    /// 同期をやめる。記録は残し、また始めたときに、その間に消した単語が戻らないようにする
-    ///
-    /// Google の許可は取り消さない。取り消すと、同じアカウントのほかの端末の同期も止まる
-    ///
-    /// 流す設定もオフにする。次に別の置き場を選んだとき、確かめないまま連絡先の名前を書かないようにする
     func stop() {
         disconnect()
         SyncsContacts.value = false
@@ -178,14 +155,11 @@ final class DictionarySyncManager {
         UserDefaults.standard.set(lastSyncDate, forKey: Self.lastSyncKey)
     }
 
-    // MARK: 同期の時機
-
     func start() {
         isReady = true
         sync()
     }
 
-    /// 流す設定を利用者が変えた
     func sourceChanged(_ source: DictionarySyncSource, isOn: Bool) {
         if isOn {
             do {
@@ -202,8 +176,6 @@ final class DictionarySyncManager {
         sync(force: true)
     }
 
-    /// 一覧での編集を記録する。ユーザ辞書を保存する前に呼ぶ
-    /// - returns: 編集を保存してよいか。記録できないまま保存すると、消した単語が次の同期で戻る
     func recordEdit(to items: [UserDictionaryData]) -> Bool {
         do {
             let old = (UserDictionary.get()?.items ?? []).map(\.core)
@@ -249,14 +221,12 @@ final class DictionarySyncManager {
         return true
     }
 
-    /// アプリを離れる前に、まだ書いていない編集を書く
     func flush() {
         if hasPendingEdit {
             sync(force: true)
         }
     }
 
-    /// - Parameter force: 直前に同期していても行う
     func sync(force: Bool = false) {
         guard isReady, isEnabled else {
             return
@@ -384,13 +354,10 @@ final class DictionarySyncManager {
         return drive
     }
 
-    // MARK: 合わせる
-
     private enum Failure: Error {
         case unreadableDictionary
     }
 
-    /// - returns: 計算の間に、置き場を変えたか、同期をやめたときは`nil`
     private func merge(_ files: [DictionarySyncFile], destination: Destination) async throws -> DictionarySyncResult? {
         while self.destination == destination {
             let imports = await Self.imports()
@@ -488,8 +455,6 @@ final class DictionarySyncManager {
         default: .unreadFile
         }
     }
-
-    // MARK: 記録
 
     private struct RecordSaveFailure: Error {}
 

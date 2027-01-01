@@ -35,7 +35,6 @@ struct CandidateCharacterWidthTests {
         #expect(!needsMarks(["ア", "カナ"]))
     }
 
-    /// 全角と半角の両方がある記号が、同じ段で隣り合うこと
     @Test func bothWidthsOfASymbolAreAdjacent() {
         for category in [SymbolListCategory.common, .width, .brackets] {
             let symbols = category.symbols
@@ -48,7 +47,6 @@ struct CandidateCharacterWidthTests {
         }
     }
 
-    /// カッコの組を選ぶと、カーソルが間に入ること
     @Test func bracketPairsMoveTheCursorInside() {
         for symbol in Set(SymbolListCategory.allCases.filter { $0 != .kaomoji }.flatMap(\.symbols)) {
             let isPair = symbol.count == 2 && SymbolListCategory.brackets.symbols.contains(symbol)
@@ -57,7 +55,6 @@ struct CandidateCharacterWidthTests {
         }
     }
 
-    /// 印が見えなくても、記号の幅を読み上げで区別できること
     @MainActor @Test func symbolsTellTheirWidth() {
         #expect(CandidateCharacterWidth.half.mark == "半")
         #expect(CandidateCharacterWidth.full.mark == "全")

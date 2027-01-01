@@ -4,18 +4,14 @@ import KanaKanjiConverterModule
 import KeyboardThemes
 import SwiftUI
 
-/// 日本語と英語を切り替えるキー。押した先の言語だけを「あいう」「ABC」で示す。
 struct LanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: UnifiedKeyModelProtocol {
     var textSize: Design.Fonts.LabelFontSizeStrategy = .large
-    /// 未確定の文字がある間、その文字をカタカナで確定する「カナ」キーに変える。上フリックでは半角にする。
-    /// 数字と記号のタブでは、打った数字も未確定の文字になるので変えない。
     var becomesKatakanaKey = false
 
     @MainActor private func isKatakanaKey(variableStates: VariableStates) -> Bool {
         becomesKatakanaKey && variableStates.isComposing && variableStates.tabManager.existentialTab() != .flick_numbersymbols
     }
 
-    /// 数字や記号のタブでは、直前の言語へは「123」の位置のキーで戻るので、もう一方の言語を指す。
     @MainActor private func target(variableStates: VariableStates) -> KeyboardLanguage {
         let current = variableStates.tabManager.existentialTab().language ?? variableStates.keyboardLanguage
         return current == .en_US ? .ja_JP : .en_US

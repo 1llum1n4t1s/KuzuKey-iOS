@@ -1,7 +1,6 @@
 import KeyboardThemes
 import SwiftUI
 
-/// 削除キーを滑らせる溝の形。キーの段に沿って左へ伸び、右端で上へ折れる。
 private struct SlidingDeletionGroove: Shape {
     let keySize: CGSize
     let rise: CGFloat
@@ -24,20 +23,13 @@ private struct SlidingDeletionGroove: Shape {
     }
 }
 
-/// 削除キーを押し続けるか滑らせている間に出す、窪んだ溝とつまみ。
-/// 左へは、つまみが大きい目盛りを越えるたびに1文節ずつ消す範囲が広がる。上へは、シフトノブのように奥まで入れると「全部」になる。
 struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let width: CGFloat
     let keySize: CGSize
-    /// 上へ折れた溝の長さ
     let rise: CGFloat
-    /// つまみが左と上へ動いた距離
     let translation: CGSize
-    /// 1段目が始まる距離
     let threshold: CGFloat
-    /// 上へ滑らせて、全部を消そうとしているかどうか
     let deletesAll: Bool
-    /// つまみの周りに見せる溝の幅。つまみを溝より小さくして、溝に収まって見えるようにする。
     static var knobInset: CGFloat { 3 }
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.self) private var environment
@@ -59,7 +51,6 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
         theme.keyAccentColor ?? theme.textColor.color
     }
 
-    /// 文字の色が明るいテーマは、背景が暗いとみなす
     private var isDark: Bool {
         let color = theme.textColor.color.resolve(in: environment)
         return (color.red + color.green + color.blue) / 3 > 0.5
@@ -73,7 +64,6 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
         deletesAll ? rise : min(max(0, translation.height), rise)
     }
 
-    /// つまみが通った側の色
     private var filled: some View {
         let color: Color = deletesAll ? .red : accentColor
         return Rectangle()
@@ -82,7 +72,6 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
             .frame(width: deletesAll ? width : knobX + keySize.width, height: deletesAll ? keySize.height + rise : keySize.height + knobY)
     }
 
-    /// 上の縁に影を落とし、下の縁を光らせて、窪んで見せる
     private var edges: some View {
         ZStack {
             groove
@@ -129,7 +118,6 @@ struct SlidingDeletionTrack<Extension: ApplicationSpecificKeyboardViewExtension>
         .frame(width: width, height: keySize.height)
     }
 
-    /// 溝の奥に書いた、上へ入れたときの行き先
     private var allLabel: some View {
         VStack(spacing: 1) {
             Image(systemName: "chevron.up")

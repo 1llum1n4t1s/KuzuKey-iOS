@@ -1,7 +1,6 @@
 import KeyboardThemes
 import SwiftUI
 
-/// パネルで共通の、キーの並びの高さ・分類の段の高さ・一覧の幅。
 @MainActor
 struct PaletteMetrics {
     let keysHeight: CGFloat
@@ -21,13 +20,11 @@ struct PaletteMetrics {
         max(minimumBarHeight, min(48, keysHeight * 0.18))
     }
 
-    /// 押しやすい44ptを保つ。低い横向きでは、一覧が見えなくならないように縮める。
     private var minimumBarHeight: CGFloat {
         min(44, keysHeight * 0.22)
     }
 }
 
-/// 履歴がまだ無いときに、一覧の代わりに出す案内。
 struct PaletteEmptyHistory<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let message: LocalizedStringKey
 
@@ -44,7 +41,6 @@ struct PaletteEmptyHistory<Extension: ApplicationSpecificKeyboardViewExtension>:
     }
 }
 
-/// 一覧の下に等幅で並べる、分類のボタン。
 struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension, Label: View>: View {
     let title: LocalizedStringKey
     let isSelected: Bool
@@ -75,7 +71,6 @@ struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension
     }
 }
 
-/// 分類の段の右端に置く削除のボタン。文字のキーに戻らずに、選び間違えたものを消せる。
 struct PaletteDeleteButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     var onDelete: () -> Void = {}
 

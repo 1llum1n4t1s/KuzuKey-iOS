@@ -89,7 +89,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                     showsWidth: showsWidth
                                                 )
                                             })
-                                            .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
+                                            .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)) { variableStates.candidatePressDidChange($0, id: data.id, action: action) })
                                             .accessibilityIdentifier("keyboard-candidate-\(data.id)")
                                             .accessibilityAddTraits(variableStates.resultModel.selection == data.id ? .isSelected : [])
                                             .contextMenu {
@@ -110,7 +110,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                                                 .accessibilityLabel(accessibilityLabel ?? name)
                                                 .font(Design.fonts.resultViewFont(theme: theme, userSizePrefrerence: Extension.SettingProvider.resultViewFontSize))
                                         }
-                                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)))
+                                        .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight, hitHeight: hitHeight, selected: .init(selection: variableStates.resultModel.selection, index: data.id)) { variableStates.candidatePressDidChange($0, id: data.id, action: action) })
                                         .accessibilityIdentifier("keyboard-candidate-\(data.id)")
                                         .accessibilityAddTraits(variableStates.resultModel.selection == data.id ? .isSelected : [])
                                         .id(data.id)
@@ -235,15 +235,17 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
     private let hitInsets: EdgeInsets
     private let userSizePreference: Double
     private let selected: SelectionState
+    private let pressChanged: ((Bool) -> Void)?
 
     @Environment(Extension.Theme.self) private var theme
 
-    @MainActor init(height: CGFloat, hitHeight: CGFloat? = nil, hitInsets: EdgeInsets = .init(top: 0, leading: 5, bottom: 0, trailing: 5), selected: SelectionState = .nothing) {
+    @MainActor init(height: CGFloat, hitHeight: CGFloat? = nil, hitInsets: EdgeInsets = .init(top: 0, leading: 5, bottom: 0, trailing: 5), selected: SelectionState = .nothing, pressChanged: ((Bool) -> Void)? = nil) {
         self.userSizePreference = Extension.SettingProvider.resultViewFontSize
         self.height = height
         self.hitHeight = hitHeight
         self.hitInsets = hitInsets
         self.selected = selected
+        self.pressChanged = pressChanged
     }
 
     /// 候補の一覧を開閉するボタンの、見た目の外側で押せる範囲。右端の余白まで広げて、幅を44pt以上にする。
@@ -295,5 +297,13 @@ struct ResultButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: B
             .frame(minHeight: hitHeight)
             .contentShape(Rectangle())
             .animation(nil, value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { _, isPressed in
+                pressChanged?(isPressed)
+            }
+            .onDisappear {
+                if configuration.isPressed {
+                    pressChanged?(false)
+                }
+            }
     }
 }

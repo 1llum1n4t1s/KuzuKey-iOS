@@ -1,15 +1,9 @@
 import Foundation
 
-/// 本体アプリとキーボードで共有する設定の読み書き。
-///
-/// フルアクセスがないと、キーボードはApp Groupを読めても書けない。そのときは、変更した値をキーボード側に控える。
-/// 控えには変更前の共有の値と版も残し、本体アプリで設定が変わったら、控えを捨てて本体アプリの値に従う。
-/// 値だけでは、変えてから元に戻したことに気付けないので、共有へ書くたびに版を変える。
 struct LayeredSettings {
     private static let overridesKey = "local_setting_overrides"
 
     let shared: UserDefaults
-    /// キーボード側の保存先。本体アプリでは`nil`にする。
     let local: UserDefaults?
     let canWriteShared: @MainActor () -> Bool
 
@@ -71,7 +65,6 @@ struct LayeredSettings {
         local.set(overrides, forKey: Self.overridesKey)
     }
 
-    /// 共有の値`shared`に、キーボード側の控えを重ねた値。
     func resolve(_ shared: Any?, forKey key: String) -> Any? {
         guard let override = override(forKey: key) else {
             return shared
@@ -93,7 +86,6 @@ struct LayeredSettings {
         }
     }
 
-    /// 共有の保存先へ書けるときは`writeShared`を呼び、書けないときは控えに残す。
     @MainActor func store(_ value: Any, over sharedValue: Any?, forKey key: String, writeShared: () throws -> Void) rethrows {
         if local == nil || canWriteShared() {
             try writeShared()
@@ -104,7 +96,6 @@ struct LayeredSettings {
         }
     }
 
-    /// フルアクセスが許可されたあとに、控えていた`UserDefaults`の値を共有の保存先へ移す。
     @MainActor func moveOverridesToShared(except excludedKeys: Set<String>) {
         guard let local, canWriteShared() else { return }
         for key in (local.dictionary(forKey: Self.overridesKey) ?? [:]).keys where !excludedKeys.contains(key) {

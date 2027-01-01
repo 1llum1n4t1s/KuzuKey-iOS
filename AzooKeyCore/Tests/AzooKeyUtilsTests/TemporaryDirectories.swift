@@ -1,6 +1,5 @@
 import Foundation
 
-/// テストごとの一時フォルダー。テストの構造体と一緒に解放され、作ったフォルダーを消す。
 final class TemporaryDirectories {
     private var urls: [URL] = []
 

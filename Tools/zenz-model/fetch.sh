@@ -1,5 +1,4 @@
 #!/bin/bash
-# Zenzai のモデルを kuzukey-zenz-gguf/ に取得する。正しいものが置いてあれば何もしない
 set -euo pipefail
 
 url="https://kuzukey-models.kagayoi.com/kuzukey-zenz/v1/model-Q8_0.gguf"

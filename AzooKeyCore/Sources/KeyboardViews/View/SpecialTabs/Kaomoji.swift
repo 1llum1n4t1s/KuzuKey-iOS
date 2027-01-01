@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 記号のパネルの「顔文字」に、気持ちごとに並べる顔文字。
 enum Kaomoji {
     struct Group {
         let title: LocalizedStringKey

@@ -11,7 +11,6 @@ import gguf
 import numpy as np
 from safetensors.torch import load_file
 
-# GGUF と safetensors で違う、層の中の名前
 LAYER_NAMES = {
     "attn_norm": "ln_1",
     "attn_qkv": "attn.c_attn",
@@ -25,17 +24,14 @@ TOP_NAMES = {
     "position_embd.weight": "transformer.wpe.weight",
     "output_norm.weight": "transformer.ln_f.weight",
     "output_norm.bias": "transformer.ln_f.bias",
-    # 出力層は入力の埋め込みと共有だが、ZenzBackend は両方を求める
     "output.weight": "transformer.wte.weight",
 }
 OVERRIDES = {
     "general.name": "zenz-v3.2-small + genmai-90M",
-    # genmai は文頭の記号を付けて学習している
     "tokenizer.ggml.add_bos_token": True,
     "tokenizer.ggml.bos_token_id": 2,
     "tokenizer.ggml.eos_token_id": 3,
 }
-
 
 def main(small_path: str, genmai_path: str, template_path: str, output_path: str) -> None:
     small, genmai = load_file(small_path), load_file(genmai_path)
@@ -70,7 +66,6 @@ def main(small_path: str, genmai_path: str, template_path: str, output_path: str
     writer.write_kv_data_to_file()
     writer.write_tensors_to_file()
     writer.close()
-
 
 if __name__ == "__main__":
     main(*sys.argv[1:])

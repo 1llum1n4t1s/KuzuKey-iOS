@@ -21,7 +21,6 @@ struct HostNotificationFilterTests {
         #expect(filter.shouldIgnore(before: self.state, after: self.state, isNewDocument: false, now: self.start) == false)
     }
 
-    /// 開いたことによる通知が落ち着いた後なら、本文の同じ位置のタップで本文へ戻れること
     @Test func doesNotIgnoreTapAfterExpectedNotificationsSettled() {
         for cause in [HostNotificationFilter.Cause.focusingKeyboardTextField, .insertingIntoHost] {
             var filter = HostNotificationFilter()
@@ -33,14 +32,12 @@ struct HostNotificationFilterTests {
         }
     }
 
-    /// 行の中身が同じ別の行への移動は、利用者の操作として扱う
     @Test func doesNotIgnoreMoveToAnotherEmptyLine() {
         var filter = HostNotificationFilter(interval: .seconds(1))
         filter.expectNotification(cause: .insertingIntoHost, now: self.start)
         #expect(filter.shouldIgnore(before: self.state, after: .init(left: "a\n\n", center: "", right: ""), isNewDocument: false, now: self.start) == false)
     }
 
-    /// 入力欄を開くと、ホストのproxyが空の入力欄を指す通知が届く
     @Test func ignoresEmptiedNotificationOnlyWhenFocusingKeyboardTextField() {
         let empty = ObservedTextState(left: "", center: "", right: "")
         var filter = HostNotificationFilter(interval: .seconds(1))

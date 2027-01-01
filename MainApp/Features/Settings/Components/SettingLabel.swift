@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 設定の名前と、変えると何が起きるかの説明。
 struct SettingLabel: View {
     let title: LocalizedStringResource
     let explanation: LocalizedStringResource
@@ -15,7 +14,6 @@ struct SettingLabel: View {
     }
 }
 
-/// 権限が足りないときに、スイッチの代わりに出す案内。
 struct PermissionRequiredSettingView: View {
     @Environment(\.openURL) private var openURL
 

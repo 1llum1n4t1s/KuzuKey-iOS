@@ -30,11 +30,18 @@ struct RelativeDateExpressionTests {
         try #expect(texts("ことし", at: now) == ["2026年", "令和8年"])
         try #expect(texts("きょねん", at: now) == ["2025年", "令和7年"])
         try #expect(texts("らいねん", at: now) == ["2027年", "令和9年"])
+        try #expect(texts("きょねん", at: "2020-01-01T12:00:00+09:00") == ["2019年"])
         try #expect(texts("らいねn", at: now) == ["2027年", "令和9年"])
     }
 
+    @Test func currentTime() throws {
+        try #expect(texts("いま", at: "2026-12-01T15:04:59+09:00") == ["15:04", "15時4分", "午後3時4分"])
+        try #expect(texts("いま", at: "2026-12-01T00:30:00+09:00") == ["0:30", "0時30分", "午前0時30分"])
+        try #expect(texts("いま", at: "2026-12-01T12:00:00+09:00") == ["12:00", "12時0分", "午後0時0分"])
+    }
+
     @Test func otherReadingsHaveNoDate() throws {
-        for reading in ["", "n", "きょうと", "きょ"] {
+        for reading in ["", "n", "きょうと", "きょ", "いまから"] {
             try #expect(texts(reading, at: "2026-12-01T12:00:00+09:00") == [])
         }
     }
@@ -57,9 +64,9 @@ struct RelativeDateExpressionTests {
         let expected = RelativeDateExpression.texts(for: "きょう", now: now)
         let candidates = ["今日", "京", "強", "教", expected[1]].map(candidate)
         let result = RelativeDateExpression.inserting(into: candidates, inputData: inputData, now: now)
-        #expect(result.map(\.text) == ["今日", "京", "強", expected[0], expected[2], "教", expected[1]])
-        #expect(!result[3].isLearningTarget)
-        #expect(result[3].composingCount == .inputCount(3))
+        #expect(result.map(\.text) == ["今日", "京", expected[0], expected[2], "強", "教", expected[1]])
+        #expect(!result[2].isLearningTarget)
+        #expect(result[2].composingCount == .inputCount(3))
         #expect(RelativeDateExpression.inserting(into: [], inputData: inputData, now: now).map(\.text) == expected)
     }
 }

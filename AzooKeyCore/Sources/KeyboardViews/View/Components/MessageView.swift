@@ -120,6 +120,8 @@ struct MessageView<ID: MessageIdentifierProtocol>: View {
                     .offset(x: reader.size.width * 0.1, y: reader.size.height * 0.1)
             }
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
     }
 
 }

@@ -1,9 +1,6 @@
 import Foundation
 
-/// 削除キーのフリックで消す、末尾の文節の範囲を決める。
-/// 変換した文章の区切りは残っていないので、単語に分けてから、助詞や助動詞を前の単語につなげて文節とみなす。
 public enum BunsetsuBoundary {
-    /// 1文字のひらがなのほかに、前の単語につなげる語
     private static let functionalWords: Set<String> = [
         "から", "まで", "より", "だけ", "しか", "ばかり", "ほど", "くらい", "ぐらい", "など", "ので", "のに", "のは", "のが", "のを",
         "けど", "けれど", "ても", "でも", "ては", "では", "とは", "には", "にも", "とも", "たら", "なら", "ながら", "って", "かも", "かな", "よね",
@@ -11,7 +8,6 @@ public enum BunsetsuBoundary {
         "ない", "なく", "なかっ", "なかった", "たい", "たく", "たかっ", "れる", "られ", "られる", "せる", "させ", "させる", "そう", "よう",
     ]
 
-    /// 末尾の文節の文字数。文節に付いた句読点や空白も含める。改行は1つの文節として扱う。
     public static func trailingCount(in text: String) -> Int {
         guard let last = text.last else {
             return 0
@@ -29,7 +25,6 @@ public enum BunsetsuBoundary {
         return max(1, core[start...].count) + separatorCount
     }
 
-    /// 末尾の文節が始まる、UTF-16での位置
     private static func bunsetsuStart(in text: String) -> Int {
         let string = text as NSString
         let tokens = self.wordRanges(in: text)

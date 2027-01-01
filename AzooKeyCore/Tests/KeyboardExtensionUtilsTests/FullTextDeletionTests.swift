@@ -5,7 +5,7 @@ import UIKit
 @MainActor
 struct FullTextDeletionTests {
     private func makeManager(_ proxy: WindowedProxy) -> DisplayedTextManager {
-        let manager = DisplayedTextManager(isLiveConversionEnabled: false, isMarkedTextEnabled: false)
+        let manager = DisplayedTextManager(isLiveConversionEnabled: false)
         manager.setTextDocumentProxy(.mainProxy(proxy))
         return manager
     }
@@ -19,7 +19,6 @@ struct FullTextDeletionTests {
         return result
     }
 
-    /// 前後が一部しか見えず、続きが遅れて届いても、すべて消えて、消した文字列がそろうこと
     @Test func deletesEverythingAroundTheCursorAndRecordsIt() async {
         let text = "一行目です。\n\n" + String(repeating: "あいうえお", count: 90) + "👍👨‍👩‍👧\n最後の行"
         for offset in [0, 8, text.count] {
@@ -33,6 +32,101 @@ struct FullTextDeletionTests {
             #expect(result.deletedText == text)
             #expect(result.hasMoved == (offset != text.count))
         }
+    }
+
+    @Test func deletesBlankLinesThatLookTheSame() async {
+        let text = "一行目" + String(repeating: "\n", count: 12) + "二行目" + String(repeating: "\n", count: 6)
+        for offset in [0, 8, text.count] {
+            let proxy = WindowedProxy(text: text, cursor: offset)
+            proxy.updatesWindowImmediately = true
+            let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+            #expect(String(proxy.characters) == "")
+            #expect(result.deletedText == text)
+        }
+    }
+
+    @Test func deletesTextAfterBlankLinesAtTheDistanceOfTheCheck() async {
+        let text = String(repeating: "\n", count: 4) + String(repeating: "あ", count: 196) + "\n\n\n\nい"
+        let proxy = WindowedProxy(text: text, cursor: 0)
+        proxy.updatesWindowImmediately = true
+        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        #expect(String(proxy.characters) == "")
+        #expect(result.deletedText == text)
+    }
+
+    @Test(arguments: [false, true]) func deletesHundredsOfBlankLines(ignoresMovesPastEnd: Bool) async {
+        let text = "あ" + String(repeating: "\n", count: 400) + "いうえ"
+        let proxy = WindowedProxy(text: text, cursor: 0)
+        proxy.updatesWindowImmediately = true
+        proxy.ignoresMovesPastEnd = ignoresMovesPastEnd
+        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        #expect(String(proxy.characters) == "")
+        #expect(result.deletedText == text)
+    }
+
+    @Test func movingBetweenBlankLinesDropsThePreviousUndo() async {
+        let text = "あ\n\n\nい\n\n\n"
+        let proxy = WindowedProxy(text: text, cursor: 3)
+        proxy.updatesWindowImmediately = true
+        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        #expect(result.hasMoved == true)
+        #expect(result.deletedText == text)
+    }
+
+    @Test func stopsWhenTheFieldRejectsDeletion() async {
+        let proxy = WindowedProxy(text: "あ\n\n\n", cursor: 4)
+        proxy.updatesWindowImmediately = true
+        proxy.rejectsDeletion = true
+        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        #expect(result.deletedText == "")
+        #expect(String(proxy.characters) == "あ\n\n\n")
+    }
+
+    @Test func recordsWhatWasDeletedWhenTheFieldUpdatesLate() async {
+        let proxy = WindowedProxy(text: "あいう\n", cursor: 4)
+        proxy.deletionDelay = .milliseconds(40)
+        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        try? await Task.sleep(for: .milliseconds(100))
+        #expect(!result.deletedText.contains("\n\n"))
+        #expect("あいう\n".hasSuffix(result.deletedText))
+    }
+
+    @Test(arguments: [1, 4]) func recordsBlankLinesDeletedBeforeCancellation(count: Int) async {
+        let text = "あ" + String(repeating: "\n", count: 10)
+        let proxy = WindowedProxy(text: text, cursor: text.count)
+        proxy.updatesWindowImmediately = true
+        let deletion = FullTextDeletion(manager: makeManager(proxy))
+        var deletedText = ""
+        var task: Task<Void, Never>?
+        task = Task {
+            await deletion.run { _ in } didDelete: {
+                deletedText = $0
+                if $0.count == count {
+                    task?.cancel()
+                }
+            }
+        }
+        await task?.value
+        #expect(deletedText == String(repeating: "\n", count: count))
+        #expect(String(proxy.characters) + deletedText == text)
+    }
+
+    @Test func deletesNothingWhenCancelledWhileLookingForTheEnd() async {
+        let proxy = WindowedProxy(text: "あ\n\n", cursor: 3)
+        proxy.updatesWindowImmediately = true
+        let deletion = FullTextDeletion(manager: makeManager(proxy))
+        var didReachEnd = false
+        let task = Task {
+            await deletion.run { _ in didReachEnd = true } didDelete: { _ in }
+        }
+        proxy.didMove = { count in
+            if count == 150 {
+                task.cancel()
+            }
+        }
+        await task.value
+        #expect(!didReachEnd)
+        #expect(String(proxy.characters) == "あ\n\n")
     }
 
     @Test func emptyFieldKeepsThePreviousUndo() async {
@@ -76,7 +170,6 @@ struct FullTextDeletionTests {
     }
 }
 
-/// 行ごとにしか前後の文字列を見せず、見えていた分が無くなると、少し遅れて続きを見せる入力欄
 private final class WindowedProxy: NSObject, UITextDocumentProxy {
     private(set) var characters: [Character]
     private(set) var cursor: Int
@@ -84,6 +177,12 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     private var windowEnd = 0
     var didUpdateWindowLater: () -> Void = {}
     var documentIdentifier = UUID()
+    var updatesWindowImmediately = false
+    var rejectsDeletion = false
+    var ignoresMovesPastEnd = false
+    var deletionDelay: Duration?
+    var didMove: (Int) -> Void = { _ in }
+    private var moveCount = 0
     var documentInputMode: UITextInputMode? { nil }
     var selectedText: String? { nil }
     var hasText: Bool { !characters.isEmpty }
@@ -103,6 +202,10 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     }
 
     private func updateWindowLater() {
+        guard !updatesWindowImmediately else {
+            updateWindow()
+            return
+        }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(30))
             self.updateWindow()
@@ -122,7 +225,18 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     }
 
     func deleteBackward() {
-        guard cursor > 0 else {
+        guard let deletionDelay else {
+            deleteNow()
+            return
+        }
+        Task { @MainActor in
+            try? await Task.sleep(for: deletionDelay)
+            self.deleteNow()
+        }
+    }
+
+    private func deleteNow() {
+        guard cursor > 0, !rejectsDeletion else {
             return
         }
         cursor -= 1
@@ -135,6 +249,11 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     }
 
     func adjustTextPosition(byCharacterOffset offset: Int) {
+        moveCount += 1
+        didMove(moveCount)
+        if ignoresMovesPastEnd, String(characters[cursor...]).utf16.count < offset {
+            return
+        }
         var rest = offset
         while rest > 0, cursor < characters.count {
             rest -= characters[cursor].utf16.count

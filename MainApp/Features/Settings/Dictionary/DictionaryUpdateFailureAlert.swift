@@ -1,7 +1,6 @@
 import SwiftUI
 
 extension View {
-    /// 単語や設定は保存できたが、変換用の辞書を書き出せなかったときの案内
     func dictionaryUpdateFailureAlert(isPresented: Binding<Bool>, onClose: @escaping () -> Void = {}) -> some View {
         alert("変換候補に反映できませんでした", isPresented: isPresented) {
             Button("OK", role: .cancel, action: onClose)
@@ -10,7 +9,6 @@ extension View {
         }
     }
 
-    /// 同期の記録に書けないので、単語の変更を保存しなかったときの案内
     func dictionarySaveFailureAlert(isPresented: Binding<Bool>) -> some View {
         alert("単語を保存できませんでした", isPresented: isPresented) {
             Button("OK", role: .cancel) {}

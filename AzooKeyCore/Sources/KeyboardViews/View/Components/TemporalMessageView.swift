@@ -56,6 +56,15 @@ struct TemporalMessageView: View {
             .background {
                 Color.black.opacity(0.5)
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(isModal ? .isModal : [])
+    }
+
+    private var isModal: Bool {
+        switch message.dismissCondition {
+        case .auto: false
+        case .ok: true
+        }
     }
 
     private func dismiss() {

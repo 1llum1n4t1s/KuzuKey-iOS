@@ -75,6 +75,7 @@ final class KeyboardViewController: UIInputViewController {
     private static var keyboardViewHost: KeyboardHostingController<Keyboard>?
     /// 表示してから、閉じる処理をまだ行っていない
     private static var needsClosing = false
+    private static weak var shownController: KeyboardViewController?
     private static let action = KeyboardActionManager()
     private static let variableStates = VariableStates(
         clipboardHistoryManagerConfig: ClipboardHistoryManagerConfig(),
@@ -188,6 +189,11 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardViewController.variableStates.initialize()
 
         self.setupInitialKeyboardHeight()
+        self.registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (controller: KeyboardViewController, _: UITraitCollection) in
+            if controller.heightObservationID != nil {
+                controller.reloadTheme()
+            }
+        }
     }
 
     /// 高さを決める値が変わるたびに、キーボードの高さの制約を更新する
@@ -323,6 +329,7 @@ final class KeyboardViewController: UIInputViewController {
             KeyboardViewController.closeSharedKeyboard()
         }
         KeyboardViewController.needsClosing = true
+        KeyboardViewController.shownController = self
         if #available(iOS 26, *) {
             let size = self.currentKeyboardViewSize()
             self.applySizeUpdate(size: size)
@@ -456,7 +463,9 @@ final class KeyboardViewController: UIInputViewController {
         debug("KeyboardViewController.viewWillDisappear: キーボードが閉じられます")
         self.dictionaryImportTask?.cancel()
         self.heightObservationID = nil
-        KeyboardViewController.closeSharedKeyboard()
+        if KeyboardViewController.shownController === self {
+            KeyboardViewController.closeSharedKeyboard()
+        }
         super.viewWillDisappear(animated)
     }
 

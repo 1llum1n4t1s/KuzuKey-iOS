@@ -89,17 +89,6 @@
         }
       }
     },
-    "Webアプリなどで入力がおかしくなるときにオンにしてください。試験版のため、不具合が出ることがあります。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Turn this on if typing misbehaves, for example in web apps. This is a beta feature and may have problems."
-          }
-        }
-      }
-    },
     "Claude Code 風" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -769,16 +758,6 @@
         }
       }
     },
-    "Web検索" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google search"
-          }
-        }
-      }
-    },
     "Zenzaiについて" : {
       "localizations" : {
         "en" : {
@@ -819,16 +798,6 @@
         }
       }
     },
-    "エフォート" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Effort"
-          }
-        }
-      }
-    },
     "オープンソースソフトウェア" : {
       "localizations" : {
         "en" : {
@@ -865,26 +834,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moving cursor"
-          }
-        }
-      }
-    },
-    "カスタム" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom"
-          }
-        }
-      }
-    },
-    "カスタム書式" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Custom format"
           }
         }
       }
@@ -1139,16 +1088,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Use shift key"
-          }
-        }
-      }
-    },
-    "ズレの単位" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Delta unit"
           }
         }
       }
@@ -1492,16 +1431,6 @@
         }
       }
     },
-    "ランダム" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Random"
-          }
-        }
-      }
-    },
     "リセットする" : {
       "localizations" : {
         "en" : {
@@ -1716,36 +1645,6 @@
         }
       }
     },
-    "値が無効です。有効な数値を入力してください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The value is invalid. Please enter a valid number."
-          }
-        }
-      }
-    },
-    "変換の種類" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conversion type"
-          }
-        }
-      }
-    },
-    "値の種類" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Type of value"
-          }
-        }
-      }
-    },
     "備考" : {
       "localizations" : {
         "en" : {
@@ -1763,17 +1662,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Turns the space key into a “next candidate” key while you are typing."
-          }
-        }
-      }
-    },
-    "入力中のテキストを保護 (試験版)" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Protect composing text (experimental)"
           }
         }
       }
@@ -1804,16 +1692,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Select Input Style"
-          }
-        }
-      }
-    },
-    "入力誤り訂正についても現在サポートしていません。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Input error correction is also not supported at this time."
           }
         }
       }
@@ -1869,16 +1747,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tap the same button again to return to the keyboard."
-          }
-        }
-      }
-    },
-    "困ったとき" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Troubleshooting"
           }
         }
       }
@@ -2021,16 +1889,6 @@
         }
       }
     },
-    "分" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minutes"
-          }
-        }
-      }
-    },
     "利用するもの" : {
       "localizations" : {
         "en" : {
@@ -2139,26 +1997,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Right"
-          }
-        }
-      }
-    },
-    "右端の値" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rightmost value"
-          }
-        }
-      }
-    },
-    "和暦" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Japanese Calendar"
           }
         }
       }
@@ -2304,16 +2142,6 @@
         }
       }
     },
-    "小数" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Decimals"
-          }
-        }
-      }
-    },
     "少し速い" : {
       "localizations" : {
         "en" : {
@@ -2330,16 +2158,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Left"
-          }
-        }
-      }
-    },
-    "左端の値" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leftmost value"
           }
         }
       }
@@ -2371,16 +2189,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Newline"
-          }
-        }
-      }
-    },
-    "整数" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Integers"
           }
         }
       }
@@ -2614,26 +2422,6 @@
         }
       }
     },
-    "文字列" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Strings"
-          }
-        }
-      }
-    },
-    "文字列が入っていません。最低一つは必要です" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "At least one string must be specified"
-          }
-        }
-      }
-    },
     "文脈をデフォルトで含める" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2676,62 +2464,12 @@
         }
       }
     },
-    "時刻" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time"
-          }
-        }
-      }
-    },
-    "時刻・ランダム変換" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Time/Random Conversion"
-          }
-        }
-      }
-    },
-    "時刻・ランダム変換の書式が未設定です" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The format for time/random conversion is not set."
-          }
-        }
-      }
-    },
-    "時間" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hours"
-          }
-        }
-      }
-    },
     "普通" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Normal"
-          }
-        }
-      }
-    },
-    "暦の種類" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Calendar"
           }
         }
       }
@@ -2753,56 +2491,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Update History (Japanese)"
-          }
-        }
-      }
-    },
-    "書式" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format"
-          }
-        }
-      }
-    },
-    "書式の例" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format examples"
-          }
-        }
-      }
-    },
-    "書式の設定" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Format"
-          }
-        }
-      }
-    },
-    "書式はyyyyMMddhhmmssフォーマットで記述します。詳しい記法はインターネット等で確認できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Use a yyyyMMddhhmmss-style format. Refer to online documentation for details."
-          }
-        }
-      }
-    },
-    "書式を入力" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Specify format"
           }
         }
       }
@@ -3539,6 +3227,36 @@
         }
       }
     },
+    "「Zenzai」を、設定を変えなくても最初から使えるようにしました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenzai now works from the start, with no settings to change"
+          }
+        }
+      }
+    },
+    "「いま」と打つと、現在の時刻が候補に出るようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typing “いま” now suggests the current time"
+          }
+        }
+      }
+    },
+    "削除キーを滑らせても、文字が消えないことがある不具合を修正しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fixed an issue where sliding the delete key sometimes did not delete text"
+          }
+        }
+      }
+    },
     "ほかの端末とユーザ辞書を同期できるようになりました" : {
       "localizations" : {
         "en" : {
@@ -3646,16 +3364,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I changed my keyboard theme with KuzuKey!"
-          }
-        }
-      }
-    },
-    "%@値が無効です。有効な数値を入力してください" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@Invalid value. Enter a valid number."
           }
         }
       }
@@ -4033,16 +3741,6 @@
         }
       }
     },
-    "秒" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Seconds"
-          }
-        }
-      }
-    },
     "空白" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4270,16 +3968,6 @@
         }
       }
     },
-    "表示する値(カンマ区切り)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The values to display (comma-separated)"
-          }
-        }
-      }
-    },
     "装飾文字の候補を表示" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -4301,16 +3989,6 @@
         }
       }
     },
-    "西暦" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gregorian"
-          }
-        }
-      }
-    },
     "見た目と操作感" : {
       "localizations" : {
         "en" : {
@@ -4327,16 +4005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terms & Licenses"
-          }
-        }
-      }
-    },
-    "言語" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Language"
           }
         }
       }
@@ -5406,61 +5074,6 @@
         }
       }
     },
-    "ユーザ辞書を開き、右上の「＋」を押します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open the user dictionary and tap + at the top right."
-          }
-        }
-      }
-    },
-    "「時刻」を選び、用意された書式から選ぶか、自分で書きます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Time, then pick a preset format or write your own."
-          }
-        }
-      }
-    },
-    "ユーザ辞書を開く" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open User Dictionary"
-          }
-        }
-      }
-    },
-    "「ランダム」を選ぶと、整数、小数、決めた言葉のどれかを毎回選んで入れます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose Random to enter a random integer, decimal, or one of your own words each time."
-          }
-        }
-      }
-    },
-    "HHは24時間表記の時、ssは秒、EEEは曜日、aは午前か午後です。Mを1文字にすると、1月は01ではなく1になります。そのまま出したい文字は ' で囲みます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "HH is the 24-hour hour, ss is seconds, EEE is the weekday, and a is AM or PM. A single M shows January as 1 instead of 01. Put text to keep as is inside ' marks."
-          }
-        }
-      }
-    },
     "キーの上に並ぶ顔のボタンを押すと絵文字、「記号」を押すと記号の一覧が開きます。" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5912,13 +5525,13 @@
         }
       }
     },
-    "アプリとの相性で、うまく入力できないことがあります。次の設定をオンにすると直る場合があります。" : {
+    "アプリとの相性で、うまく入力できないことがあります。ライブ変換をオフにすると、入力中の書き換えが減り、直る場合があります。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Some apps don’t work well with the keyboard. Turning on this setting may fix it."
+            "value" : "Some apps don’t work well with the keyboard. Turning off Live Conversion rewrites the text less while you type, which may fix it."
           }
         }
       }
@@ -6847,13 +6460,13 @@
         }
       }
     },
-    "「いま」のような読みを付け、「時刻・ランダム変換」をオンにします。" : {
+    "「いま」と入力すると、候補に現在の時刻が出ます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Enter a reading such as いま, then turn on Time/Random Conversion."
+            "value" : "Type “いま” (now) to see the current time in the candidates."
           }
         }
       }
@@ -6876,17 +6489,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Type words like “きょう” (today), “あした” (tomorrow), or “ことし” (this year) to see the date or year in the candidates."
-          }
-        }
-      }
-    },
-    "時刻や、決めた書式で入れる" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Times and Custom Formats"
           }
         }
       }
@@ -7281,12 +6883,12 @@
         }
       }
     },
-    "時刻・ランダム変換の単語、読みに英字や数字を含む単語、長すぎる単語は同期しません。" : {
+    "読みに英字や数字を含む単語、長すぎる単語などは同期しません。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Time and random conversions, words whose reading contains letters or numbers, and very long words are not synced."
+            "value" : "Some words aren’t synced, such as words whose readings contain letters or digits and words that are too long."
           }
         }
       }

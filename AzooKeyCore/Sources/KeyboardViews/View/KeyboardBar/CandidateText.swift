@@ -1,11 +1,9 @@
 import SwiftUI
 
-/// 候補に含まれる英数字・記号・カナの幅
 enum CandidateCharacterWidth {
     case half
     case full
 
-    /// 全角と半角の別がある文字を含まないか、両方が混ざっているときは`nil`。
     init?(_ text: String) {
         var hasHalf = false
         var hasFull = false
@@ -22,7 +20,6 @@ enum CandidateCharacterWidth {
         self = hasFull ? .full : .half
     }
 
-    /// 全角と半角の候補が並んでいて、見分ける印が要るかどうか
     @MainActor static func needsMarks(in results: [ResultData]) -> Bool {
         var hasHalf = false
         var hasFull = false
@@ -51,7 +48,6 @@ enum CandidateCharacterWidth {
         return false
     }
 
-    /// 日本語の字を1文字で示す印なので、ほかの言語でも訳さない。読み上げには`name`を使う。
     var mark: String {
         self == .half ? "半" : "全"
     }
@@ -61,9 +57,7 @@ enum CandidateCharacterWidth {
     }
 }
 
-/// 変換候補の文字。全角と半角の候補が並ぶときは、右上に「全」「半」を添える。
 struct CandidateText: View {
-    /// 印とすき間のために空ける幅
     static let markWidth: CGFloat = 12
 
     let text: String

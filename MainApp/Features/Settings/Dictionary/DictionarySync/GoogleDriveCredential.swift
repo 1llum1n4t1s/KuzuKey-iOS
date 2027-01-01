@@ -1,7 +1,6 @@
 import Foundation
 import Security
 
-/// Google ドライブを使う許可を、この端末のキーチェーンに置く。ほかの端末やバックアップには渡さない
 enum GoogleDriveCredential {
     struct Failure: Error {}
 
@@ -13,7 +12,6 @@ enum GoogleDriveCredential {
         ]
     }
 
-    /// - returns: 保存していなければ`nil`
     static func load() throws -> String? {
         var query = query
         query[kSecReturnData] = true

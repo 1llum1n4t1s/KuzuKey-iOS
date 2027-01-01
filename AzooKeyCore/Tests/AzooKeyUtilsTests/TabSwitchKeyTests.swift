@@ -5,7 +5,6 @@ import Foundation
 import Testing
 
 extension KeyboardSceneTests {
-    /// 左下の二つのキーは、今の状態ではなく押した先を示す。
     @MainActor
     struct TabSwitchKeyTests {
         private func makeStates() -> VariableStates {
@@ -49,7 +48,6 @@ extension KeyboardSceneTests {
             }
         }
 
-        /// リキッドグラスは最初はオフで、使えるiOSでだけ着せ替えのパネルに出ること
         @Test func liquidGlassToggleAppearsOnlyWhereSupported() throws {
             #expect(!LiquidGlass.defaultValue)
             let previous = LiquidGlass.value
@@ -61,7 +59,6 @@ extension KeyboardSceneTests {
             #expect(AzooKeySettingProvider.usesLiquidGlass == LiquidGlass.isSupported)
         }
 
-        /// ガラスにしても、確定キーだけは押している間も濃い色のままにすること
         @Test func onlyAccentKeysKeepTheirColorOnGlass() throws {
             for theme in [AzooKeyKeyboardViewExtension.ThemeExtension.native, AzooKeyKeyboardViewExtension.ThemeExtension.default] {
                 let accent = try #require(theme.keyAccentColor)
@@ -73,7 +70,6 @@ extension KeyboardSceneTests {
             }
         }
 
-        /// フリックガイドは最初はオフで、オンにすると文字を選ぶキーにだけ出ること
         @Test func flickGuideAppearsOnlyOnCharacterKeysWhenEnabled() throws {
             #expect(!ShowsFlickGuide.defaultValue)
             @KeyboardSetting(.showsFlickGuide) var showsFlickGuide
@@ -103,7 +99,6 @@ extension KeyboardSceneTests {
             try #expect(label(.qwertyJapanese, x: 0, y: 0) == qwerty)
         }
 
-        /// フリックの言語のキーは、文字のタブで未確定の文字がある間だけ「カナ」になること
         @Test func flickLanguageKeyBecomesKatakanaKeyOnlyWhileComposing() throws {
             let position = CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 2))
             for (custard, tab) in [(Custard.flickJapanese, TabData.SystemTab.user_japanese), (.flickEnglish, .user_english)] {
@@ -127,7 +122,6 @@ extension KeyboardSceneTests {
             try #expect(actions(.gridFit(.init(x: 0, y: 3)), custard: .qwertyJapanese, states: states) == [.moveTab(.system(.user_english))])
         }
 
-        /// 地球儀キーが要らない端末では、隣のキーが広がり、段にすき間も重なりも残らないこと
         @Test func keyNextToTheGlobeFillsItsPlaceWhenItIsNotNeeded() throws {
             let original = SemiStaticStates.shared.needsInputModeSwitchKey
             defer {
@@ -154,7 +148,6 @@ extension KeyboardSceneTests {
             }
         }
 
-        /// 小数の欄でも、必要な端末では地球儀キーを出し、要らない端末では「.」を1マスに広げること
         @Test func decimalPadShowsTheGlobeOnlyWhenItIsNeeded() {
             let original = SemiStaticStates.shared.needsInputModeSwitchKey
             defer {

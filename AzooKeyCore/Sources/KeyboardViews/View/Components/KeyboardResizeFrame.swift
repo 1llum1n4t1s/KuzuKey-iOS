@@ -1,19 +1,14 @@
 import CoreGraphics
 
-/// 大きさを変えている間の、キーボードの枠。
 struct KeyboardResizeFrame: Equatable {
     var size: CGSize
-    /// 画面の中央からの横のずれ
     var x: CGFloat
-    /// 画面の下端からの余白
     var bottomOffset: CGFloat
 }
 
-/// 枠を動かせる範囲と、つまみを動かしたときの枠の計算。
 struct KeyboardResizeBounds: Equatable {
     enum Handle: Hashable {
         case top, left, right
-        /// 枠の中。大きさを変えずに動かす。
         case body
     }
 
@@ -21,29 +16,23 @@ struct KeyboardResizeBounds: Equatable {
         case left, full, right
     }
 
-    /// 枠がちょうどよい位置に吸い付いている状態
     enum Snap {
         case left, right, center, bottom, defaultHeight
     }
 
-    /// 上に並べるボタンの段の高さ。押せる高さ44ptに、枠とのすき間を足したもの。
     static let toolbarHeight: CGFloat = 52
     static let minimumWidth: CGFloat = 120
     static let snapDistance: CGFloat = 8
 
     let containerWidth: CGFloat
     let defaultHeight: CGFloat
-    /// 枠の高さと下の余白を合わせた上限
     let maximumHeight: CGFloat
 
-    /// 大きさを変えている間の、キーボード全体の高さ。
-    /// 指を動かしている間に高さが変わると枠がずれるので、広げられる分を先に確保する。
     static func regionHeight(currentHeight: CGFloat, defaultHeight: CGFloat, screenHeight: CGFloat) -> CGFloat {
         let expandable = min(defaultHeight * 1.5, screenHeight * 0.9 - toolbarHeight)
         return min(toolbarHeight + max(currentHeight, expandable), screenHeight * 0.9)
     }
 
-    /// 保存した枠が動かせる範囲を外れているときに、範囲の中へ収める。
     func fitted(_ frame: KeyboardResizeFrame) -> KeyboardResizeFrame {
         var result = frame
         result.size.width = clamp(frame.size.width, min(Self.minimumWidth, containerWidth), containerWidth)
@@ -100,7 +89,6 @@ struct KeyboardResizeBounds: Equatable {
         frame.x = (left + right - containerWidth) / 2
     }
 
-    /// 片側に寄せるか、幅いっぱいに広げる。すでに幅を縮めているときは、その幅のまま寄せる。
     func frame(_ frame: KeyboardResizeFrame, aligned alignment: Alignment) -> KeyboardResizeFrame {
         var result = frame
         if alignment == .full {

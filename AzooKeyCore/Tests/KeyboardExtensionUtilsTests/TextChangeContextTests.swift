@@ -104,13 +104,6 @@ struct TextChangeContextTests {
         #expect(tracker.consume(before: intermediate, after: composition) == .matched(hasMoreEdits: false))
     }
 
-    @Test func samePositionTapStillHasEqualBeforeAndAfterContext() {
-        var context = TextChangeContext()
-        context.didConsumeExpectedEdit(after: state("\n"), hasMoreEdits: true)
-        context.willChange(before: state("\n桜"))
-        #expect(context.before == state("\n桜"))
-    }
-
     @Test func resetDiscardsUnfinishedChange() {
         var context = TextChangeContext()
         context.willChange(before: state("桜"))

@@ -60,18 +60,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         // inputDelegateの調整
         view.inputDelegate = context.coordinator
 
-        if let placeholder = configuration.placeholder, let theme = configuration.theme {
-            let font = UIFont.systemFont(ofSize: 15, weight: theme.textFont.uiFontWeight)
-            view.attributedPlaceholder = .init(string: placeholder, attributes: [
-                .foregroundColor: UIColor(theme.resultTextColor.color.opacity(0.7)),
-                .font: font,
-            ])
-            view.textColor = UIColor(theme.resultTextColor.color)
-            view.rightView?.tintColor = UIColor(theme.resultTextColor.color)
-            view.leftView?.tintColor = UIColor(theme.resultTextColor.color.opacity(0.7))
-        } else {
-            view.placeholder = configuration.placeholder
-        }
+        self.applyTheme(to: view, context: context)
 
         if let mode = configuration.clearButtonMode {
             view.clearButtonMode = mode
@@ -92,7 +81,27 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         return view
     }
 
+    private func applyTheme(to view: UISearchTextField, context: UIViewRepresentableContext<Self>) {
+        guard let placeholder = configuration.placeholder, let theme = configuration.theme else {
+            view.placeholder = configuration.placeholder
+            return
+        }
+        guard context.coordinator.appliedTheme != theme else {
+            return
+        }
+        context.coordinator.appliedTheme = theme
+        let font = UIFont.systemFont(ofSize: 15, weight: theme.textFont.uiFontWeight)
+        view.attributedPlaceholder = .init(string: placeholder, attributes: [
+            .foregroundColor: UIColor(theme.resultTextColor.color.opacity(0.7)),
+            .font: font,
+        ])
+        view.textColor = UIColor(theme.resultTextColor.color)
+        view.rightView?.tintColor = UIColor(theme.resultTextColor.color)
+        view.leftView?.tintColor = UIColor(theme.resultTextColor.color.opacity(0.7))
+    }
+
     func updateUIView(_ view: UISearchTextField, context: UIViewRepresentableContext<Self>) {
+        self.applyTheme(to: view, context: context)
         if view.text != text {
             Task {
                 view.text = text
@@ -109,6 +118,7 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         func conversationContext(_ context: UIConversationContext?, didChange textInput: (any UITextInput)?) {}
 
         var parent: SearchBarWrapper
+        var appliedTheme: Extension.Theme?
 
         init(parent: SearchBarWrapper) {
             self.parent = parent

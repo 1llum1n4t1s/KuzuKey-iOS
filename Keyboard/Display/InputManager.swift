@@ -36,15 +36,32 @@ final class InputManager {
     @MainActor private lazy var kanaKanjiConverter = KanaKanjiConverter(dicdataStore: self.dicdataStore)
     @MainActor private var dynamicUserDictionary: [DicdataElement] = []
     /// Zenzaiで使う、文の全体を作る変換。モデルは、使うまで読み込まない
-    @MainActor private lazy var sentenceConversion = {
-        let session = SentenceConversionSession(modelURL: self.zenzWeightURL)
-        session.onUpdate = { [weak self] in
-            self?.sentencesDidUpdate()
+    @MainActor private var sentenceConversion: SentenceConversionSession {
+        if let currentSentenceConversion {
+            return currentSentenceConversion
         }
+        let session = SentenceConversionSession(modelURL: self.zenzWeightURL)
+        session.onUpdate = { [weak self, weak session] in
+            guard let self, let session, session === self.currentSentenceConversion else {
+                return
+            }
+            self.sentencesDidUpdate()
+        }
+        self.currentSentenceConversion = session
         return session
-    }()
+    }
+    private var currentSentenceConversion: SentenceConversionSession?
+
+    private struct ConvertedInput {
+        var inputData: ComposingText
+        var results: ConversionResult
+        var language: KeyboardLanguage
+    }
     /// 画面に出している候補のもとになった、変換器の結果
-    private var convertedInput: (inputData: ComposingText, results: ConversionResult)?
+    private var convertedInput: ConvertedInput?
+    var isSlidingToDelete: @MainActor () -> Bool = { false }
+    var isPressingCandidate: @MainActor () -> Bool = { false }
+    private var hasPostponedSentenceUpdate = false
 
     private let chosenWordStore: ChosenWordStore
     /// Zenzaiのモデル
@@ -67,9 +84,8 @@ final class InputManager {
         self.chosenWordStore = chosenWordStore
         self.zenzWeightURL = zenzWeightURL
         @KeyboardSetting(.liveConversion) var liveConversion
-        @KeyboardSetting(.markedTextSetting) var markedTextSetting
 
-        self.displayedTextManager = DisplayedTextManager(isLiveConversionEnabled: liveConversion, isMarkedTextEnabled: markedTextSetting != .disabled)
+        self.displayedTextManager = DisplayedTextManager(isLiveConversionEnabled: liveConversion)
         self.liveConversionManager = LiveConversionManager(enabled: liveConversion)
     }
     // キーボードの言語
@@ -142,15 +158,23 @@ final class InputManager {
     private static let sharedContainerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: SharedStore.appGroupKey)!
     static let defaultZenzWeightURL = Bundle.main.bundleURL.appendingPathComponent("kuzukey-zenz-gguf/model-Q8_0.gguf", isDirectory: false)
 
-    @MainActor private var usesSentenceConversion: Bool {
+    @MainActor private func usesSentenceConversion(language: KeyboardLanguage) -> Bool {
         @KeyboardSetting(.zenzaiEnable) var isEnabled
-        return isEnabled && self.keyboardLanguage == .ja_JP && !self.sentenceConversion.isUnavailable
+        return isEnabled && language == .ja_JP && !self.sentenceConversion.isUnavailable
+    }
+
+    @MainActor func releaseSentenceConversionIfDisabled() {
+        @KeyboardSetting(.zenzaiEnable) var isEnabled
+        if !isEnabled {
+            self.currentSentenceConversion?.reset()
+            self.currentSentenceConversion = nil
+        }
     }
 
     /// Zenzaiがオンのとき、モデルが作った文を候補の上に加える
-    @MainActor private func addingSentences(to candidates: [Candidate], inputData: ComposingText) -> [Candidate] {
+    @MainActor private func addingSentences(to candidates: [Candidate], inputData: ComposingText, language: KeyboardLanguage) -> [Candidate] {
         let reading = inputData.convertTarget
-        guard self.usesSentenceConversion, let (kana, rest) = SentenceCandidates.split(reading: reading) else {
+        guard self.usesSentenceConversion(language: language), let (kana, rest) = SentenceCandidates.split(reading: reading) else {
             return candidates
         }
         let sentences = self.sentenceConversion.sentences(reading: kana, leftContext: self.getSurroundingText().leftText).map { $0 + rest }
@@ -320,6 +344,7 @@ final class InputManager {
         // 選択中に左隣の文字の候補を出しても、選択範囲を消さずには置き換えられない
         let left = center.isEmpty ? left : ""
         let results = self.textReplacer.getReplacementCandidate(left: left, center: center, right: right, target: target)
+        self.convertedInput = nil
         if let updateResult {
             updateResult {
                 $0.setResults(results)
@@ -483,11 +508,11 @@ final class InputManager {
     }
 
     /// 「〜にしよう」と、前に選び直した表記を先頭に出す
-    @MainActor private func reorder(_ candidates: [Candidate], inputData: ComposingText) -> [Candidate] {
+    @MainActor private func reorder(_ candidates: [Candidate], inputData: ComposingText, language: KeyboardLanguage) -> [Candidate] {
         self.shownConversion = nil
         let reading = RelativeDateExpression.completingLastN(inputData.convertTarget)
         // 英単語は、文頭かどうかで大文字と小文字が変わるので固定しない
-        guard !self.isSelected, self.keyboardLanguage == .ja_JP, !reading.contains(where: { $0.isASCII && $0.isLetter }) else {
+        guard !self.isSelected, language == .ja_JP, !reading.contains(where: { $0.isASCII && $0.isLetter }) else {
             return candidates
         }
         var candidates = VolitionalExpression.prioritizing(candidates, reading: reading, leftText: self.getSurroundingText().leftText)
@@ -579,7 +604,7 @@ final class InputManager {
     @MainActor func stopComposition() {
         self.shownConversion = nil
         self.convertedInput = nil
-        self.sentenceConversion.reset()
+        self.currentSentenceConversion?.reset()
         self.composingText.stopComposition()
         self.displayedTextManager.stopComposition()
         self.liveConversionManager.stopComposition()
@@ -594,9 +619,8 @@ final class InputManager {
         }
 
         @KeyboardSetting(.liveConversion) var liveConversion
-        @KeyboardSetting(.markedTextSetting) var markedTextSetting
 
-        self.displayedTextManager.updateSettings(isLiveConversionEnabled: liveConversion, isMarkedTextEnabled: markedTextSetting != .disabled)
+        self.displayedTextManager.updateSettings(isLiveConversionEnabled: liveConversion)
     }
 
     @MainActor func closeKeyboard() {
@@ -1325,19 +1349,33 @@ final class InputManager {
     @MainActor func setResult() {
         let inputData = composingText.prefixToCursorPosition()
         debug("InputManager.setResult: value to be input", inputData)
-        let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
-        debug("InputManager.setResult: options", options)
-        let results = self.requestCandidatesResettingMemoryIfNeeded(inputData, options: options)
-        self.convertedInput = (inputData, results)
-        self.showResults(results, inputData: inputData)
+        self.showResults(self.convert(inputData))
         if self.updateResult != nil, inputData.convertTarget == "えもじ", #available(iOS 26, *) {
             self.triggerFoundationModelEmojiSuggestion(for: inputData)
         }
     }
 
+    @MainActor private func convert(_ inputData: ComposingText) -> ConvertedInput {
+        let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
+        debug("InputManager.convert: options", options)
+        let results = self.requestCandidatesResettingMemoryIfNeeded(inputData, options: options)
+        let converted = ConvertedInput(inputData: inputData, results: results, language: self.keyboardLanguage)
+        self.convertedInput = converted
+        self.hasPostponedSentenceUpdate = false
+        return converted
+    }
+
+    @MainActor func applyPostponedSentenceUpdate() {
+        guard self.hasPostponedSentenceUpdate else {
+            return
+        }
+        self.hasPostponedSentenceUpdate = false
+        self.sentencesDidUpdate()
+    }
+
     /// 裏で作っていた文ができたときに、候補とライブ変換の表示に反映する
     @MainActor private func sentencesDidUpdate() {
-        guard let (inputData, results) = self.convertedInput, inputData == self.composingText.prefixToCursorPosition(), !inputData.isEmpty else {
+        guard let converted = self.convertedInput, converted.inputData == self.composingText.prefixToCursorPosition(), !converted.inputData.isEmpty else {
             return
         }
         // 候補を選んでいる間は、並びを変えない
@@ -1346,29 +1384,38 @@ final class InputManager {
         guard !isSelecting else {
             return
         }
-        if self.sentenceConversion.isUnavailable {
-            self.setResult()
+        guard !self.isPressingCandidate() else {
+            self.hasPostponedSentenceUpdate = true
+            return
+        }
+        if self.sentenceConversion.isUnavailable, converted.language == self.keyboardLanguage {
+            self.showResults(self.convert(converted.inputData), isUpdate: true)
         } else {
-            self.showResults(results, inputData: inputData, isUpdate: true)
+            self.showResults(converted, isUpdate: true)
         }
     }
 
     /// 裏の変換が終わり、結果を反映するまで待つ
     @MainActor func waitForSentences() async {
-        await self.sentenceConversion.waitUntilFinished()
+        await self.currentSentenceConversion?.waitUntilFinished()
     }
 
     /// 変換器の結果に、モデルが作った文を加えて表示する
     /// - Parameter isUpdate: 入力は変わらず、モデルの文だけが変わったかどうか
-    @MainActor private func showResults(_ results: ConversionResult, inputData: ComposingText, isUpdate: Bool = false) {
-        var results = results
-        results.mainResults = self.reorder(self.addingSentences(to: results.mainResults, inputData: inputData), inputData: inputData)
+    @MainActor private func showResults(_ converted: ConvertedInput, isUpdate: Bool = false) {
+        let inputData = converted.inputData
+        var results = converted.results
+        results.mainResults = self.reorder(self.addingSentences(to: results.mainResults, inputData: inputData, language: converted.language), inputData: inputData, language: converted.language)
 
         // 表示を更新する
         if !self.isSelected {
             if liveConversionEnabled {
                 let liveConversionText = self.liveConversionManager.updateWithNewResults(inputData, results.mainResults, firstClauseResults: results.firstClauseResults, convertTargetCursorPosition: inputData.convertTargetCursorPosition, convertTarget: inputData.convertTarget)
-                self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: liveConversionText)
+                if !isUpdate {
+                    self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: liveConversionText)
+                } else if liveConversionText != self.displayedTextManager.displayedLiveConversionText {
+                    self.displayedTextManager.replaceLiveConversionText(with: liveConversionText)
+                }
             } else if !isUpdate {
                 self.displayedTextManager.updateComposingText(composingText: self.composingText, newLiveConversionText: nil)
             }
@@ -1376,13 +1423,15 @@ final class InputManager {
 
         if let updateResult {
             updateResult { model in
-                model.setResults(RelativeDateExpression.inserting(into: results.mainResults, inputData: inputData))
-                if !isUpdate {
-                    model.resetSupplementaryCandidates()
+                let candidates = RelativeDateExpression.inserting(into: results.mainResults, inputData: inputData)
+                if isUpdate {
+                    model.updateResults(candidates)
+                } else {
+                    model.setResults(candidates)
                 }
             }
             // 仮の文は変わることがあるので、文節を自動で確定するのは結果が出てからにする
-            if liveConversionEnabled, !(self.usesSentenceConversion && self.sentenceConversion.isProvisional), let firstClause = self.liveConversionManager.candidateForCompleteFirstClause() {
+            if liveConversionEnabled, converted.language == self.keyboardLanguage, !self.isSlidingToDelete(), !(self.usesSentenceConversion(language: converted.language) && self.sentenceConversion.isProvisional), let firstClause = self.liveConversionManager.candidateForCompleteFirstClause() {
                 debug("InputManager.setResult: Complete first clause", firstClause)
                 self.complete(candidate: firstClause)
             }

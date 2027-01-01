@@ -57,7 +57,7 @@ struct TipsHomeView: View {
         case .dateTime: DateLiteralSettingTipsView()
         case .contacts: UseContactInfoSettingTipsView()
         case .keyboardNotShown: KeyboardBehaviorIssueAfterInstallTipsView()
-        case .brokenInput: UseMarkedTextTipsView()
+        case .brokenInput: BrokenInputTipsView()
         case .pasteDialog: PasteFromOtherAppsPermissionTipsView()
         case .contact: ContactView(title: article.title)
         }

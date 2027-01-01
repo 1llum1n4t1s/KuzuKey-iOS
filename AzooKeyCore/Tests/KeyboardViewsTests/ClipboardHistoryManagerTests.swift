@@ -16,7 +16,6 @@ struct ClipboardHistoryManagerTests {
         var hasStrings: Bool { strings?.isEmpty == false }
     }
 
-    /// 保存先を用意してテストし、終わったら元に戻す。保存にはフルアクセスが要る。
     private func withStorage(_ body: (_ directory: URL, _ userDefaults: UserDefaults) throws -> Void) throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -131,7 +130,6 @@ struct ClipboardHistoryManagerTests {
         }
     }
 
-    /// オフにして消した履歴が、別のプロセスの手元の一覧から書き戻されないこと
     @Test func removedHistoryIsNotWrittenBack() throws {
         try withStorage { directory, userDefaults in
             let config = Config(saveDirectory: directory)

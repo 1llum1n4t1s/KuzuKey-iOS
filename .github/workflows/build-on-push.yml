@@ -59,10 +59,14 @@ jobs:
           done
           iphone=$(xcrun simctl create kuzukey-ci-iphone 'iPhone 18 Pro')
           ipad=$(xcrun simctl create kuzukey-ci-ipad 'iPad mini (A17 Pro)')
+          ios26=$(xcrun simctl list runtimes available | sed -nE 's/^iOS 26.* - (com\.apple\.[^ ]+)$/\1/p' | tail -n 1)
+          iphone26=$(xcrun simctl create kuzukey-ci-iphone 'iPhone 17 Pro' "$ios26")
           echo "IPHONE_ID=$iphone" >> "$GITHUB_ENV"
+          echo "IPHONE_26_ID=$iphone26" >> "$GITHUB_ENV"
           echo "IPAD_ID=$ipad" >> "$GITHUB_ENV"
           # 起動はビルドの間に済ませる
           xcrun simctl boot "$iphone"
+          xcrun simctl boot "$iphone26"
           xcrun simctl boot "$ipad"
 
       - name: Release build
@@ -104,6 +108,7 @@ jobs:
         run: |
           xcodebuild test -project azooKey.xcodeproj -scheme azooKeyTests \
             -destination "platform=iOS Simulator,id=$IPHONE_ID" \
+            -destination "platform=iOS Simulator,id=$IPHONE_26_ID" \
             -derivedDataPath "$DERIVED_DATA/extension" \
             -resultBundlePath TestResults/azooKeyTests.xcresult \
             -collect-test-diagnostics never \
@@ -126,7 +131,7 @@ jobs:
       - name: Delete simulators
         if: always()
         run: |
-          for id in ${IPHONE_ID:-} ${IPAD_ID:-}; do
+          for id in ${IPHONE_ID:-} ${IPHONE_26_ID:-} ${IPAD_ID:-}; do
             xcrun simctl shutdown "$id" || true
             xcrun simctl delete "$id"
           done
@@ -181,10 +186,20 @@ jobs:
             -destination 'platform=macOS'
 
   simulator_tests:
-    name: Layout and Extension Tests
+    name: Simulator Tests (${{ matrix.name }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: xcode-27
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: keyboard
+            scheme: KeyboardLayoutTests
+            signing: CODE_SIGNING_ALLOWED=NO
+          - name: extension
+            scheme: azooKeyTests
+            signing: CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
     defaults:
       run:
         shell: bash
@@ -199,45 +214,33 @@ jobs:
           xcode-version: "27.3"
 
       - name: Fetch the Zenzai model
+        if: matrix.name == 'extension'
         run: bash Tools/zenz-model/fetch.sh
 
       - name: Cache DerivedData
         uses: actions/cache@v6
         with:
           path: DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-simulator-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-${{ matrix.name }}-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-simulator-tests-
+            ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-${{ matrix.name }}-tests-
 
-      - name: Run keyboard regression tests
+      - name: Run tests
         run: |
           mkdir -p TestResults
-          xcodebuild test -project azooKey.xcodeproj -scheme KeyboardLayoutTests \
+          xcodebuild test -project azooKey.xcodeproj -scheme ${{ matrix.scheme }} \
             -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
-            -derivedDataPath DerivedData/keyboard \
-            -resultBundlePath TestResults/keyboard.xcresult \
+            -derivedDataPath DerivedData \
+            -resultBundlePath TestResults/tests.xcresult \
             -collect-test-diagnostics never \
             -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=NO | tee TestResults/keyboard.log
-
-      # 上のテストの生成物を使い回すとパッケージのリンクに失敗するので、置き場所を分ける
-      - name: Run keyboard extension tests
-        if: ${{ !cancelled() }}
-        run: |
-          mkdir -p TestResults
-          xcodebuild test -project azooKey.xcodeproj -scheme azooKeyTests \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
-            -derivedDataPath DerivedData/extension \
-            -resultBundlePath TestResults/azooKeyTests.xcresult \
-            -collect-test-diagnostics never \
-            -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= | tee TestResults/azooKeyTests.log
+            ${{ matrix.signing }} | tee TestResults/tests.log
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: simulator-test-results
+          name: simulator-test-results-${{ matrix.name }}
           path: TestResults
           if-no-files-found: warn
           retention-days: 14
@@ -270,8 +273,9 @@ jobs:
         with:
           xcode-version: "26.3"
 
-      - name: Cache DerivedData
-        uses: actions/cache@v6
+      - name: Restore DerivedData
+        id: derived-data
+        uses: actions/cache/restore@v6
         with:
           path: DerivedData
           key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-ui-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
@@ -300,6 +304,7 @@ jobs:
           print(next(device["udid"] for device in devices if device["name"] == os.environ["DEVICE_NAME"]))
           ')
           xcrun simctl bootstatus "$device_id" -b
+          xcrun simctl spawn "$device_id" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
           echo "DEVICE_ID=$device_id" >> "$GITHUB_ENV"
 
       - name: Run app UI tests
@@ -312,6 +317,13 @@ jobs:
             -only-testing:azooKeyUITests/LayoutAdaptationUITests \
             -collect-test-diagnostics never \
             -parallel-testing-enabled NO | tee TestResults/app.log
+
+      - name: Save DerivedData
+        if: matrix.name == 'iPhone' && steps.derived-data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: DerivedData
+          key: ${{ steps.derived-data.outputs.cache-primary-key }}
 
       - name: Upload UI test results
         if: always()

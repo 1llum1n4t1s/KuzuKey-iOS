@@ -1,7 +1,6 @@
 import AzooKeyUtils
 import SwiftUI
 
-/// 追加したキーボードへ切り替える手順。KuzuKeyが開いたら完了を知らせる。
 struct SwitchKeyboardStepView: View {
     @Environment(OnboardingState.self) private var onboarding
     @State private var text = ""

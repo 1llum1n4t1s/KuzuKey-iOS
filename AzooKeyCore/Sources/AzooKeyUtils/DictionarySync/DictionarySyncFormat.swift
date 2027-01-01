@@ -1,9 +1,6 @@
 import CryptoKit
 import Foundation
 
-/// 同期フォルダーに置くファイルの形式。Windows 版（KuzuKey の `user-dictionary-sync`）と同じ版1。
-///
-/// ほかの端末のファイルは信頼せず、大きさ・件数・文字数の上限を付けて読み、使えない行だけを捨てる。
 enum DictionarySyncFormat {
     static let deviceFormat = "kuzukey-user-dictionary-sync"
     static let recordFormat = "kuzukey-user-dictionary-sync-state"
@@ -29,7 +26,6 @@ enum DictionarySyncFormat {
         var by: String
     }
 
-    /// 1行が読めなくても、ほかの行を使えるようにする
     struct MaybeLine: Decodable {
         var line: Line?
 
@@ -102,7 +98,6 @@ enum DictionarySyncFormat {
         return data
     }
 
-    /// 状態の指紋。端末と全部の記録で決まり、書いた時刻などには依らない。
     static func digest(device: String, state: SyncState) throws -> String {
         var hasher = SHA256()
         hasher.update(data: Data((device + "\n").utf8))
@@ -157,7 +152,6 @@ enum DictionarySyncFormat {
         return (key, .init(comment: comment, deleted: deleted, stamp: .init(at: line.at, seq: seq, by: line.by)))
     }
 
-    /// 読みと語句を整える。Windows 版で使えない語（読みがひらがな・長音・中黒以外、空、長すぎる、制御文字）は`nil`
     static func key(reading: String, word: String) -> SyncKey? {
         var scalars = String.UnicodeScalarView()
         for scalar in trimmed(reading).unicodeScalars {

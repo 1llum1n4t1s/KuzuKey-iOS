@@ -101,7 +101,7 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                                             .accessibilityLabel(accessibilityLabel ?? name)
                                     }
                                 }
-                                .buttonStyle(ResultButtonStyle<Extension>(height: 18, hitHeight: 44, hitInsets: .init(top: 0, leading: 4, bottom: 0, trailing: 4)))
+                                .buttonStyle(ResultButtonStyle<Extension>(height: 18, hitHeight: 44, hitInsets: .init(top: 0, leading: 4, bottom: 0, trailing: 4)) { variableStates.candidatePressDidChange($0, id: datum.id, action: action) })
                                 .contextMenu {
                                     ResultContextMenuView(candidate: datum.candidate, displayResetLearningButton: Extension.SettingProvider.canResetLearningForCandidate)
                                 }

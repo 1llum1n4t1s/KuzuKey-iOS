@@ -25,6 +25,7 @@ open class UserActionManager: @unchecked Sendable {
     @MainActor open func notifyKeyboardTextFieldDidEdit(variableStates: VariableStates) {}
     /// 削除の取り消し。消した文字を、大文字の固定などで変えずに戻す。
     @MainActor open func undoDeletion(_ action: ActionType, variableStates: VariableStates) {}
+    @MainActor open func candidatePressDidEnd() {}
     /// 削除キーを左へ滑らせたときに消せる範囲と、それが選択した文字列かどうか。範囲はカーソルに近い順に並べる。
     @MainActor open func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) { ([], false) }
     /// 滑らせて選んだ、先頭から`count`個の範囲を消す。`units`を調べた後に本文が変わっていたら、何も消さない。

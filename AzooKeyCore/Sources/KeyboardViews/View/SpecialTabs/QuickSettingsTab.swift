@@ -1,7 +1,6 @@
 import KeyboardThemes
 import SwiftUI
 
-/// よく変える設定を、本体アプリを開かずに切り替えるタブ。下の段で分類を選ぶ。
 @MainActor
 struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(VariableStates.self) private var variableStates
@@ -111,7 +110,6 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
         .frame(height: footerHeight)
     }
 
-    /// 使えない項目がある分類では、許可の手順がある画面へ直接移す
     private var settingsAppLink: some View {
         let needsFullAccess = !SemiStaticStates.shared.hasFullAccess
             && toggles.contains { $0.section == section && $0.requiresFullAccess }
@@ -233,7 +231,6 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
     }
 }
 
-/// 使えない項目でも、理由の文字は読める濃さのままにする。`.plain` は全体を薄くするので使わない。
 private struct QuickToggleButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label

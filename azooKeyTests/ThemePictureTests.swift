@@ -7,7 +7,6 @@ import UIKit
 extension KeyboardExtensionTests {
     @MainActor
     struct ThemePictureTests {
-        /// 外した画像を、端末に残さないこと
         @Test func removedPictureIsDeletedFromTheDevice() throws {
             var manager = ThemeIndexManager.load()
             var theme = AzooKeySpecificTheme.default

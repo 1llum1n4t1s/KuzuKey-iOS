@@ -3,7 +3,6 @@ import SwiftUI
 import SwiftUIUtils
 
 public extension AzooKeyTheme {
-    /// 通常キーの色に合わせて選ぶ、押したキーの色。`base`の色のままか`base`の色に戻したときは、`base`に決めてある色を使う。
     func suitablePushedKeyFillColor(base: Self) -> ColorData {
         if normalKeyFillColor == base.normalKeyFillColor {
             return base.pushedKeyFillColor

@@ -3,10 +3,9 @@ import KeyboardViews
 import SwiftUI
 import SwiftUtils
 
-/// 設定画面に並ぶ項目。分類の画面と検索結果は、どちらもこの一覧から作る。
 enum SettingsItem: String, Hashable, Identifiable {
     case japaneseLayout, englishLayout, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, nextCandidateKey
-    case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset, markedText
+    case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset
     case userDictionary, dictionarySync, osUserDictionary, contactImport, additionalDictionary
     case keyboardFont, resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
     case tips, contact, contribution, version, updateHistory, urlScheme, privacyPolicy, termsOfService, sourceCode, licenses
@@ -30,7 +29,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .typographyLetter: TypographyLetter.title
         case .learning: LearningTypeSetting.title
         case .learningReset: "学習のリセット"
-        case .markedText: MarkedTextSettingKey.title
         case .userDictionary: "KuzuKeyのユーザ辞書"
         case .dictionarySync: "ほかの端末との同期"
         case .osUserDictionary: UseOSUserDict.title
@@ -56,7 +54,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         }
     }
 
-    /// 項目名に出てこない言い方でも見つかるようにする検索語。
     private var keywords: [String] {
         switch self {
         case .japaneseLayout, .englishLayout: ["キーボードの種類", "レイアウト", "配列", "入力方式", "フリック", "ローマ字", "にほんご", "えいご", "layout", "flick", "qwerty"]
@@ -73,7 +70,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .typographyLetter: ["フォント", "太字", "タイポグラフィ", "そうしょく", "font"]
         case .learning: ["がくしゅう", "履歴", "learning"]
         case .learningReset: ["がくしゅう", "履歴", "消去", "削除", "reset"]
-        case .markedText: ["下線", "Webアプリ", "不具合", "ほご"]
         case .userDictionary, .osUserDictionary: ["単語登録", "たんごとうろく", "じしょ", "dictionary"]
         case .dictionarySync: ["どうき", "クラウド", "共有", "バックアップ", "フォルダー", "iCloud Drive", "OneDrive", "Google ドライブ", "Google Drive", "ログイン", "Windows", "パソコン", "PC", "連絡先", "iOSのユーザ辞書", "sync"]
         case .contactImport: ["れんらくさき", "氏名", "人名", "知り合い", "フルアクセス", "contacts"]
@@ -94,7 +90,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         }
     }
 
-    /// フルアクセスがなくても、キーボードの中の設定のパネルで変えられる項目。
     var isChangeableInKeyboard: Bool {
         switch self {
         case .japaneseLayout, .englishLayout, .flickOnly, .flickGuide, .qwertyNumberRow, .deleteKeyFlick, .nextCandidateKey,
@@ -105,7 +100,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         }
     }
 
-    /// 端末や現在の入力方法に関係のない項目は出さない。
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
         case .flickOnly, .flickGuide, .flickSensitivity:
@@ -123,7 +117,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         }
     }
 
-    /// 空白で区切った語を、すべて含むかどうか。`headings`には、項目が入っている分類と見出しを渡す。
     @MainActor func matches(_ query: String, headings: [LocalizedStringResource]) -> Bool {
         let targets = (([title] + headings).map { String(localized: $0) } + keywords).map(Self.normalize)
         return query.split(whereSeparator: \.isWhitespace).allSatisfy { word in
@@ -132,7 +125,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         }
     }
 
-    /// ひらがなとカタカナ、大文字と小文字、全角と半角の違いを無視して比べる。
     private static func normalize(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .widthInsensitive], locale: .current).toKatakana()
     }

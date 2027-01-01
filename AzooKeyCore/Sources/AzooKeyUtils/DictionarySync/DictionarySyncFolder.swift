@@ -1,16 +1,13 @@
 import Foundation
 
-/// 利用者が選んだ同期フォルダー。クラウドストレージのアプリを待つことがあるので、読み書きは画面の外で行う。
 public struct DictionarySyncFolder: Sendable {
     public enum Failure: Error {
-        /// フォルダーが無いか、開けない
         case missing
         case unwritable
     }
 
     public struct Contents: Sendable {
         public var files: [DictionarySyncFile]
-        /// 作り直した、フォルダーを覚えておくためのデータ
         public var renewedBookmark: Data?
     }
 
@@ -60,8 +57,6 @@ public struct DictionarySyncFolder: Sendable {
         }
     }
 
-    /// Windows 版と同じ置き場。置き場の中を選んだときも、同じ場所を使う
-    /// - Parameter contains: 選んだフォルダーに、この名前のものがあるか
     static func directory(for base: URL, contains: (String) throws -> Bool) rethrows -> URL {
         let parent = base.deletingLastPathComponent().lastPathComponent
         if base.lastPathComponent.lowercased() == "userdictionary", parent.lowercased() == "kuzukey" {
@@ -74,7 +69,6 @@ public struct DictionarySyncFolder: Sendable {
         return base.appendingPathComponent("KuzuKey", isDirectory: true).appendingPathComponent("UserDictionary", isDirectory: true)
     }
 
-    /// 置き場にある名前から、読むファイルの名前を求める。同期アプリが作る競合のコピーも読む
     static func deviceFileName(for name: String) -> String? {
         var name = name
         if name.hasPrefix("."), name.hasSuffix(".icloud") {
@@ -147,7 +141,6 @@ public struct DictionarySyncFolder: Sendable {
         }
     }
 
-    /// クラウドストレージのアプリと調整しながらの読み書き。応答がなければ、決めた時間で諦める
     private final class Session {
         private let coordinator: NSFileCoordinator
         private let deadline: Date
@@ -165,7 +158,6 @@ public struct DictionarySyncFolder: Sendable {
             cancellation.cancel()
         }
 
-        /// フォルダーがあるか。中身のダウンロードは待たない。確かめられないときは失敗にする
         func hasDirectory(_ url: URL) throws -> Bool {
             do {
                 return try read(url, options: .immediatelyAvailableMetadataOnly) {
@@ -215,7 +207,6 @@ public struct DictionarySyncFolder: Sendable {
 }
 
 private extension CocoaError {
-    /// 時間切れか、クラウドストレージにつながらないだけで、後で成功することがあるか
     var isTemporary: Bool {
         code == .userCancelled || code == .ubiquitousFileUbiquityServerNotAvailable
     }

@@ -1,7 +1,5 @@
 import SwiftUI
 
-/// 削除キーを左へ滑らせている間、バーに出す消す範囲の見本。
-/// 入力欄の文字には取り消し線を引けないので、ここで見せる。
 struct SlidingDeletionPreview<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     let deletion: SlidingDeletion
     let height: CGFloat
@@ -11,7 +9,6 @@ struct SlidingDeletionPreview<Extension: ApplicationSpecificKeyboardViewExtensio
         Text(verbatim: text.replacing(#/\R/#, with: "↵"))
     }
 
-    /// 「全部」は、見えていない前後の文字も消す。一部の文字だけを見せると、残りが消えないように見える。
     private var deletesWholeField: Bool {
         deletion.deletesAll && !deletion.isSelection
     }
@@ -45,7 +42,6 @@ struct SlidingDeletionPreview<Extension: ApplicationSpecificKeyboardViewExtensio
     }
 }
 
-/// 削除キーを滑らせている間、消す範囲の見本に替える。元の表示の状態は保つ。
 struct SlidingDeletionPreviewModifier<Extension: ApplicationSpecificKeyboardViewExtension>: ViewModifier {
     let height: CGFloat
     @Environment(VariableStates.self) private var variableStates

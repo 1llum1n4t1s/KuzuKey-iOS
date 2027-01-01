@@ -35,7 +35,7 @@ func missingAttributes(in source: String) -> [Line] {
             parents.removeLast()
         }
         if let type = parents.last, let match = type.text.firstMatch(of: #/\b(?:struct|class|actor|enum|extension)\s+([\w.]+)/#) {
-            if match.1.hasSuffix("Tests") || line.text.hasPrefix("@Test") {
+            if match.1.hasSuffix("Tests") || match.1.hasSuffix("Test") || line.text.hasPrefix("@Test") {
                 testTypes.insert(type.number)
             }
             if line.text.contains(#/\bfunc\s/#), !line.text.hasPrefix("//") {

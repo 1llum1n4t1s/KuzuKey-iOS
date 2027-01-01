@@ -3,7 +3,6 @@ import Foundation
 import Testing
 
 struct DictionarySyncDriveTests {
-    /// 通信の代わりに、決めた応答を返し、届いた要求を覚える
     private actor Server {
         typealias Reply = (status: Int, body: String, headers: [String: String])
 
@@ -35,8 +34,6 @@ struct DictionarySyncDriveTests {
     }
 
     private static let session = ["Location": "https://www.googleapis.com/upload/session"]
-
-    // MARK: ログイン
 
     @Test func signInAsksOnlyForFilesMadeByTheApp() throws {
         let attempt = GoogleDriveAuthorization.Attempt()
@@ -95,8 +92,6 @@ struct DictionarySyncDriveTests {
         #expect(await server.requests.count == 4)
     }
 
-    // MARK: 読む
-
     @Test func loadReadsEveryPageAndKeepsFilesWithTheSameName() async throws {
         let server = Server { request, _ in
             guard request.url?.path() == "/drive/v3/files" else {
@@ -129,8 +124,6 @@ struct DictionarySyncDriveTests {
         }
     }
 
-    // MARK: 書く
-
     @Test func publishRewritesTheKnownFile() async throws {
         let server = Server { request, _ in
             switch request.httpMethod {
@@ -146,7 +139,6 @@ struct DictionarySyncDriveTests {
         #expect(await server.requests.first { $0.httpMethod == "PUT" }?.httpBody == Data("abc".utf8))
     }
 
-    /// Windows版のフォルダー方式が作る`KuzuKey`と重ならないようにする。変えられなくても、辞書は送れている
     @Test(arguments: [200, 503]) func publishRenamesOnlyTheFolderNamedByAnOlderVersion(status: Int) async throws {
         let server = Server { request, _ in
             switch (request.httpMethod, request.url?.path()) {
@@ -190,7 +182,6 @@ struct DictionarySyncDriveTests {
         }
     }
 
-    /// 画面に「つながりませんでした」と出せる失敗にする
     @Test func unexpectedStatusIsReportedAsUnavailable() async {
         let server = Server { request, _ in
             request.url?.path() == "/token" ? nil : (400, "", [:])

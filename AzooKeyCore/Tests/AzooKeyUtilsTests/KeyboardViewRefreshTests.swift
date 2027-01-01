@@ -5,7 +5,6 @@ import Testing
 import UIKit
 
 extension KeyboardSceneTests {
-    /// 状態や設定が変わったときに、表示中のキーボードが描き直されることを確かめる
     @MainActor
     struct KeyboardViewRefreshTests {
         private struct CandidateMock: ResultViewItemData {

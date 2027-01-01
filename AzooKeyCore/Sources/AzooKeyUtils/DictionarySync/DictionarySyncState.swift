@@ -1,8 +1,5 @@
 import Foundation
 
-/// 語の同一性。Windows 版と同じく、読み・語句・品詞が同じなら同じ語とする。
-///
-/// `String`の比較は、合成済みの文字と結合文字の並びを同じとみなす。Windows 版はバイト列で比べるので、合わせる。
 struct SyncKey: Hashable, Comparable, Sendable {
     var reading: String
     var word: String
@@ -10,7 +7,6 @@ struct SyncKey: Hashable, Comparable, Sendable {
 
     private var fields: [String] { [reading, word, pos] }
 
-    /// 品詞を除いたもの。iPhone の1つの単語は、複数の品詞を持つことがある
     var wordOnly: Self { .init(reading: reading, word: word) }
 
     static func == (lhs: Self, rhs: Self) -> Bool {
@@ -31,7 +27,6 @@ struct SyncKey: Hashable, Comparable, Sendable {
     }
 }
 
-/// 記録の新しさ。時刻（ミリ秒）、同じ時刻の中の連番、書いた端末の順に比べる。
 struct SyncStamp: Comparable, Sendable {
     var at: UInt64
     var seq: UInt32
@@ -42,13 +37,11 @@ struct SyncStamp: Comparable, Sendable {
     }
 }
 
-/// 1語の値。削除した語は、ほかの端末に伝えるために印を残す。
 struct SyncEntry: Equatable, Sendable {
     var comment: String
     var deleted: Bool
     var stamp: SyncStamp
 
-    /// 刻印が同じときも内容で決めて、取り込む順序で結果が変わらないようにする
     func beats(_ other: Self) -> Bool {
         if stamp != other.stamp {
             return stamp > other.stamp
@@ -60,12 +53,10 @@ struct SyncEntry: Equatable, Sendable {
     }
 }
 
-/// 見た最大の刻印を持つ時計。端末の時計が戻っても、新しい刻印は前のものより大きくなる。
 struct SyncClock: Codable, Equatable, Sendable {
     var at: UInt64 = 0
     var seq: UInt32 = 0
 
-    /// これより先の時刻（西暦2200年）は、端末の時計の狂いではなく壊れた値とみなす。合わせると、この端末の刻印も使えない値になる
     private static let maxObserved: UInt64 = 7_258_118_400_000
     static let maxSeq = UInt32.max / 2
 
@@ -87,7 +78,6 @@ struct SyncClock: Codable, Equatable, Sendable {
     }
 }
 
-/// 全部の語と、削除の印。合成は、どの順に取り込んでも同じ結果になる。
 struct SyncState: Equatable, Sendable {
     static let maxTombstones = 100_000
 
@@ -97,7 +87,6 @@ struct SyncState: Equatable, Sendable {
         entries.sorted { $0.key < $1.key }
     }
 
-    /// 生きている語の品詞を、語ごとにまとめたもの
     var livePartsOfSpeech: [SyncKey: Set<String>] {
         entries.reduce(into: [:]) { result, item in
             if !item.value.deleted {
@@ -118,10 +107,6 @@ struct SyncState: Equatable, Sendable {
         }
     }
 
-    /// 置き場に書く内容。削除の印は、置き場のどのファイルにもその語が無ければ書かない。
-    ///
-    /// 前の置き場に流した連絡先の名前を、新しい置き場に書かないようにする。ほかの端末で消された名前は利用者が消した語と見分けられないので、
-    /// どの語の印も同じに扱う。印は端末の記録に残すので、後からその語が現れたら書く
     func published(knownKeys: Set<SyncKey>) -> Self {
         .init(entries: entries.filter { !$0.value.deleted || knownKeys.contains($0.key) })
     }

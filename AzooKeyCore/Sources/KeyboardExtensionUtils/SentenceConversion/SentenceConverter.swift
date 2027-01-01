@@ -1,45 +1,26 @@
 import Foundation
 
-/// 読みの全体を、モデルだけで文に変換する。
-///
-/// 1. いちばん確率の高い文字を順に選んで、文を1つ作る。
-/// 2. 迷った文字ごとに、別の文字を選んだときの続きを、元の文に合流するところまで作る。
-/// 3. 差し替えたほうが、読みに合い、日本語の文章としても自然なら差し替える。自然さは、同じモデルに読みを見せずに測る。
-///
-/// 差し替えは前後の数文字だけで比べるので、文が長くても、打つたびに計算するのは打った所の近くだけで済む。
-/// 辞書を使わないので、辞書の語の組み合わせでは作れない文も出せる。
 public final class SentenceConverter {
     public struct Configuration: Sendable {
-        /// 返す文の数の上限
         public var count = 5
-        /// 確率の対数が元の文よりこれだけ低くなる差し替えは、試さない
         public var margin: Float = 4
-        /// 文章としての自然さの重み
         public var fluencyWeight: Float = 0.8
-        /// 差し替えた後、これだけ同じ文字が続いたら、元の文に合流したとみなす
         public var mergeLength = 2
-        /// 自然さを比べるときに含める、差し替えた部分の後の文字の数
         public var fluencyLookahead = 10
-        /// 点の差がこれより大きければ、差がはっきりしているとみなす
         public var clearDifference: Float = 2
-        /// 変換する読みの長さの上限
         public var maxReadingLength = 90
-        /// 使う左側の文章の長さの上限
-        public var maxContextLength = 20
+        public var maxContextLength = 40
 
         public init() {}
     }
 
     public struct Conversion: Sendable {
-        /// 良い順に並べた文。変換できないときは空
         public var sentences: [String]
-        /// 差し替えを全部調べたかどうか
         public var isComplete: Bool
     }
 
     private typealias Token = SentenceModel.Token
 
-    /// 1つの文と、文字ごとの予測。`tokens` の最後は文の終わりの記号
     private struct Sentence {
         var tokens: [Token] = []
         var predictions: [SentenceModel.Prediction] = []
@@ -49,11 +30,9 @@ public final class SentenceConverter {
         }
     }
 
-    /// 文の `range` を `tokens` に差し替える
     private struct Edit {
         var range: Range<Int>
         var tokens: [Token]
-        /// 読みから作る確率の対数の差
         var score: Float
         var total: Float = 0
     }
@@ -63,11 +42,8 @@ public final class SentenceConverter {
         var token: Token
     }
 
-    /// 差し替えを試した結果。打つたびに同じ計算をしないように残す
     private struct CachedEdit {
-        /// 合流しなかったときは nil
         var edit: Edit?
-        /// 差し替えられる側の、合流した所までの文字
         var original: [Token]
     }
 
@@ -95,19 +71,14 @@ public final class SentenceConverter {
 
     private let model: SentenceModel
     private let configuration: Configuration
-    /// モデルに読み込み済みの、変換の指示
     private var loadedPrompt: [SentenceModel.Token] = []
-    /// 前の変換の結果。1字増えたときの下書きに使う
     private var draft: [SentenceModel.Token] = []
-    /// 自然さを測るために読み込み済みの文（左側の文章を含む）と、2つ目からの1字ごとの点
     private var scoredSentence: [SentenceModel.Token] = []
     private var sentenceScores: [Float] = []
-    /// 残した計算が使える、読みと左側の文章
     private var cachedReading = ""
     private var cachedContext = ""
     private var edits: [EditKey: CachedEdit] = [:]
     private var fluencies: [FluencyKey: CachedFluency] = [:]
-    /// 調べ残した差し替えがあるかどうか
     private var hasSkippedEdits = false
 
     public init?(modelURL: URL, threads: Int? = nil, configuration: Configuration = .init()) {
@@ -118,10 +89,6 @@ public final class SentenceConverter {
         self.configuration = configuration
     }
 
-    /// - Parameters:
-    ///   - reading: カタカナの読み
-    ///   - budget: これより長くかかったら、残りの差し替えは試さない
-    ///   - isCancelled: 途中で true になったら、残りの差し替えは試さない
     public func convert(reading: String, leftContext: String, budget: Duration, isCancelled: () -> Bool = { false }) -> Conversion {
         let deadline = ContinuousClock.now + budget
         self.hasSkippedEdits = false
@@ -142,14 +109,12 @@ public final class SentenceConverter {
         let edits = self.scoredEdits(of: sentence, promptLength: prompt.count, context: context) {
             isCancelled() || ContinuousClock.now >= deadline
         }
-        // 良くなる差し替えを、重ならないように全部使う
         var applied: [Edit] = []
         for edit in edits where edit.total > 0 && !applied.contains(where: { $0.range.overlaps(edit.range) }) {
             applied.append(edit)
         }
         let best = Self.apply(applied, to: sentence.tokens)
         self.draft = Array(sentence.tokens.dropLast())
-        // 2つ目からは、差し替えを1つだけ変えた文
         let others = edits.map { edit in
             let isApplied = applied.contains { $0.range == edit.range && $0.tokens == edit.tokens }
             let kept = applied.filter { !$0.range.overlaps(edit.range) }
@@ -165,12 +130,10 @@ public final class SentenceConverter {
         return Conversion(sentences: results, isComplete: !self.hasSkippedEdits)
     }
 
-    /// 空白と改行は、モデルが覚えている形に直す
     private static func normalize(_ text: String) -> String {
         text.replacingOccurrences(of: " ", with: "\u{3000}").replacingOccurrences(of: "\n", with: "")
     }
 
-    /// 読みの続きを打ったか、後ろを消したときだけ、残した計算を使う
     private func discardCacheIfNeeded(reading: String, context: String) {
         if context != self.cachedContext || !(reading.hasPrefix(self.cachedReading) || self.cachedReading.hasPrefix(reading)) {
             self.edits = [:]
@@ -192,10 +155,7 @@ public final class SentenceConverter {
         self.model.predictions(for: tokens, position: position, sequence: sequence, outputs: outputs, count: 4)
     }
 
-    /// 指示と、その続きの下書きをまとめて読み込み、指示の後と、下書きの1字ごとの後の予測を返す。
-    /// 指示は次の変換でも使うので、下書きの分だけ別の場所に移す
     private func load(prompt: [Token], draft: [Token]) -> [SentenceModel.Prediction]? {
-        // 最後の1つは、次の文字の予測を得るために必ず読み込む
         let common = min(zip(self.loadedPrompt, prompt).prefix { $0 == $1 }.count, prompt.count - 1)
         self.model.remove(sequence: Self.promptSequence, from: common)
         self.loadedPrompt = []
@@ -210,16 +170,13 @@ public final class SentenceConverter {
         return predictions
     }
 
-    /// いちばん確率の高い文字を順に選んで、文を作る。前の結果をまとめて読み込み、同じ文字を選ぶ間はその予測を使う
     private func greedySentence(prompt: [Token], limit: Int) -> Sentence? {
         guard prompt.count + limit < SentenceModel.capacity else {
             return nil
         }
         if prompt.count + limit + self.scoredSentence.count > SentenceModel.capacity * 3 / 4 {
-            // 全部の計算の途中の状態で、1つの置き場を分け合う
             self.resetFluency()
         }
-        // 読み込んだが、まだ使っていない文字と予測
         var guess = Array(self.draft.prefix(limit))
         guard let loaded = self.load(prompt: prompt, draft: guess) else {
             return nil
@@ -253,7 +210,6 @@ public final class SentenceConverter {
         return nil
     }
 
-    /// `tokens` の `index` の近くにある `token` の、後に続く文字
     private func continuation(after token: Token, near index: Int, in tokens: [Token], limit: Int) -> [Token] {
         for distance in [0, 1, -1, 2, -2, 3, -3] where tokens.indices.contains(index + distance) && tokens[index + distance] == token {
             return Array(tokens[(index + distance + 1)...].prefix(limit))
@@ -261,7 +217,6 @@ public final class SentenceConverter {
         return []
     }
 
-    /// 差し替えの候補を、良い順に返す
     private func scoredEdits(of sentence: Sentence, promptLength: Int, context: String, shouldStop: () -> Bool) -> [Edit] {
         var candidates: [(index: Int, token: Token, gap: Float)] = []
         for (index, prediction) in sentence.predictions.enumerated() {
@@ -286,7 +241,6 @@ public final class SentenceConverter {
                 }
                 edit = self.edit(at: candidate.index, to: candidate.token, gap: candidate.gap, in: sentence, promptLength: promptLength)
                 let end = min((edit?.range.upperBound ?? candidate.index) + self.configuration.mergeLength, sentence.tokens.count)
-                // 文の終わりの近くは、続きを打つと変わる
                 if end + 3 < sentence.tokens.count {
                     self.edits[key] = CachedEdit(edit: edit, original: Array(sentence.tokens[candidate.index ..< end]))
                 }
@@ -303,7 +257,6 @@ public final class SentenceConverter {
         return results.sorted { $0.total > $1.total }
     }
 
-    /// `index` の文字を `token` に変え、元の文に合流するまで続きを作る
     private func edit(at index: Int, to token: Token, gap: Float, in sentence: Sentence, promptLength: Int) -> Edit? {
         let original = sentence.tokens
         var tokens = [token]
@@ -342,7 +295,6 @@ public final class SentenceConverter {
         return nil
     }
 
-    /// `tokens` の最後の数文字が、`original` の `index` より後のどこと同じか
     private func mergePoint(of tokens: [Token], from index: Int, in original: [Token]) -> Int? {
         if tokens.last == self.model.eos {
             return original.count - 1
@@ -352,20 +304,17 @@ public final class SentenceConverter {
             return nil
         }
         let tail = tokens.suffix(length)
-        // 差し替える部分の長さは、元と大きくは変わらない
         let expected = index + tokens.count - length
         return ((index + 1) ..< max(index + 1, min(original.count - length, expected + 6)))
             .filter { original[$0 ..< $0 + length].elementsEqual(tail) }
             .min { abs($0 - expected) < abs($1 - expected) }
     }
 
-    /// 差し替えると、文章としての確率の対数がどれだけ増えるか
     private func fluencyDifference(of edit: Edit, in tokens: [Token], context: String, shouldStop: () -> Bool) -> Float? {
         let end = tokens.count - 1
         let lookahead = Array(tokens[edit.range.upperBound ..< max(edit.range.upperBound, min(edit.range.upperBound + self.configuration.fluencyLookahead, end))])
         let key = FluencyKey(prefix: Array(tokens[..<edit.range.lowerBound]), tokens: edit.tokens, original: Array(tokens[edit.range]))
         if let cached = self.fluencies[key], lookahead.starts(with: cached.lookahead) {
-            // 差がはっきりしているときは、続きが少し増えただけでは測り直さない
             let isClear = abs(edit.score + self.configuration.fluencyWeight * cached.difference) > self.configuration.clearDifference
             if lookahead.count == cached.lookahead.count || (isClear && cached.lookahead.count >= 2 && lookahead.count < cached.lookahead.count + 4) {
                 return cached.difference
@@ -395,13 +344,11 @@ public final class SentenceConverter {
         return after - before
     }
 
-    /// 読みを見せずに文を読み込み、1字ごとの確率を測る。前に測った文と頭が同じ部分は、計算し直さない
     private func loadFluency(_ sentence: [Token]) -> Bool {
         let common = zip(self.scoredSentence, sentence).prefix { $0 == $1 }.count
         guard common < sentence.count else {
             return true
         }
-        // 次の文字の予測を得るために、同じ部分の最後の1つから読み込む。文の最後の文字は読み込まなくてよい
         let start = max(common - 1, 0)
         self.model.remove(sequence: Self.fluencySequence, from: start)
         guard let scores = self.model.logProbabilities(of: Array(sentence[(start + 1)...]), after: [sentence[start]], position: start, sequence: Self.fluencySequence) else {

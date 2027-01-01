@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// アイコン、名前、中身の一行説明、今の値。一覧から画面へ移る行に使う。
 struct IconSummaryRow<Value: View>: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 

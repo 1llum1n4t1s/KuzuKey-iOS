@@ -1,7 +1,6 @@
 import KeyboardThemes
 import SwiftUI
 
-/// パネルのボタンとカードの地。選択中は枠線も付け、押している間は色だけを変える。
 struct PanelButtonBackground<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     var isSelected = false
     var isPressed = false

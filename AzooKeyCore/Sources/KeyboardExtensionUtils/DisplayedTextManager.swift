@@ -12,9 +12,8 @@ import UIKit
 
 /// UI側の入力中のテキストの更新を受け持つクラス
 final public class DisplayedTextManager {
-    public init(isLiveConversionEnabled: Bool, isMarkedTextEnabled: Bool) {
+    public init(isLiveConversionEnabled: Bool) {
         self.isLiveConversionEnabled = isLiveConversionEnabled
-        self.isMarkedTextEnabled = isMarkedTextEnabled
     }
     /// `convertTarget`に対応する文字列
     private(set) public var composingText: ComposingText = .init()
@@ -31,8 +30,6 @@ final public class DisplayedTextManager {
         self.textChangedCount
     }
 
-    /// marked textの有効化状態
-    private(set) var isMarkedTextEnabled: Bool
     private var proxy: (any UITextDocumentProxy)? {
         switch preferredTextProxy {
         case .main: return displayedTextProxy
@@ -72,7 +69,7 @@ final public class DisplayedTextManager {
     }
 
     @MainActor public func documentContextBeforeInput(ignoreComposition: Bool = false) -> String? {
-        if ignoreComposition, !self.isMarkedTextEnabled {
+        if ignoreComposition {
             if let leftText = self.proxy?.documentContextBeforeInput {
                 let possibleSuffix = self.displayedLiveConversionText ?? String(self.composingText.convertTargetBeforeCursor)
                 if leftText.hasSuffix(possibleSuffix) {
@@ -88,17 +85,8 @@ final public class DisplayedTextManager {
         }
     }
 
-    public var shouldSkipMarkedTextChange: Bool {
-        self.isMarkedTextEnabled && preferredTextProxy == .ikTextField && ikTextFieldProxy != nil
-    }
-
-    /// 自分でテキストを書き換えている途中かどうか。途中の通知では、まだMarkedTextが付いていないことがある
+    /// 自分でテキストを書き換えている途中かどうか
     private(set) public var isApplyingEdit = false
-
-    /// キーボード内の入力欄に、未確定の文字列がMarkedTextとして表示されているかどうか
-    @MainActor public var hasMarkedTextInKeyboardTextField: Bool {
-        (self.ikTextFieldProxy?.proxy as? any MarkedTextReportingProxy)?.hasMarkedText ?? false
-    }
 
     @MainActor private func applyEdit<T>(_ body: () -> T) -> T {
         let wasApplyingEdit = self.isApplyingEdit
@@ -123,21 +111,13 @@ final public class DisplayedTextManager {
     /// - note: この関数を呼んだ後に`updateSettings`を呼ぶと良い
     @MainActor public func stopComposition() {
         debug("DisplayedTextManager.stopComposition")
-        if self.isMarkedTextEnabled {
-            self.observeExpectedEdit(label: "unmarkText") {
-                self.proxy?.unmarkText()
-            }
-        } else {
-            // Do nothing
-        }
         self.composingText = .init()
         self.displayedLiveConversionText = nil
     }
 
     /// 設定を更新する
-    @MainActor public func updateSettings(isLiveConversionEnabled: Bool, isMarkedTextEnabled: Bool) {
+    @MainActor public func updateSettings(isLiveConversionEnabled: Bool) {
         self.isLiveConversionEnabled = isLiveConversionEnabled
-        self.isMarkedTextEnabled = isMarkedTextEnabled
     }
 
     /// カーソルを何カウント分動かせばいいか計算する
@@ -163,34 +143,6 @@ final public class DisplayedTextManager {
                 return -1
             }
         }
-    }
-
-    /// MarkedTextを更新する関数
-    /// この関数自体はisMarkedTextEnabledのチェックを行わない。
-    @MainActor private func updateMarkedText() {
-        let text = self.displayedLiveConversionText ?? self.composingText.convertTarget
-        let cursorPosition = self.displayedLiveConversionText.map(NSString.init(string:))?.length ?? NSString(string: String(self.composingText.convertTarget.prefix(self.composingText.convertTargetCursorPosition))).length
-        let before = self.observedTextState()
-        self.applyEdit {
-            self.proxy?.setMarkedText(text, selectedRange: NSRange(location: cursorPosition, length: 0))
-        }
-        let after = before.map {
-            self.observedStateByApplyingMarkedText(text, selectedRange: NSRange(location: cursorPosition, length: 0), to: $0)
-        }
-        self.expectedEditTracker.record(before: before, after: after)
-    }
-
-    @MainActor
-    private func observedStateByApplyingMarkedText(_ markedText: String, selectedRange: NSRange, to before: ObservedTextState) -> ObservedTextState {
-        let nsText = markedText as NSString
-        let cursorLocation = max(0, min(selectedRange.location, nsText.length))
-        let leftMarkedText = nsText.substring(to: cursorLocation)
-        let rightMarkedText = nsText.substring(from: cursorLocation)
-        return .init(
-            left: before.left + leftMarkedText,
-            center: "",
-            right: rightMarkedText + before.right
-        )
     }
 
     @MainActor
@@ -235,6 +187,13 @@ final public class DisplayedTextManager {
         }
         let offset = self.getActualOffset(count: count)
         self.observeExpectedEdit(label: "moveCursor(\(count) -> \(offset))") {
+            self.proxy?.adjustTextPosition(byCharacterOffset: offset)
+        }
+        self.textChangedCount += 1
+    }
+
+    @MainActor func moveCursor(utf16Offset offset: Int) {
+        self.observeExpectedEdit(label: "moveCursor(utf16Offset: \(offset))") {
             self.proxy?.adjustTextPosition(byCharacterOffset: offset)
         }
         self.textChangedCount += 1
@@ -344,32 +303,32 @@ final public class DisplayedTextManager {
 
     /// `composingText`を更新する
     @MainActor public func updateComposingText(composingText: ComposingText, newLiveConversionText: String?) {
-        if isMarkedTextEnabled {
-            self.composingText = composingText
-            self.displayedLiveConversionText = newLiveConversionText
-            self.updateMarkedText()
-        } else {
-            let oldDisplayedText = displayedLiveConversionText ?? self.composingText.convertTarget
-            let oldCursorPosition = displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
-            let newDisplayedText = newLiveConversionText ?? composingText.convertTarget
-            let newCursorPosition = newLiveConversionText?.count ?? composingText.convertTargetCursorPosition
-            self.composingText = composingText
-            self.displayedLiveConversionText = newLiveConversionText
-            // アップデートのアルゴリズム
-            // まず、カーソルをcomposingTextの右端に移動する
-            // ついで差分を計算し、必要な分だけ削除して修正する
-            // 最後にもう一度カーソルを動かす
-            let commonPrefix = oldDisplayedText.commonPrefix(with: newDisplayedText)
-            let delete = oldDisplayedText.count - commonPrefix.count
-            let input = newDisplayedText.suffix(newDisplayedText.count - commonPrefix.count)
+        let oldDisplayedText = displayedLiveConversionText ?? self.composingText.convertTarget
+        let oldCursorPosition = displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
+        let newDisplayedText = newLiveConversionText ?? composingText.convertTarget
+        let newCursorPosition = newLiveConversionText?.count ?? composingText.convertTargetCursorPosition
+        self.composingText = composingText
+        self.displayedLiveConversionText = newLiveConversionText
+        // アップデートのアルゴリズム
+        // まず、カーソルをcomposingTextの右端に移動する
+        // ついで差分を計算し、必要な分だけ削除して修正する
+        // 最後にもう一度カーソルを動かす
+        let commonPrefix = oldDisplayedText.commonPrefix(with: newDisplayedText)
+        let delete = oldDisplayedText.count - commonPrefix.count
+        let input = newDisplayedText.suffix(newDisplayedText.count - commonPrefix.count)
 
-            self.moveCursor(count: oldDisplayedText.count - oldCursorPosition)
-            self.rawDeleteBackward(count: delete)
-            self.observeExpectedEdit(label: "insertComposingText(\(String(input)))") {
-                self.proxy?.insertText(String(input))
-            }
-            self.moveCursor(count: newCursorPosition - newDisplayedText.count)
+        self.moveCursor(count: oldDisplayedText.count - oldCursorPosition)
+        self.rawDeleteBackward(count: delete)
+        self.observeExpectedEdit(label: "insertComposingText(\(String(input)))") {
+            self.proxy?.insertText(String(input))
         }
+        self.moveCursor(count: newCursorPosition - newDisplayedText.count)
+    }
+
+    @MainActor public func replaceLiveConversionText(with text: String) {
+        let count = self.textChangedCount
+        self.updateComposingText(composingText: self.composingText, newLiveConversionText: text)
+        self.textChangedCount = count
     }
 
     @MainActor public func updateComposingText(composingText: ComposingText, userMovedCount: Int, adjustedMovedCount: Int) -> Bool {
@@ -386,59 +345,44 @@ final public class DisplayedTextManager {
     }
 
     @MainActor public func updateComposingText(composingText: ComposingText, completedPrefix: String, isSelected: Bool) {
-        if isMarkedTextEnabled {
-            self.insertText(completedPrefix)
+        // (例１): [あいし|てる] (「あい」を確定)
+        // (削除): [|てる]
+        // (挿入): 愛[|てる]
+        // (挿入): 愛[し|てる]
+        // (移動): 愛[し|てる]
+        //
+        // (例２): [あい|してる] (「あい」を確定)
+        // (削除): [|してる]
+        // (挿入): 愛[|してる]
+        // (挿入): 愛[|してる]
+        // (移動): 愛[してる|]
+        // (例３): [愛してる|] (「愛してる」をライブ変換しており、そのまま確定)
+        // (何もしない)
+        defer {
             self.composingText = composingText
             self.displayedLiveConversionText = nil
-            self.updateMarkedText()
-        } else {
-            // (例１): [あいし|てる] (「あい」を確定)
-            // (削除): [|てる]
-            // (挿入): 愛[|てる]
-            // (挿入): 愛[し|てる]
-            // (移動): 愛[し|てる]
-            //
-            // (例２): [あい|してる] (「あい」を確定)
-            // (削除): [|してる]
-            // (挿入): 愛[|してる]
-            // (挿入): 愛[|してる]
-            // (移動): 愛[してる|]
-            // (例３): [愛してる|] (「愛してる」をライブ変換しており、そのまま確定)
-            // (何もしない)
-            defer {
-                self.composingText = composingText
-                self.displayedLiveConversionText = nil
-            }
-            // 選択中の残りの読みは画面にないので、選択範囲を置き換えるときに合わせて挿入する
-            if isSelected {
-                self.insertText(completedPrefix + composingText.convertTarget)
-                self.moveCursor(count: composingText.convertTargetCursorPosition - composingText.convertTarget.count)
-                return
-            }
-            // 例３のケース
-            if composingText.isEmpty && completedPrefix == self.displayedLiveConversionText {
-                return
-            }
-            // 必要なだけ削除を実行する
-            let count = self.displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
-            self.deleteBackward(count: count)
-            let delta = self.composingText.convertTarget.count - composingText.convertTarget.count
-            let cursorPosition = self.composingText.convertTargetCursorPosition - delta
-            self.insertText(completedPrefix + String(self.composingText.convertTargetBeforeCursor.suffix(cursorPosition)))
-            self.moveCursor(count: composingText.convertTargetCursorPosition - cursorPosition)
         }
+        // 選択中の残りの読みは画面にないので、選択範囲を置き換えるときに合わせて挿入する
+        if isSelected {
+            self.insertText(completedPrefix + composingText.convertTarget)
+            self.moveCursor(count: composingText.convertTargetCursorPosition - composingText.convertTarget.count)
+            return
+        }
+        // 例３のケース
+        if composingText.isEmpty && completedPrefix == self.displayedLiveConversionText {
+            return
+        }
+        // 必要なだけ削除を実行する
+        let count = self.displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
+        self.deleteBackward(count: count)
+        let delta = self.composingText.convertTarget.count - composingText.convertTarget.count
+        let cursorPosition = self.composingText.convertTargetCursorPosition - delta
+        self.insertText(completedPrefix + String(self.composingText.convertTargetBeforeCursor.suffix(cursorPosition)))
+        self.moveCursor(count: composingText.convertTargetCursorPosition - cursorPosition)
     }
 
     @MainActor
     public func updateComposingText(completedPrefix: String, composingText: ComposingText, newLiveConversionText: String?) {
-        if isMarkedTextEnabled {
-            self.insertText(completedPrefix)
-            self.composingText = composingText
-            self.displayedLiveConversionText = newLiveConversionText
-            self.updateMarkedText()
-            return
-        }
-
         let oldDisplayedText = self.displayedLiveConversionText ?? self.composingText.convertTarget
         let oldCursorPosition = self.displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
         let newDisplayedText = newLiveConversionText ?? composingText.convertTarget

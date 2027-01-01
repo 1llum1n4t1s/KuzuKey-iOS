@@ -46,6 +46,7 @@ final class LiveConversionManager {
         var count = 0
         while !data.isEmpty {
             var clause = Candidate.makePrefixClauseCandidate(data: data)
+            clause.isLearningTarget = newCandidate.isLearningTarget
             // ローマ字向けに補正処理を入れる
             if count == 0, let first = firstClauseCandidates.first(where: {$0.text == clause.text}) {
                 clause.composingCount = first.composingCount
@@ -142,7 +143,7 @@ final class LiveConversionManager {
         if let last = candidate.data.last, last.ruby.count < 2 {
             let ruby_hira = last.ruby.toHiragana()
             let newElement = DicdataElement(word: ruby_hira, ruby: last.ruby, lcid: last.lcid, rcid: last.rcid, mid: last.mid, value: last.adjustedData(0).value(), adjust: last.adjust)
-            var newCandidate = Candidate(text: candidate.data.dropLast().map {$0.word}.joined() + ruby_hira, value: candidate.value, composingCount: candidate.composingCount, lastMid: candidate.lastMid, data: candidate.data.dropLast() + [newElement])
+            var newCandidate = Candidate(text: candidate.data.dropLast().map {$0.word}.joined() + ruby_hira, value: candidate.value, composingCount: candidate.composingCount, lastMid: candidate.lastMid, data: candidate.data.dropLast() + [newElement], isLearningTarget: candidate.isLearningTarget)
             newCandidate.parseTemplate()
             debug(candidate, newCandidate)
             candidate = newCandidate

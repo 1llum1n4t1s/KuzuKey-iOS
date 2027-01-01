@@ -15,7 +15,6 @@ struct MultiTapInputTests {
         return characters
     }
 
-    /// 1打ごとに入力が反映されたものとして、表示される文字列を作る
     private func type(_ keys: [[String]], isUppercase: Bool = false, interval: TimeInterval = 0.2) -> String {
         var input = MultiTapInput()
         var text = ""
@@ -40,7 +39,6 @@ struct MultiTapInputTests {
         )
     }
 
-    /// フリックの文字のキーが、どれも文字を送れること
     @Test func everyLetterKeyOfTheFlickLayoutsHasACycle() throws {
         for (custard, tab) in [(Custard.flickJapanese, KeyboardTab.ExistentialTab.flick_hira), (.flickEnglish, .flick_abc)] {
             var count = 0
@@ -74,7 +72,6 @@ struct MultiTapInputTests {
         #expect(type([a, a, a, a]) == "A")
     }
 
-    /// 1回だけのシフトは1打目で外れるので、2打目は小文字の状態で押される
     @Test func cycleKeepsUppercaseAfterShiftTurnsOff() throws {
         let a = try key("a", tab: .flick_abc)
         var input = MultiTapInput()

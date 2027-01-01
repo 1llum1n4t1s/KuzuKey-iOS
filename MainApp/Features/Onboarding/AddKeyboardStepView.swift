@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// 「設定」アプリでキーボードを追加する手順。
 struct AddKeyboardStepView: View {
     @Environment(OnboardingState.self) private var onboarding
     @State private var showsFullAccess = false
@@ -61,7 +60,6 @@ struct AddKeyboardStepView: View {
     }
 }
 
-/// 「設定」アプリへ移る前に、フルアクセスをオンにするか決められるようにする。
 private struct FullAccessIntroductionView: View {
     @Environment(OnboardingState.self) private var onboarding
     @Environment(\.dismiss) private var dismiss

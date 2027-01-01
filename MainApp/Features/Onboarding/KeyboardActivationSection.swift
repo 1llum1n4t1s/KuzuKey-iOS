@@ -1,6 +1,5 @@
 import SwiftUI
 
-/// キーボードを追加していないときに、一覧の最初へ出す案内。
 struct KeyboardActivationSection: View {
     @Environment(OnboardingState.self) private var onboarding
 

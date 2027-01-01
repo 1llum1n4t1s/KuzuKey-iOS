@@ -1,7 +1,6 @@
 import CustardKit
 
 extension CustardInterfaceCustomKey {
-    /// カーソルを右へ動かすキー。左フリックで左へ動かし、長押しすると動かし続ける。
     static func flickMoveCursor() -> Self {
         .init(
             design: .init(label: .systemImage("arrow.right"), color: .special),

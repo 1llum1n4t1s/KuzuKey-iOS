@@ -17,7 +17,6 @@ struct SentenceCandidatesTests {
         SentenceCandidates.merging(sentences, into: candidates, reading: reading, composingCount: .surfaceCount(reading.count))
     }
 
-    /// 文節ごとの表記と読み
     private func clauses(_ sentence: String, reading: String) -> [String] {
         self.merge([sentence], reading: reading).first?.data.map { "\($0.word)/\($0.ruby)" } ?? []
     }
@@ -26,7 +25,6 @@ struct SentenceCandidatesTests {
         let candidates = [candidate([("厚い", "アツイ"), ("日", "ヒ")]), candidate([("暑い", "アツイ"), ("日", "ヒ")])]
         let result = merge(["暑い日", "熱い日"], into: candidates, reading: "あついひ")
         #expect(result.map(\.text) == ["暑い日", "熱い日", "厚い日"])
-        // 変換器の候補は語の情報ごと使って学習し、モデルだけが作った文は学習しない
         #expect(result[0].data.count == 2)
         #expect(result.map(\.isLearningTarget) == [true, false, true])
         #expect(result[1].reads(as: "あついひ"))
@@ -54,7 +52,6 @@ struct SentenceCandidatesTests {
         #expect(merge(["田仲に", "田中に"], into: [registered], reading: "たなかに").map(\.text) == ["田仲に", "田中に"])
         let learned = candidate([("田仲", "タナカ")], metadata: .isLearned)
         #expect(merge(["田中"], into: [learned], reading: "たなか").map(\.text) == ["田仲", "田中"])
-        // 語をつないだだけの学習では、モデルの文を優先する
         let joined = candidate([("田仲", "タナカ"), ("に", "ニ")], metadata: .isLearned)
         #expect(merge(["田中に"], into: [joined], reading: "たなかに").map(\.text) == ["田中に", "田仲に"])
     }

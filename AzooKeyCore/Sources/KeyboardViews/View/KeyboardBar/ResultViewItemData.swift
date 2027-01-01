@@ -82,6 +82,11 @@ public struct ResultModel {
         self.resetSupplementaryCandidates()
         self.updateResult.toggle()
     }
+    public mutating func updateResults(_ results: [any ResultViewItemData]) {
+        self.results = results.enumerated().map {ResultData(id: $0.offset, candidate: $0.element)}
+        self.predictionResults = []
+        self.selection = nil
+    }
     public mutating func setSearchResults(_ results: [any ResultViewItemData]) {
         self.searchResults = results.enumerated().map {ResultData(id: $0.offset, candidate: $0.element)}
         self.selection = nil
