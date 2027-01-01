@@ -3519,6 +3519,76 @@
         }
       }
     },
+    "機能を追加し、不具合を修正しました。" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added features and fixed bugs."
+          }
+        }
+      }
+    },
+    "「Zenzai」の変換がより正確になり、キーの入力を待たせなくなりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zenzai conversion is more accurate and no longer holds up your typing"
+          }
+        }
+      }
+    },
+    "ほかの端末とユーザ辞書を同期できるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now sync your user dictionary with other devices"
+          }
+        }
+      }
+    },
+    "キーボードの中で設定を変えられるパネルを追加しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added a panel for changing settings inside the keyboard"
+          }
+        }
+      }
+    },
+    "キーボードの文字の書体を選べるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now choose the font used on the keyboard"
+          }
+        }
+      }
+    },
+    "着せ替え「ホワイト」と「Claude Code 風」を追加しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Added the “White” and “Claude Code Style” themes"
+          }
+        }
+      }
+    },
+    "絵文字と記号のパネルを見直し、探しやすくしました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redesigned the emoji and symbol panels to make them easier to browse"
+          }
+        }
+      }
+    },
     "azooKeyを元に、KuzuKeyとして作り直しました。" : {
       "localizations" : {
         "en" : {

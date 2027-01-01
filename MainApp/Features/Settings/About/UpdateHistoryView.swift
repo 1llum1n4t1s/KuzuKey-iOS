@@ -12,6 +12,16 @@ import SwiftUI
 struct UpdateHistoryView: View {
     var body: some View {
         Form {
+            VersionView("1.0.1", releaseDate: "2027年01月01日") {
+                ParagraphView(String(localized: "機能を追加し、不具合を修正しました。")) {
+                    String(localized: "「Zenzai」の変換がより正確になり、キーの入力を待たせなくなりました")
+                    String(localized: "ほかの端末とユーザ辞書を同期できるようになりました")
+                    String(localized: "キーボードの中で設定を変えられるパネルを追加しました")
+                    String(localized: "キーボードの文字の書体を選べるようになりました")
+                    String(localized: "着せ替え「ホワイト」と「Claude Code 風」を追加しました")
+                    String(localized: "絵文字と記号のパネルを見直し、探しやすくしました")
+                }
+            }
             VersionView("1.0.0", releaseDate: "2026年12月26日") {
                 ParagraphView(String(localized: "azooKeyを元に、KuzuKeyとして作り直しました。")) {
                     String(localized: "キー配列、キーのすき間、文字の大きさを見直しました")
