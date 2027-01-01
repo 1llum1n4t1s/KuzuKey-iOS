@@ -63,7 +63,7 @@ KuzuKey は、オープンソースの azooKey（MIT License）をもとに開�
 ・変換の仕組みを作り直し、文の流れに合った漢字を選びやすくなりました。設定を変えなくても、最初から使えます。
 ・変換を待たずに、続けて文字を打てるようになりました。
 ・「いま」と打つと、現在の時刻が候補に出ます。
-・着せ替えに、真っ白な「ホワイト」と、暗い地にオレンジの「Claude Code 風」を加えました。
+・着せ替えに、真っ白な「ホワイト」と、暗い地にオレンジの配色を加えました。
 ・絵文字と記号の一覧に、削除のボタンを加えました。
 ・削除キーを滑らせても、文字が消えないことがある不具合を修正しました。
 ・iOS 27 で、変換候補の上のほうを押しても反応しない不具合を修正しました。
@@ -107,3 +107,4 @@ How to test:
 - Full Access is optional. It is used only for key haptics, clipboard history, using contact names as conversion candidates and syncing the iOS user dictionary. Contacts and clipboard history are off by default.
 - Some buttons in the keyboard's settings panel open our own container app (kuzukey://) so that the user can change settings. The keyboard does not open any other app.
 - KuzuKey is based on the open source project azooKey (MIT License). The license is shown in the app.
+- 2027-01-02 に、1.0.1 をビルド 26 で審査へ提出した。説明文と審査メモも更新した。
