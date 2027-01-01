@@ -91,6 +91,7 @@ KuzuKey は、オープンソースの azooKey（MIT License）をもとに開�
 - 2026-12-30 に取り下げ、ビルド 18 に差し替えて再提出した。説明文とスクリーンショットも、ビルド 18 に合わせて更新した。
 - 2026-12-30 にもう一度取り下げ、キーの下に余白を足したビルド 19 に差し替えて再提出した。
 - 2027-01-02 に、1.0.0（ビルド 19）を公開した。
+- 2027-01-02 に、1.0.1 をビルド 26 で審査へ提出した。説明文と審査メモも更新した。
 
 ## 審査メモ
 
@@ -107,4 +108,3 @@ How to test:
 - Full Access is optional. It is used only for key haptics, clipboard history, using contact names as conversion candidates and syncing the iOS user dictionary. Contacts and clipboard history are off by default.
 - Some buttons in the keyboard's settings panel open our own container app (kuzukey://) so that the user can change settings. The keyboard does not open any other app.
 - KuzuKey is based on the open source project azooKey (MIT License). The license is shown in the app.
-- 2027-01-02 に、1.0.1 をビルド 26 で審査へ提出した。説明文と審査メモも更新した。
