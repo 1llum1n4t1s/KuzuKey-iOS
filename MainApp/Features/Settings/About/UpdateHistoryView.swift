@@ -14,12 +14,18 @@ struct UpdateHistoryView: View {
         Form {
             VersionView("1.0.1", releaseDate: "2027年01月02日") {
                 ParagraphView(String(localized: "機能を追加し、不具合を修正しました。")) {
-                    String(localized: "「Zenzai」の変換がより正確になり、キーの入力を待たせなくなりました")
+                    String(localized: "「Zenzai」の変換がより正確に速くなり、キーの入力を待たせなくなりました")
                     String(localized: "「Zenzai」を、設定を変えなくても最初から使えるようにしました")
                     String(localized: "「いま」と打つと、現在の時刻が候補に出るようになりました")
                     String(localized: "削除キーを滑らせても、文字が消えないことがある不具合を修正しました")
-                    String(localized: "着せ替え「ホワイト」と「Claude Code 風」を追加しました")
+                    String(localized: "着せ替え「ホワイト」と「Claude Code 風」（暗い色と明るい色）を追加しました")
                     String(localized: "絵文字と記号のパネルを見直し、探しやすくしました")
+                    String(localized: "フリック入力の左の列を作り直し、カーソルの移動を速く滑らかにしました")
+                    String(localized: "打ち間違えた読みには、直した候補も出すようにしました")
+                    String(localized: "キーの上のボタンを長押しして、並べ替えや追加、削除ができるようになりました")
+                    String(localized: "顔文字を専用のパネルにしました")
+                    String(localized: "「次候補」と「確定入力」などの入力の動きを、設定で選べるようになりました")
+                    String(localized: "着せ替え「パステルオーロラ」とリキッドグラスの見た目を作り直しました")
                 }
             }
             VersionView("1.0.0", releaseDate: "2027年01月02日") {

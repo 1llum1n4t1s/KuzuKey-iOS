@@ -18,6 +18,7 @@ KuzuKey は、文の流れから漢字を選ぶ、iPhone と iPad の日本語�
 
 ■ 文の流れに合った変換
 ・ニューラルかな漢字変換「Zenzai」が、前後の言葉を見て漢字を選びます。「あついひはあついおちゃ」と打つと、「暑い日は熱いお茶」になります。設定を変えなくても、最初から使えます。
+・打ち間違えた読みには、直した候補も出します。
 ・ライブ変換が、打つそばから漢字に直します。変換キーを何度も押す手間を減らします。
 ・「きょう」「あした」「らいねん」と打つと、日付や年が西暦と令和で候補に出ます。「いま」と打つと、現在の時刻が候補に出ます。
 
@@ -30,12 +31,14 @@ KuzuKey は、文の流れから漢字を選ぶ、iPhone と iPad の日本語�
 ■ 手になじむ入力
 ・フリック入力とローマ字入力を、日本語と英語で別々に選べます。
 ・設定の「フリックのみ」をオフにすると、同じキーを続けて押すケータイ入力も使えます。
+・カーソル移動のキーは、左右のフリックで1文字ずつ動かせます。設定を変えると、触れたまま滑らせて動かせます。
 ・削除キーを左へフリックすると文節ごとに、上へフリックすると全部消せます。消しすぎても、すぐに取り消せます。
 ・ローマ字入力では、設定で数字キーを上の段に出せます。
 ・キーボードの高さの変更と、片手モードに対応しています。
 
 ■ 絵文字と記号
-・キーボードの上のバーから、絵文字と記号の一覧を1回で開けます。顔文字や、数学の記号もそろっています。
+・キーボードの上のバーから、絵文字、記号、顔文字の一覧を1回で開けます。数学の記号もそろっています。
+・バーのボタンは、長押しで並べ替え、追加、削除ができます。
 ・使った絵文字と記号は履歴に残り、次からすぐ選べます。
 
 ■ 着せ替え
@@ -49,7 +52,7 @@ KuzuKey は、文の流れから漢字を選ぶ、iPhone と iPad の日本語�
 ・Google ドライブにつなぐか、iCloud Drive などのフォルダーを選ぶと、登録した単語を、ほかの iPhone や iPad、Windows 版の KuzuKey とそろえられます。iOS のユーザ辞書と連絡先の名前も、選ぶと一緒に同期できます。同期は最初はオフです。
 
 ■ フルアクセスが必要な機能
-キーの振動、コピーの履歴、連絡先の名前を変換に使う機能、iOS のユーザ辞書の同期は、フルアクセスを許可すると使えます。
+キーやスライド操作の振動、コピーの履歴、連絡先の名前を変換に使う機能、iOS のユーザ辞書の同期は、フルアクセスを許可すると使えます。
 
 ■ 使い始めかた
 アプリを開き、画面の案内に沿って「設定」でキーボードを追加してください。文字を打つ画面で地球儀のキーを長押しし、KuzuKey を選ぶと使えます。
@@ -60,14 +63,15 @@ KuzuKey は、オープンソースの azooKey（MIT License）をもとに開�
 
 ### このバージョンの新機能（1.0.1）
 
-・変換の仕組みを作り直し、文の流れに合った漢字を選びやすくなりました。設定を変えなくても、最初から使えます。
-・変換を待たずに、続けて文字を打てるようになりました。
+・変換の仕組みを作り直し、文の流れに合った漢字を、より速く選べるようになりました。設定を変えなくても、最初から使えます。
+・打ち間違えた読みには、直した候補も出します。
+・フリック入力の左の列を作り直し、カーソルの移動を速く滑らかにしました。「スライドで動かす」設定も選べます。
+・キーの上のボタンを長押しして、並べ替え、追加、削除ができます。
+・顔文字を専用のパネルにしました。
+・「次候補」と「確定入力」などの入力の動きを、設定で選べます。
+・着せ替えに「ホワイト」と、オレンジの配色の明暗2種類を加え、パステルオーロラを作り直しました。
 ・「いま」と打つと、現在の時刻が候補に出ます。
-・着せ替えに、真っ白な「ホワイト」と、暗い地にオレンジの配色を加えました。
-・絵文字と記号の一覧に、削除のボタンを加えました。
-・削除キーを滑らせても、文字が消えないことがある不具合を修正しました。
-・iOS 27 で、変換候補の上のほうを押しても反応しない不具合を修正しました。
-・画面を行き来すると、標準のキーボードに戻ることがある不具合を修正しました。
+・削除キー、iOS 27 の変換候補のタップ、画面の切り替えの不具合を修正しました。
 
 ## スクリーンショット
 
@@ -92,6 +96,7 @@ KuzuKey は、オープンソースの azooKey（MIT License）をもとに開�
 - 2026-12-30 にもう一度取り下げ、キーの下に余白を足したビルド 19 に差し替えて再提出した。
 - 2027-01-02 に、1.0.0（ビルド 19）を公開した。
 - 2027-01-02 に、1.0.1 をビルド 26 で審査へ提出した。説明文と審査メモも更新した。
+- 2027-01-02 に取り下げ、ビルド 30 に差し替えて再提出した。説明文、スクリーンショット、審査メモも、ビルド 30 に合わせて更新した。
 
 ## 審査メモ
 
@@ -105,6 +110,6 @@ How to test:
 - No account is required.
 - Typing and conversion work without Full Access and without a network connection. The app does not send typed text or clipboard content to anyone. We never receive contacts.
 - Dictionary sync is optional and off by default. If the user signs in to Google, the app saves the user's registered words to the user's own Google Drive (drive.file scope, only files created by the app). We do not receive them. If the user also turns on "iOS User Dictionary" or "Contact Names" (both off by default), those words and names, with their readings, are saved to the same file.
-- Full Access is optional. It is used only for key haptics, clipboard history, using contact names as conversion candidates and syncing the iOS user dictionary. Contacts and clipboard history are off by default.
+- Full Access is optional. It is used only for haptic feedback (key presses, cursor movement and the delete swipe), clipboard history, using contact names as conversion candidates and syncing the iOS user dictionary. Contacts and clipboard history are off by default.
 - Some buttons in the keyboard's settings panel open our own container app (kuzukey://) so that the user can change settings. The keyboard does not open any other app.
 - KuzuKey is based on the open source project azooKey (MIT License). The license is shown in the app.

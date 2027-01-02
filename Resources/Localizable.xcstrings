@@ -3219,12 +3219,12 @@
         }
       }
     },
-    "「Zenzai」の変換がより正確になり、キーの入力を待たせなくなりました" : {
+    "「Zenzai」の変換がより正確に速くなり、キーの入力を待たせなくなりました" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zenzai conversion is more accurate and no longer holds up your typing"
+            "value" : "“Zenzai” conversion is now more accurate and faster, and never delays your typing"
           }
         }
       }
@@ -3289,12 +3289,12 @@
         }
       }
     },
-    "着せ替え「ホワイト」と「Claude Code 風」を追加しました" : {
+    "着せ替え「ホワイト」と「Claude Code 風」（暗い色と明るい色）を追加しました" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Added the “White” and “Claude Code Style” themes"
+            "value" : "Added the “White” theme and dark and light “Claude Code Style” themes"
           }
         }
       }
@@ -3305,6 +3305,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Redesigned the emoji and symbol panels to make them easier to browse"
+          }
+        }
+      }
+    },
+    "フリック入力の左の列を作り直し、カーソルの移動を速く滑らかにしました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rebuilt the left column of flick input and made cursor movement faster and smoother"
+          }
+        }
+      }
+    },
+    "打ち間違えた読みには、直した候補も出すようにしました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mistyped readings now also show corrected candidates"
+          }
+        }
+      }
+    },
+    "キーの上のボタンを長押しして、並べ替えや追加、削除ができるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold the buttons above the keys to reorder, add, or remove them"
+          }
+        }
+      }
+    },
+    "顔文字を専用のパネルにしました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaomoji now have their own panel"
+          }
+        }
+      }
+    },
+    "「次候補」と「確定入力」などの入力の動きを、設定で選べるようになりました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now choose how input behaves, such as “next candidate” or “direct input”, in Settings"
+          }
+        }
+      }
+    },
+    "着せ替え「パステルオーロラ」とリキッドグラスの見た目を作り直しました" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redesigned the “Pastel Aurora” theme and the Liquid Glass effect"
           }
         }
       }
