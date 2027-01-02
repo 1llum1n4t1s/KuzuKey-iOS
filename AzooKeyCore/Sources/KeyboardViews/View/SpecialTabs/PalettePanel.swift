@@ -48,6 +48,15 @@ struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension
     @ViewBuilder let label: () -> Label
 
     @Environment(Extension.Theme.self) private var theme
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
+
+    private var selectionColor: Color {
+        theme.resultTextColor.color.opacity(0.14)
+    }
+
+    private var selectionShape: AnyShape {
+        usesLiquidGlass ? AnyShape(Capsule()) : AnyShape(RoundedRectangle(cornerRadius: Design.panelCornerRadius))
+    }
 
     var body: some View {
         Button {
@@ -59,10 +68,10 @@ struct PaletteCategoryButton<Extension: ApplicationSpecificKeyboardViewExtension
                 .foregroundStyle(theme.resultTextColor.color)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(
-                    isSelected ? theme.highlightFillColor : .clear,
-                    in: RoundedRectangle(cornerRadius: Design.panelCornerRadius)
+                    isSelected ? selectionColor : .clear,
+                    in: selectionShape
                 )
-                .padding(.vertical, 2)
+                .padding(usesLiquidGlass ? .all : .vertical, 2)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -91,13 +100,32 @@ struct PaletteDeleteButton<Extension: ApplicationSpecificKeyboardViewExtension>:
             Image(systemName: "delete.left")
                 .font(.system(size: 18))
         }
-        .buttonStyle(PaletteDeleteButtonStyle<Extension>())
+        .buttonStyle(PaletteEdgeButtonStyle<Extension>(innerEdge: .leading))
         .frame(width: min(48, metrics.gridWidth * 0.14))
         .accessibilityLabel("削除")
     }
 }
 
-private struct PaletteDeleteButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+struct PaletteReturnButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
+    @Environment(VariableStates.self) private var variableStates
+    @Environment(\.userActionManager) private var action
+
+    var body: some View {
+        Button {
+            KeyboardFeedback<Extension>.tabOrOtherKey()
+            action.registerActions([.setTabBar(.off), .moveTab(.system(.last_tab))], variableStates: variableStates)
+        } label: {
+            Image(systemName: "chevron.backward")
+                .font(.system(size: 18))
+        }
+        .buttonStyle(PaletteEdgeButtonStyle<Extension>(innerEdge: .trailing))
+        .frame(width: min(48, PaletteMetrics(variableStates).gridWidth * 0.14))
+        .accessibilityLabel("文字のキーに戻る")
+    }
+}
+
+private struct PaletteEdgeButtonStyle<Extension: ApplicationSpecificKeyboardViewExtension>: ButtonStyle {
+    let innerEdge: Edge.Set
     @Environment(Extension.Theme.self) private var theme
 
     func makeBody(configuration: Configuration) -> some View {
@@ -106,7 +134,7 @@ private struct PaletteDeleteButtonStyle<Extension: ApplicationSpecificKeyboardVi
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(PanelButtonBackground<Extension>(isPressed: configuration.isPressed))
             .padding(.vertical, 4)
-            .padding(.leading, 4)
+            .padding(innerEdge, 4)
             .contentShape(Rectangle())
     }
 }

@@ -139,7 +139,7 @@ public extension KeyboardSettingKey where Self == DisplayCursorBarAutomatically 
 public struct UseNextCandidateKey: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "次候補キーを使う"
     public static let explanation: LocalizedStringResource = "入力中だけ、空白キーを「次候補」キーに切り替えます。"
-    public static let defaultValue = true
+    public static let defaultValue = false
     public static let key: String = "use_next_candidate_key"
 }
 
@@ -186,7 +186,7 @@ public extension KeyboardSettingKey where Self == ShowsFlickGuide {
 public struct LiquidGlass: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "リキッドグラス"
     public static let explanation: LocalizedStringResource = "キーを、背景が透けるガラスのように表示します。色や写真の背景でよく映えます。"
-    public static let defaultValue = false
+    public static let defaultValue = true
     public static let key: String = "liquid_glass"
 
     /// ガラスの効果はiOS 26からなので、それより前では設定も出さない

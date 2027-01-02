@@ -2,12 +2,12 @@ import KeyboardThemes
 import SwiftUI
 
 @MainActor
-struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
+struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension, Category: SymbolPaletteCategory>: View {
     @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
-    @State private var selectedCategory: SymbolListCategory = .common
+    @State private var selectedCategory = Category.initial
     @State private var recentSymbols: [String] = []
 
     private var metrics: PaletteMetrics {
@@ -19,7 +19,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     }
 
     private var sections: [SymbolListSection] {
-        selectedCategory == .recent ? SymbolListSection.recent(recentSymbols) : selectedCategory.sections
+        selectedCategory == .recent ? Category.recentSections(recentSymbols) : selectedCategory.sections
     }
 
     var body: some View {
@@ -47,7 +47,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
         ScrollView(.vertical) {
             let sections = self.sections
             if sections.isEmpty {
-                PaletteEmptyHistory<Extension>(message: "使った記号がここに並びます")
+                PaletteEmptyHistory<Extension>(message: Category.emptyHistoryMessage)
             }
             LazyVStack(spacing: 0) {
                 ForEach(sections) { section in
@@ -62,15 +62,6 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
     private func sectionView(_ section: SymbolListSection) -> some View {
         let columnCount = section.columnCount(gridWidth: metrics.gridWidth / scale)
         let cellSize = CGSize(width: metrics.gridWidth / CGFloat(columnCount), height: 44 * scale)
-        if let title = section.title {
-            Text(title)
-                .font(.system(size: 13 * scale))
-                .foregroundStyle(theme.resultTextColor.color)
-                .frame(width: max(0, metrics.gridWidth - 5), alignment: .leading)
-                .padding(.top, 8)
-                .padding(.bottom, 2)
-                .accessibilityAddTraits(.isHeader)
-        }
         LazyVGrid(
             columns: Array(repeating: GridItem(.fixed(cellSize.width), spacing: 0), count: columnCount),
             spacing: 0
@@ -98,7 +89,7 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
                 .frame(width: max(0, cellSize.width - 5), height: cellSize.height - 5)
         }
         .buttonStyle(SymbolButtonStyle<Extension>())
-        .accessibilityValue(selectedCategory.width(of: symbol).map { Text($0.name) } ?? Text(verbatim: ""))
+        .accessibilityValue((selectedCategory as? SymbolListCategory)?.width(of: symbol).map { Text($0.name) } ?? Text(verbatim: ""))
         .overlay(alignment: .topTrailing) {
             if SymbolListCategory.showsHalfwidthMark(for: symbol) {
                 Text(verbatim: CandidateCharacterWidth.half.mark)
@@ -114,40 +105,48 @@ struct SymbolListTab<Extension: ApplicationSpecificKeyboardViewExtension>: View 
 
     private var categoryBar: some View {
         HStack(spacing: 0) {
-            ForEach(SymbolListCategory.allCases, id: \.self) { category in
-                categoryButton(category)
+            PaletteReturnButton<Extension>()
+            HStack(spacing: 0) {
+                ForEach(Array(Category.allCases), id: \.self) { category in
+                    categoryButton(category)
+                }
+            }
+            .background {
+                GlassBarBackground<Extension>()
+                    .padding(.vertical, 2)
             }
             PaletteDeleteButton<Extension>()
         }
         .padding(.horizontal, Design.panelHorizontalPadding)
     }
 
-    private func categoryButton(_ category: SymbolListCategory) -> some View {
+    private func categoryButton(_ category: Category) -> some View {
         let isSelected = category == selectedCategory
         return PaletteCategoryButton<Extension, _>(title: category.title, isSelected: isSelected) {
             self.selectedCategory = category
         } label: {
             Group {
-                if let sample = category.sample {
+                switch category.label {
+                case let .text(sample):
                     Text(verbatim: sample)
                         .minimumScaleFactor(0.4)
                         .padding(.horizontal, 3)
-                } else {
-                    Image(systemName: "clock")
+                case let .image(name):
+                    Image(systemName: name)
                 }
             }
-            .font(.system(size: min(17, metrics.gridWidth / CGFloat(SymbolListCategory.allCases.count) * 0.5), weight: isSelected ? .semibold : .regular))
+            .font(.system(size: min(17, metrics.gridWidth / CGFloat(Category.allCases.count + 2) * 0.6), weight: isSelected ? .semibold : .regular))
         }
     }
 
     private func updateRecentSymbols() {
-        self.recentSymbols = variableStates.keyboardInternalSettingManager.tabCharacterPreference.getRecentlyUsed(for: .system(.symbol), count: 48)
+        self.recentSymbols = variableStates.keyboardInternalSettingManager.tabCharacterPreference.getRecentlyUsed(for: .system(.symbol), count: .max)
+            .filter(Category.isInHistory)
     }
 }
 
 struct SymbolListSection: Identifiable {
     let id: Int
-    var title: LocalizedStringKey?
     let symbols: [String]
     let isWide: Bool
 
@@ -156,76 +155,78 @@ struct SymbolListSection: Identifiable {
         return isWide ? max(1, count) : max(2, count / 2 * 2)
     }
 
-    static func recent(_ symbols: [String]) -> [Self] {
-        let isLong: (String) -> Bool = { $0.count > 3 }
-        return [
-            Self(id: 0, symbols: symbols.filter { !isLong($0) }, isWide: false),
-            Self(id: 1, symbols: symbols.filter(isLong), isWide: true),
-        ].filter { !$0.symbols.isEmpty }
+}
+
+protocol SymbolPaletteCategory: CaseIterable, Hashable {
+    static var recent: Self { get }
+    static var initial: Self { get }
+    static var emptyHistoryMessage: LocalizedStringKey { get }
+    static var usesWideButtons: Bool { get }
+    static func isInHistory(_ symbol: String) -> Bool
+
+    var title: LocalizedStringKey { get }
+    var label: TabBarItemLabel { get }
+    var sections: [SymbolListSection] { get }
+}
+
+extension SymbolPaletteCategory {
+    static func recentSections(_ symbols: [String]) -> [SymbolListSection] {
+        symbols.isEmpty ? [] : [SymbolListSection(id: 0, symbols: symbols, isWide: usesWideButtons)]
     }
 }
 
-enum SymbolListCategory: CaseIterable {
+enum SymbolListCategory: SymbolPaletteCategory {
+    static var initial: Self { .common }
+    static var emptyHistoryMessage: LocalizedStringKey { "使った記号がここに並びます" }
+    static var usesWideButtons: Bool { false }
+
+    static func isInHistory(_ symbol: String) -> Bool {
+        symbol.count <= 2 && !Kaomoji.contains(symbol)
+    }
+
     case recent
     case common
-    case kaomoji
     case width
     case brackets
     case arrows
     case greek
     case math
     case units
-    case domains
 
     var title: LocalizedStringKey {
         switch self {
         case .recent: "履歴"
         case .common: "常用"
-        case .kaomoji: "顔文字"
         case .width: "全角半角"
         case .brackets: "カッコ"
         case .arrows: "矢印"
         case .greek: "ギリシャ文字"
         case .math: "数学"
         case .units: "数字と単位"
-        case .domains: "ドメイン"
         }
     }
 
-    var sample: String? {
+    var label: TabBarItemLabel {
         switch self {
-        case .recent: nil
-        case .common: "♪☆"
-        case .kaomoji: "(^^)"
-        case .width: "Ａa"
-        case .brackets: "「」"
-        case .arrows: "→"
-        case .greek: "αβ"
-        case .math: "√∑"
-        case .units: "①"
-        case .domains: ".com"
+        case .recent: .image("clock")
+        case .common: .text("♪☆")
+        case .width: .text("Ａa")
+        case .brackets: .text("「」")
+        case .arrows: .text("→")
+        case .greek: .text("αβ")
+        case .math: .text("√∑")
+        case .units: .text("①")
         }
     }
 
     var sections: [SymbolListSection] {
-        switch self {
-        case .recent:
-            []
-        case .kaomoji:
-            Kaomoji.groups.enumerated().map { index, group in
-                SymbolListSection(id: index, title: group.title, symbols: group.faces, isWide: true)
-            }
-        default:
-            [SymbolListSection(id: 0, symbols: symbols, isWide: self == .domains)]
-        }
+        self == .recent ? [] : [SymbolListSection(id: 0, symbols: symbols, isWide: false)]
     }
 
     var symbols: [String] {
         switch self {
         case .recent:
             []
-        case .kaomoji:
-            Kaomoji.groups.flatMap(\.faces)
         case .common:
             [
                 "、", "､", "。", "｡",
@@ -336,14 +337,6 @@ enum SymbolListCategory: CaseIterable {
                 "€", "£", "¢", "₩", "₹", "₿", "№", "℡",
                 "㈱", "㈲", "㊤", "㊦", "㊧", "㊨", "©", "®",
                 "™", "℠",
-            ]
-        case .domains:
-            [
-                ".com", ".jp", ".co.jp", ".ne.jp",
-                ".net", ".org", ".or.jp", ".ac.jp",
-                "www.", "https://", "http://", "@",
-                "@gmail.com", "@icloud.com", "@outlook.jp", "@yahoo.co.jp",
-                "@docomo.ne.jp", "@au.com", "@ezweb.ne.jp", "@softbank.ne.jp",
             ]
         }
     }

@@ -37,6 +37,32 @@ public final class SentenceConverter {
         var total: Float = 0
     }
 
+    private struct Candidate {
+        var index: Int
+        var token: Token
+        var gap: Float
+    }
+
+    private struct EditSearch {
+        var candidate: Candidate
+        var sequence: Int32
+        var tokens: [Token]
+        var score: Float
+        var edit: Edit?
+        var isFinished = false
+    }
+
+    private struct FluencyRequest {
+        var key: FluencyKey
+        var lookahead: [Token]
+        var start: Int
+        var originalCount: Int
+
+        var replaced: [Token] {
+            self.key.tokens + self.lookahead
+        }
+    }
+
     private struct EditKey: Hashable {
         var prefix: [Token]
         var token: Token
@@ -64,10 +90,12 @@ public final class SentenceConverter {
         static let context = "\u{EE02}"
     }
 
+    private static let predictionCount = 4
+    private static let maxEditLength = 16
     private static let promptSequence: Int32 = 0
     private static let sentenceSequence: Int32 = 1
     private static let fluencySequence: Int32 = 2
-    private static let editSequence: Int32 = 3
+    private static let editSequences: Range<Int32> = 3 ..< 19
 
     private let model: SentenceModel
     private let configuration: Configuration
@@ -82,7 +110,7 @@ public final class SentenceConverter {
     private var hasSkippedEdits = false
 
     public init?(modelURL: URL, threads: Int? = nil, configuration: Configuration = .init()) {
-        guard let model = SentenceModel(path: modelURL.path(percentEncoded: false), threads: threads ?? SentenceModel.recommendedThreadCount) else {
+        guard let model = SentenceModel(path: modelURL.path(percentEncoded: false), threads: threads ?? SentenceModel.recommendedThreadCount, sequences: Int(Self.editSequences.upperBound)) else {
             return nil
         }
         self.model = model
@@ -101,7 +129,7 @@ public final class SentenceConverter {
         let prompt = [self.model.bos] + self.model.tokenize((context.isEmpty ? "" : Tag.context + context) + Tag.input + reading + Tag.output)
         defer {
             self.model.remove(sequence: Self.sentenceSequence)
-            self.model.remove(sequence: Self.editSequence)
+            self.removeEditSequences()
         }
         guard let sentence = self.greedySentence(prompt: prompt, limit: reading.count * 2 + 8) else {
             return Conversion(sentences: [], isComplete: true)
@@ -152,7 +180,13 @@ public final class SentenceConverter {
     }
 
     private func predictions(for tokens: [Token], position: Int, sequence: Int32, outputs: Int) -> [SentenceModel.Prediction]? {
-        self.model.predictions(for: tokens, position: position, sequence: sequence, outputs: outputs, count: 4)
+        self.model.predictions(for: [.init(tokens: tokens, position: position, sequence: sequence, outputs: outputs)], count: Self.predictionCount)?[0]
+    }
+
+    private func removeEditSequences() {
+        for sequence in Self.editSequences {
+            self.model.remove(sequence: sequence)
+        }
     }
 
     private func load(prompt: [Token], draft: [Token]) -> [SentenceModel.Prediction]? {
@@ -173,9 +207,6 @@ public final class SentenceConverter {
     private func greedySentence(prompt: [Token], limit: Int) -> Sentence? {
         guard prompt.count + limit < SentenceModel.capacity else {
             return nil
-        }
-        if prompt.count + limit + self.scoredSentence.count > SentenceModel.capacity * 3 / 4 {
-            self.resetFluency()
         }
         var guess = Array(self.draft.prefix(limit))
         guard let loaded = self.load(prompt: prompt, draft: guess) else {
@@ -218,81 +249,145 @@ public final class SentenceConverter {
     }
 
     private func scoredEdits(of sentence: Sentence, promptLength: Int, context: String, shouldStop: () -> Bool) -> [Edit] {
-        var candidates: [(index: Int, token: Token, gap: Float)] = []
+        var candidates: [Candidate] = []
         for (index, prediction) in sentence.predictions.enumerated() {
             for item in prediction.tokens.dropFirst() where item.token != self.model.eos {
                 let gap = prediction.tokens[0].logProbability - item.logProbability
                 if gap < self.configuration.margin {
-                    candidates.append((index, item.token, gap))
+                    candidates.append(Candidate(index: index, token: item.token, gap: gap))
                 }
             }
         }
         candidates.sort { $0.gap < $1.gap }
         var results: [Edit] = []
-        for candidate in candidates {
-            let key = EditKey(prefix: Array(sentence.tokens[..<candidate.index]), token: candidate.token)
-            var edit: Edit?
-            if let cached = self.edits[key], sentence.tokens[candidate.index...].starts(with: cached.original) {
-                edit = cached.edit
-            } else {
-                guard !shouldStop() else {
-                    self.hasSkippedEdits = true
-                    continue
+        while !candidates.isEmpty {
+            let group = self.nextGroup(of: &candidates, in: sentence.tokens)
+            var edits: [Edit] = []
+            for edit in self.edits(for: group, in: sentence, promptLength: promptLength, shouldStop: shouldStop)
+            where edit.score > -self.configuration.margin && !(results + edits).contains(where: { $0.range == edit.range && $0.tokens == edit.tokens }) {
+                edits.append(edit)
+            }
+            let differences = self.fluencyDifferences(of: edits, in: sentence.tokens, context: context, shouldStop: shouldStop)
+            for (edit, difference) in zip(edits, differences) {
+                if let difference {
+                    var edit = edit
+                    edit.total = edit.score + self.configuration.fluencyWeight * difference
+                    results.append(edit)
                 }
-                edit = self.edit(at: candidate.index, to: candidate.token, gap: candidate.gap, in: sentence, promptLength: promptLength)
-                let end = min((edit?.range.upperBound ?? candidate.index) + self.configuration.mergeLength, sentence.tokens.count)
-                if end + 3 < sentence.tokens.count {
-                    self.edits[key] = CachedEdit(edit: edit, original: Array(sentence.tokens[candidate.index ..< end]))
-                }
             }
-            guard var edit, edit.score > -self.configuration.margin, !results.contains(where: { $0.range == edit.range && $0.tokens == edit.tokens }) else {
-                continue
-            }
-            guard let fluency = self.fluencyDifference(of: edit, in: sentence.tokens, context: context, shouldStop: shouldStop) else {
-                continue
-            }
-            edit.total = edit.score + self.configuration.fluencyWeight * fluency
-            results.append(edit)
         }
         return results.sorted { $0.total > $1.total }
     }
 
-    private func edit(at index: Int, to token: Token, gap: Float, in sentence: Sentence, promptLength: Int) -> Edit? {
-        let original = sentence.tokens
-        var tokens = [token]
-        var score = -gap + sentence.logProbability(at: index)
-        self.model.remove(sequence: Self.editSequence)
-        self.model.copy(sequence: Self.sentenceSequence, to: Self.editSequence, length: promptLength + index)
-        while tokens.count < 16 {
-            let start = tokens.count - 1
-            let position = promptLength + index + start
-            let near = index + start
-            let guess = tokens.count == 1
-                ? Array(original[(index + 1)...].prefix(self.configuration.mergeLength - 1))
-                : self.continuation(after: tokens[start], near: near, in: original, limit: self.configuration.mergeLength - 1)
-            let input = [tokens[start]] + guess.filter { $0 != self.model.eos }
-            self.model.remove(sequence: Self.editSequence, from: position)
-            guard let predictions = self.predictions(for: input, position: position, sequence: Self.editSequence, outputs: input.count) else {
-                return nil
+    private func nextGroup(of candidates: inout [Candidate], in tokens: [Token]) -> [Candidate] {
+        var unknown = 0
+        let end = candidates.firstIndex { candidate in
+            if self.cachedEdit(for: candidate, in: tokens) == nil {
+                unknown += 1
             }
-            for (offset, prediction) in predictions.enumerated() {
-                let next = prediction.tokens[0]
-                tokens.append(next.token)
-                score += next.logProbability
-                if let end = self.mergePoint(of: tokens, from: index, in: original) {
-                    let count = next.token == self.model.eos ? 1 : self.configuration.mergeLength
-                    let before = (index ..< end + count).reduce(0) { $0 + sentence.logProbability(at: $1) }
-                    return Edit(range: index ..< end, tokens: Array(tokens.dropLast(count)), score: score - before)
-                }
-                if next.token == self.model.eos {
-                    return nil
-                }
-                if offset + 1 < input.count, input[offset + 1] != next.token {
-                    break
+            return unknown > Self.editSequences.count
+        } ?? candidates.count
+        defer {
+            candidates.removeFirst(end)
+        }
+        return Array(candidates[..<end])
+    }
+
+    private func cachedEdit(for candidate: Candidate, in tokens: [Token]) -> CachedEdit? {
+        guard let cached = self.edits[EditKey(prefix: Array(tokens[..<candidate.index]), token: candidate.token)],
+              tokens[candidate.index...].starts(with: cached.original) else {
+            return nil
+        }
+        return cached
+    }
+
+    private func edits(for candidates: [Candidate], in sentence: Sentence, promptLength: Int, shouldStop: () -> Bool) -> [Edit] {
+        let cached = candidates.map { self.cachedEdit(for: $0, in: sentence.tokens) }
+        let unknown = zip(candidates, cached).filter { $0.1 == nil }.map(\.0)
+        var found = self.search(unknown, in: sentence, promptLength: promptLength, shouldStop: shouldStop)[...]
+        return cached.compactMap { cached in
+            if let cached {
+                return cached.edit
+            }
+            return found.removeFirst()
+        }
+    }
+
+    private func search(_ candidates: [Candidate], in sentence: Sentence, promptLength: Int, shouldStop: () -> Bool) -> [Edit?] {
+        var searches = zip(candidates, Self.editSequences).map { candidate, sequence in
+            self.model.copy(sequence: Self.sentenceSequence, to: sequence, length: promptLength + candidate.index)
+            return EditSearch(
+                candidate: candidate,
+                sequence: sequence,
+                tokens: [candidate.token],
+                score: -candidate.gap + sentence.logProbability(at: candidate.index)
+            )
+        }
+        while searches.contains(where: { !$0.isFinished }) {
+            guard !shouldStop() else {
+                self.hasSkippedEdits = true
+                break
+            }
+            let active = searches.indices.filter { !searches[$0].isFinished }
+            let runs = active.map { self.nextRun(of: searches[$0], in: sentence.tokens, promptLength: promptLength) }
+            guard let predictions = self.model.predictions(for: runs, count: Self.predictionCount) else {
+                self.hasSkippedEdits = true
+                break
+            }
+            for (offset, index) in active.enumerated() {
+                self.advance(&searches[index], with: predictions[offset], input: runs[offset].tokens, in: sentence)
+                if searches[index].isFinished {
+                    self.remember(searches[index], in: sentence.tokens)
                 }
             }
         }
-        return nil
+        self.removeEditSequences()
+        return searches.map(\.edit)
+    }
+
+    private func nextRun(of search: EditSearch, in original: [Token], promptLength: Int) -> SentenceModel.Run {
+        let start = search.tokens.count - 1
+        let near = search.candidate.index + start
+        let position = promptLength + near
+        let limit = self.configuration.mergeLength - 1
+        let guess = start == 0
+            ? Array(original[(near + 1)...].prefix(limit))
+            : self.continuation(after: search.tokens[start], near: near, in: original, limit: limit)
+        let input = [search.tokens[start]] + guess.filter { $0 != self.model.eos }
+        self.model.remove(sequence: search.sequence, from: position)
+        return .init(tokens: input, position: position, sequence: search.sequence, outputs: input.count)
+    }
+
+    private func advance(_ search: inout EditSearch, with predictions: [SentenceModel.Prediction], input: [Token], in sentence: Sentence) {
+        let index = search.candidate.index
+        for (offset, prediction) in predictions.enumerated() {
+            let next = prediction.tokens[0]
+            search.tokens.append(next.token)
+            search.score += next.logProbability
+            if let end = self.mergePoint(of: search.tokens, from: index, in: sentence.tokens) {
+                let count = next.token == self.model.eos ? 1 : self.configuration.mergeLength
+                let before = (index ..< end + count).reduce(0) { $0 + sentence.logProbability(at: $1) }
+                search.edit = Edit(range: index ..< end, tokens: Array(search.tokens.dropLast(count)), score: search.score - before)
+                search.isFinished = true
+                return
+            }
+            if next.token == self.model.eos {
+                search.isFinished = true
+                return
+            }
+            if offset + 1 < input.count, input[offset + 1] != next.token {
+                break
+            }
+        }
+        search.isFinished = search.tokens.count >= Self.maxEditLength
+    }
+
+    private func remember(_ search: EditSearch, in original: [Token]) {
+        let index = search.candidate.index
+        let end = min((search.edit?.range.upperBound ?? index) + self.configuration.mergeLength, original.count)
+        if end + 3 < original.count {
+            self.edits[EditKey(prefix: Array(original[..<index]), token: search.candidate.token)] = CachedEdit(edit: search.edit, original: Array(original[index ..< end]))
+        }
     }
 
     private func mergePoint(of tokens: [Token], from index: Int, in original: [Token]) -> Int? {
@@ -310,38 +405,77 @@ public final class SentenceConverter {
             .min { abs($0 - expected) < abs($1 - expected) }
     }
 
-    private func fluencyDifference(of edit: Edit, in tokens: [Token], context: String, shouldStop: () -> Bool) -> Float? {
-        let end = tokens.count - 1
-        let lookahead = Array(tokens[edit.range.upperBound ..< max(edit.range.upperBound, min(edit.range.upperBound + self.configuration.fluencyLookahead, end))])
-        let key = FluencyKey(prefix: Array(tokens[..<edit.range.lowerBound]), tokens: edit.tokens, original: Array(tokens[edit.range]))
-        if let cached = self.fluencies[key], lookahead.starts(with: cached.lookahead) {
-            let isClear = abs(edit.score + self.configuration.fluencyWeight * cached.difference) > self.configuration.clearDifference
-            if lookahead.count == cached.lookahead.count || (isClear && cached.lookahead.count >= 2 && lookahead.count < cached.lookahead.count + 4) {
-                return cached.difference
-            }
+    private func fluencyDifferences(of edits: [Edit], in tokens: [Token], context: String, shouldStop: () -> Bool) -> [Float?] {
+        guard !edits.isEmpty else {
+            return []
         }
         let prefix = [self.model.bos] + self.model.tokenize(Tag.context + context)
-        let start = prefix.count + edit.range.lowerBound
-        let replaced = edit.tokens + lookahead
-        guard !shouldStop() else {
-            self.hasSkippedEdits = true
-            return nil
-        }
-        guard self.loadFluency(prefix + tokens.dropLast()), start > 0 else {
-            return nil
-        }
-        var after: Float = 0
-        if !replaced.isEmpty {
-            self.model.remove(sequence: Self.editSequence)
-            self.model.copy(sequence: Self.fluencySequence, to: Self.editSequence, length: start - 1)
-            guard let scores = self.model.logProbabilities(of: replaced, after: [self.scoredSentence[start - 1]], position: start - 1, sequence: Self.editSequence) else {
-                return nil
+        let requests = edits.map { self.fluencyRequest(for: $0, in: tokens, prefixLength: prefix.count) }
+        var differences = zip(edits, requests).map { self.cachedDifference(for: $0, request: $1) }
+        var missing = requests.indices.filter { differences[$0] == nil }[...]
+        while !missing.isEmpty {
+            guard !shouldStop(), self.loadFluency(prefix + tokens.dropLast()) else {
+                self.hasSkippedEdits = true
+                break
             }
-            after = scores.reduce(0, +)
+            var size = 0
+            let group = missing.prefix(Self.editSequences.count).prefix { index in
+                size += requests[index].replaced.count
+                return size <= SentenceModel.batchSize || index == missing.first
+            }
+            missing = missing.dropFirst(group.count)
+            guard let scores = self.fluencyScores(of: group.map { requests[$0] }) else {
+                self.hasSkippedEdits = true
+                break
+            }
+            for (index, after) in zip(group, scores) {
+                let request = requests[index]
+                let before = self.sentenceScores[(request.start - 1)...].prefix(request.originalCount + request.lookahead.count).reduce(0, +)
+                self.fluencies[request.key] = CachedFluency(difference: after - before, lookahead: request.lookahead)
+                differences[index] = after - before
+            }
         }
-        let before = self.sentenceScores[(start - 1) ..< (start - 1 + edit.range.count + lookahead.count)].reduce(0, +)
-        self.fluencies[key] = CachedFluency(difference: after - before, lookahead: lookahead)
-        return after - before
+        return differences
+    }
+
+    private func fluencyRequest(for edit: Edit, in tokens: [Token], prefixLength: Int) -> FluencyRequest {
+        let lookahead = Array(tokens.dropLast().dropFirst(edit.range.upperBound).prefix(self.configuration.fluencyLookahead))
+        let key = FluencyKey(prefix: Array(tokens[..<edit.range.lowerBound]), tokens: edit.tokens, original: Array(tokens[edit.range]))
+        return FluencyRequest(key: key, lookahead: lookahead, start: prefixLength + edit.range.lowerBound, originalCount: edit.range.count)
+    }
+
+    private func cachedDifference(for edit: Edit, request: FluencyRequest) -> Float? {
+        guard let cached = self.fluencies[request.key], request.lookahead.starts(with: cached.lookahead) else {
+            return nil
+        }
+        let isClear = abs(edit.score + self.configuration.fluencyWeight * cached.difference) > self.configuration.clearDifference
+        let isReusable = request.lookahead.count == cached.lookahead.count
+            || (isClear && cached.lookahead.count >= 2 && request.lookahead.count < cached.lookahead.count + 4)
+        return isReusable ? cached.difference : nil
+    }
+
+    private func fluencyScores(of requests: [FluencyRequest]) -> [Float]? {
+        let scored = requests.indices.filter { !requests[$0].replaced.isEmpty }
+        var scores = [Float](repeating: 0, count: requests.count)
+        guard !scored.isEmpty else {
+            return scores
+        }
+        let runs = zip(scored, Self.editSequences).map { index, sequence in
+            let request = requests[index]
+            let input = [self.scoredSentence[request.start - 1]] + request.replaced.dropLast()
+            self.model.copy(sequence: Self.fluencySequence, to: sequence, length: request.start - 1)
+            return SentenceModel.Run(tokens: input, position: request.start - 1, sequence: sequence, outputs: input.count)
+        }
+        defer {
+            self.removeEditSequences()
+        }
+        guard let probabilities = self.model.logProbabilities(of: runs, next: scored.map { requests[$0].replaced }) else {
+            return nil
+        }
+        for (index, values) in zip(scored, probabilities) {
+            scores[index] = values.reduce(0, +)
+        }
+        return scores
     }
 
     private func loadFluency(_ sentence: [Token]) -> Bool {
@@ -351,7 +485,10 @@ public final class SentenceConverter {
         }
         let start = max(common - 1, 0)
         self.model.remove(sequence: Self.fluencySequence, from: start)
-        guard let scores = self.model.logProbabilities(of: Array(sentence[(start + 1)...]), after: [sentence[start]], position: start, sequence: Self.fluencySequence) else {
+        guard let scores = self.model.logProbabilities(
+            of: [.init(tokens: Array(sentence[start...].dropLast()), position: start, sequence: Self.fluencySequence, outputs: sentence.count - start - 1)],
+            next: [Array(sentence[(start + 1)...])]
+        )?[0] else {
             self.resetFluency()
             return false
         }

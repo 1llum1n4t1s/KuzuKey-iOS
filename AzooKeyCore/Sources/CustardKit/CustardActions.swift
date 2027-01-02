@@ -48,8 +48,14 @@ public enum TabData: Hashable, Sendable {
         /// symbol list tab
         case symbol_list_tab
 
+        /// kaomoji tab
+        case kaomoji_tab
+
         /// quick settings tab
         case quick_settings_tab
+
+        /// tab bar editor tab
+        case tab_bar_editor_tab
 
         public init(from decoder: any Decoder) throws {
             let container = try decoder.singleValueContainer()

@@ -21,7 +21,7 @@ extension KeyboardSceneTests {
             private let window: UIWindow
             private let controller: UIViewController
 
-            @MainActor init(tab: KeyboardTab.ExistentialTab) {
+            @MainActor init(tab: KeyboardTab.ExistentialTab, allowsLiquidGlass: Bool = false) {
                 self.states = VariableStates(
                     interfaceWidth: 402,
                     orientation: .vertical,
@@ -35,6 +35,7 @@ extension KeyboardSceneTests {
                     rootView: KeyboardView<AzooKeyKeyboardViewExtension>()
                         .environment(self.states)
                         .environment(\.showMessage, false)
+                        .environment(\.allowsLiquidGlass, allowsLiquidGlass)
                         .themeEnvironment(AzooKeyTheme.base)
                 )
                 self.window = UIWindow(frame: CGRect(x: 0, y: 0, width: 402, height: 400))
@@ -99,7 +100,7 @@ extension KeyboardSceneTests {
             let original = LiquidGlass.value
             defer { LiquidGlass.value = original }
             LiquidGlass.value = false
-            let screen = Screen(tab: .flick_hira)
+            let screen = Screen(tab: .flick_hira, allowsLiquidGlass: true)
             defer { screen.close() }
             let before = try await screen.image()
             LiquidGlass.value = true

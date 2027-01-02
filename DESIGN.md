@@ -117,7 +117,7 @@ SF Symbols を同じ大きさで等間隔に並べる。見分けにくい「記
 
 ### Keyboard Panels
 
-タブバーのボタンは本体アプリを開かず、設定は1つのパネルの中で分類し、絵文字と記号は別々のボタンから開く。パネルを足す・変える前に [docs/design/keyboard-panels.md](docs/design/keyboard-panels.md) を読む。
+タブバーのボタンは本体アプリを開かず、設定は1つのパネルの中で分類し、絵文字、記号、顔文字は別々のボタンから開く。ボタンは長押しで並べ替え、追加、削除ができる。パネルを足す・変える前に [docs/design/keyboard-panels.md](docs/design/keyboard-panels.md) を読む。
 
 ### Resize Editor
 

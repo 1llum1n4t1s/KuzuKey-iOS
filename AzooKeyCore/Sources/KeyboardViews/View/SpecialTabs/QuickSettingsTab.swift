@@ -106,6 +106,9 @@ struct QuickSettingsTab<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                 }
             }
         }
+        .background {
+            GlassBarBackground<Extension>()
+        }
         .padding(.horizontal, Design.panelHorizontalPadding)
         .frame(height: footerHeight)
     }

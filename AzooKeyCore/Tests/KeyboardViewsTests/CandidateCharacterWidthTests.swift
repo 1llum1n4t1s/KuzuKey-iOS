@@ -48,7 +48,7 @@ struct CandidateCharacterWidthTests {
     }
 
     @Test func bracketPairsMoveTheCursorInside() {
-        for symbol in Set(SymbolListCategory.allCases.filter { $0 != .kaomoji }.flatMap(\.symbols)) {
+        for symbol in Set(SymbolListCategory.allCases.flatMap(\.symbols)) {
             let isPair = symbol.count == 2 && SymbolListCategory.brackets.symbols.contains(symbol)
             let expected: [ActionType] = isPair ? [.input(symbol, simplyInsert: true), .moveCursor(-1)] : [.input(symbol)]
             #expect(ActionType.inputSymbol(symbol) == expected, Comment(rawValue: symbol))

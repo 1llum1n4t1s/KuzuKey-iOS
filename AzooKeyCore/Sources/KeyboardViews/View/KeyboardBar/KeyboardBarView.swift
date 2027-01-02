@@ -35,6 +35,7 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
 
     var body: some View {
         bar
+            .environment(\.usesLiquidGlass, false)
             .modifier(SlidingDeletionPreviewModifier<Extension>(height: barHeight))
     }
 

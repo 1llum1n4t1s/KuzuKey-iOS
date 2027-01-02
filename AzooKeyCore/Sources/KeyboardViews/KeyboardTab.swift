@@ -82,7 +82,7 @@ public enum KeyboardTab: Equatable {
                 case .none:
                     return KeyboardLanguage.none
                 }
-            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols, .special(.quick_settings):
+            case .flick_numbersymbols, .qwerty_numbers, .qwerty_symbols, .special(.quick_settings), .special(.tab_bar_editor):
                 return nil
             case .special:
                 return KeyboardLanguage.none
@@ -115,13 +115,15 @@ public enum KeyboardTab: Equatable {
         case clipboard_history_tab
         case emoji
         case symbol_list
+        case kaomoji
         case quick_settings
+        case tab_bar_editor
 
         /// キーボードを開いたまま別の入力欄へ移ったときに、文字のタブへ戻すかどうか。キーボードを閉じたときは、どのパネルも戻す
         var closesOnFieldChange: Bool {
             switch self {
-            case .quick_settings: true
-            case .clipboard_history_tab, .emoji, .symbol_list: false
+            case .quick_settings, .tab_bar_editor: true
+            case .clipboard_history_tab, .emoji, .symbol_list, .kaomoji: false
             }
         }
     }

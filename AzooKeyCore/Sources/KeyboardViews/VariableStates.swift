@@ -152,6 +152,7 @@ public final class VariableStates {
 
     @MainActor public func settingsDidChange() {
         self.settingsRevision += 1
+        self.keyboardInternalSettingManager.reloadTabBarPreference()
         self.updateNumberRow()
         self.tabManager.updateInputStyle(variableStates: self)
     }
@@ -326,6 +327,11 @@ public final class VariableStates {
         guard self.resultModel.displayState == .results else { return nil }
         guard self.resultModel.resultData.indices.contains(index) else { return nil }
         return self.resultModel.resultData[index].candidate
+    }
+
+    @MainActor var showsClipboardHistoryInTabBar: Bool {
+        self.tabManager.existentialTab() == .special(.clipboard_history_tab)
+            || self.clipboardHistoryManager.config.enabled && SemiStaticStates.shared.hasFullAccess
     }
 
     /// 予測候補を閉じて、タブバーを出す。次に文字を入力すると、また候補を表示する。

@@ -43,6 +43,10 @@ extension TabData {
                 return .existential(.special(.emoji))
             case .symbol_list_tab:
                 return .existential(.special(.symbol_list))
+            case .kaomoji_tab:
+                return .existential(.special(.kaomoji))
+            case .tab_bar_editor_tab:
+                return .existential(.special(.tab_bar_editor))
             case .quick_settings_tab:
                 return .existential(.special(.quick_settings))
             }

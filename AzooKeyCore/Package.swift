@@ -103,7 +103,8 @@ let package = Package(
             swiftSettings: swiftSettings
         ),
         .target(
-            name: "ZenzBackendBridge"
+            name: "ZenzBackendBridge",
+            cSettings: [.unsafeFlags(["-O3"])]
         ),
         .testTarget(
             name: "CustardKitTests",
@@ -116,6 +117,7 @@ let package = Package(
             name: "KeyboardExtensionUtilsTests",
             dependencies: [
                 "KeyboardExtensionUtils",
+                "ZenzBackendBridge",
             ],
             swiftSettings: swiftSettings
         ),

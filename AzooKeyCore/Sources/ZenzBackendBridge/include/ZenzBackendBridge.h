@@ -1,6 +1,8 @@
 #ifndef ZENZ_BACKEND_BRIDGE_H
 #define ZENZ_BACKEND_BRIDGE_H
 
+#include "ZenzEngine.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>

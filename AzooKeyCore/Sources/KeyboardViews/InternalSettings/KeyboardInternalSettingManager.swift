@@ -17,6 +17,7 @@ public struct KeyboardInternalSettingManager: UserDefaultsManager {
         case floating_size_setting
         case tab_character_preference
         case emoji_tab_expand_mode_preference
+        case tab_bar_preference
 
         public init(keyPath: PartialKeyPath<Manager>) {
             switch keyPath {
@@ -28,6 +29,8 @@ public struct KeyboardInternalSettingManager: UserDefaultsManager {
                 self = .tab_character_preference
             case \Manager.emojiTabExpandModePreference:
                 self = .emoji_tab_expand_mode_preference
+            case \Manager.tabBarPreference:
+                self = .tab_bar_preference
             default:
                 fatalError("Unknown Key Path: \(keyPath)")
             }
@@ -40,6 +43,11 @@ public struct KeyboardInternalSettingManager: UserDefaultsManager {
         self.floatingSizeSetting = Self.load(key: .floating_size_setting, userDefaults: userDefaults)
         self.tabCharacterPreference = Self.load(key: .tab_character_preference, userDefaults: userDefaults)
         self.emojiTabExpandModePreference = Self.load(key: .emoji_tab_expand_mode_preference, userDefaults: userDefaults)
+        self.tabBarPreference = Self.load(key: .tab_bar_preference, userDefaults: userDefaults)
+    }
+
+    mutating func reloadTabBarPreference() {
+        self.tabBarPreference = Self.load(key: .tab_bar_preference, userDefaults: userDefaults)
     }
 
     private(set) public var oneHandedModeSetting: OneHandedModeSetting
@@ -47,4 +55,5 @@ public struct KeyboardInternalSettingManager: UserDefaultsManager {
     private(set) public var floatingSizeSetting: OneHandedModeSetting
     private(set) public var tabCharacterPreference: TabCharacterPreference
     private(set) public var emojiTabExpandModePreference: EmojiTabExpandModePreference
+    private(set) public var tabBarPreference: TabBarPreference
 }

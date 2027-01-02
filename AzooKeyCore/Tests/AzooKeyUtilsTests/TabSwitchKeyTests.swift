@@ -1,4 +1,4 @@
-import AzooKeyUtils
+@testable import AzooKeyUtils
 import CustardKit
 import Foundation
 @testable import KeyboardViews
@@ -49,7 +49,8 @@ extension KeyboardSceneTests {
         }
 
         @Test func liquidGlassToggleAppearsOnlyWhereSupported() throws {
-            #expect(!LiquidGlass.defaultValue)
+            #expect(LiquidGlass.defaultValue)
+            #expect(!UseNextCandidateKey.defaultValue)
             let previous = LiquidGlass.value
             defer { LiquidGlass.value = previous }
             LiquidGlass.value = false
@@ -60,7 +61,7 @@ extension KeyboardSceneTests {
         }
 
         @Test func onlyAccentKeysKeepTheirColorOnGlass() throws {
-            for theme in [AzooKeyKeyboardViewExtension.ThemeExtension.native, AzooKeyKeyboardViewExtension.ThemeExtension.default] {
+            for theme in [AzooKeyKeyboardViewExtension.ThemeExtension.native, AzooKeyKeyboardViewExtension.ThemeExtension.default] + KuzuKeyTheme.allCases.map(\.theme) {
                 let accent = try #require(theme.keyAccentColor)
                 #expect(theme.keyGlassStyle(fill: accent, isPressed: false).isAccent)
                 #expect(theme.keyGlassStyle(fill: UnifiedEnterKeyModel<AzooKeyKeyboardViewExtension>().backgroundStyleWhenPressed(theme: theme).color, isPressed: true).isAccent)

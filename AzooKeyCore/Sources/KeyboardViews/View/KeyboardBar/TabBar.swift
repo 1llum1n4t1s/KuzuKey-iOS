@@ -6,6 +6,7 @@
 //  Copyright © 2021 ensan. All rights reserved.
 //
 
+import CustardKit
 import Foundation
 import SwiftUI
 
@@ -29,13 +30,21 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var undoAction: ActionType? {
-        // 設定の項目は取り消しと入れ替わる。開いている間に入れ替えると、閉じるボタンが無くなる
-        guard variableStates.tabManager.existentialTab() != .special(.quick_settings),
+        guard TabBarItem.undoIndex(in: kinds, openPanel: openPanel) != nil,
               let undoAction = variableStates.undoAction,
               undoAction.textChangedCount == variableStates.textChangedCount else {
             return nil
         }
         return undoAction.action
+    }
+
+    private var openPanel: TabBarItemKind? {
+        kinds.first { isCurrentTab($0.panel.map(TabData.system)) }
+    }
+
+    private var kinds: [TabBarItemKind] {
+        variableStates.keyboardInternalSettingManager.tabBarPreference
+            .visibleKinds(includesClipboardHistory: variableStates.showsClipboardHistoryInTabBar)
     }
 
     private var showsSymbols: Bool {
@@ -47,11 +56,7 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         if showsSymbols {
             TabBarItem.symbolItems
         } else {
-            TabBarItem.items(
-                undoAction: undoAction,
-                includesClipboardHistory: variableStates.tabManager.existentialTab() == .special(.clipboard_history_tab)
-                    || variableStates.clipboardHistoryManager.config.enabled && SemiStaticStates.shared.hasFullAccess
-            )
+            TabBarItem.items(kinds, undoAction: undoAction, openPanel: openPanel, isPanelOpen: variableStates.tabManager.existentialTab().isTabBarPanel)
         }
     }
 
@@ -60,31 +65,27 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         min(barHeight * 0.45, variableStates.interfaceSize.width / CGFloat(items.count + 1) * 0.6)
     }
 
-    @ViewBuilder
-    private func label(_ label: TabBarItemLabel) -> some View {
-        switch label {
-        case let .image(name):
-            Image(systemName: name)
-                .font(.system(size: iconSize))
-                // この記号だけ絵が枠の上に寄っているので、ほかの項目と中心をそろえる
-                .offset(y: name == "keyboard.chevron.compact.down" ? barHeight * 0.06 : 0)
-        case let .text(text):
-            Text(text)
-                .font(.system(size: iconSize))
-        }
-    }
-
-    /// 項目のパネルを今開いているかどうか
-    private func isOpen(_ item: TabBarItem) -> Bool {
-        guard let destination = item.destination else {
+    private func isCurrentTab(_ tab: TabData?) -> Bool {
+        guard let tab else {
             return false
         }
-        return variableStates.tabManager.isCurrentTab(tab: destination.tab(config: variableStates.tabManager.config))
+        return variableStates.tabManager.isCurrentTab(tab: tab.tab(config: variableStates.tabManager.config))
+    }
+
+    private func startEditing() {
+        guard !showsSymbols, variableStates.tabManager.existentialTab() != .special(.tab_bar_editor) else {
+            return
+        }
+        KeyboardFeedback<Extension>.tabOrOtherKey()
+        self.action.registerActions([.setTabBar(.off), .moveTab(.system(.tab_bar_editor_tab))], variableStates: variableStates)
     }
 
     private func button(_ item: TabBarItem) -> some View {
-        let isOpen = isOpen(item)
+        let isOpen = isCurrentTab(item.destination)
         return Button {
+            guard variableStates.tabManager.existentialTab() != .special(.tab_bar_editor) else {
+                return
+            }
             item.actions.first?.feedback(variableStates: variableStates, extension: Extension.self)
             // 貼り付けの取り消しは、直前の文字列を確かめてから消す
             if let paste = variableStates.undoAction, let pastedText = paste.pastedText, let undoAction, item.actions == [undoAction] {
@@ -98,12 +99,18 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 self.action.registerActions(item.actions, variableStates: variableStates)
             }
         } label: {
-            self.label(item.label)
+            TabBarItemLabelView(label: item.label, size: iconSize, barHeight: barHeight)
         }
         .buttonStyle(TabBarItemButtonStyle<Extension>(height: barHeight, isSelected: isOpen))
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in self.startEditing() })
         .accessibilityLabel(Text(item.title))
         .accessibilityAddTraits(isOpen ? .isSelected : [])
         .accessibilityHint(isOpen ? Text("もう一度押すと文字のキーに戻ります") : Text(verbatim: ""))
+        .accessibilityActions {
+            if !showsSymbols {
+                Button("タブバーを編集") { self.startEditing() }
+            }
+        }
     }
 
     private func closeButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
@@ -135,7 +142,16 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         }
     }
 
+    @ViewBuilder
     var body: some View {
+        if variableStates.tabManager.existentialTab() == .special(.tab_bar_editor) {
+            TabBarEditorBar<Extension>(kinds: kinds, height: barHeight)
+        } else {
+            bar
+        }
+    }
+
+    private var bar: some View {
         HStack(spacing: 0) {
             // どの項目も同じ幅にして、等間隔に並べる
             let items = items
@@ -148,6 +164,25 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         .frame(height: barHeight)
         .onChange(of: isNumberOrSymbolTab) { (_, _) in
             self.hidesSymbols = false
+        }
+    }
+}
+
+struct TabBarItemLabelView: View {
+    let label: TabBarItemLabel
+    let size: CGFloat
+    let barHeight: CGFloat
+
+    var body: some View {
+        switch label {
+        case let .image(name):
+            Image(systemName: name)
+                .font(.system(size: size))
+                // この記号だけ絵が枠の上に寄っているので、ほかの項目と中心をそろえる
+                .offset(y: name == "keyboard.chevron.compact.down" ? barHeight * 0.06 : 0)
+        case let .text(text):
+            Text(text)
+                .font(.system(size: size))
         }
     }
 }

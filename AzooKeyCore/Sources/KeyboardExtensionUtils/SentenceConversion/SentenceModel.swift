@@ -5,36 +5,50 @@ import ZenzBackendBridge
 final class SentenceModel {
     typealias Token = Int32
 
+    struct Run {
+        var tokens: [Token]
+        var position: Int
+        var sequence: Int32
+        var outputs: Int
+    }
+
     struct Prediction {
         var tokens: [(token: Token, logProbability: Float)]
     }
 
     private let api: kz_backend_api_v1
     private let model: OpaquePointer
-    private let context: OpaquePointer
+    private let engine: OpaquePointer
     private let vocabularySize: Int
     let bos: Token
     let eos: Token
     static let capacity = 512
+    static let batchSize = 32
+    private static let cellCapacity = capacity * 5 / 2
 
-    init?(path: String, threads: Int) {
+    init?(path: String, threads: Int, sequences: Int) {
         guard let api = kz_backend_api()?.pointee, let model = api.load_model(path, true) else {
             return nil
         }
-        guard let context = api.create_context(model, Int32(threads), false, true) else {
+        guard let engine = kz_engine_create(path, Int32(threads), Int32(sequences), Int32(Self.capacity), Int32(Self.cellCapacity)) else {
+            api.free_model(model)
+            return nil
+        }
+        guard kz_engine_vocabulary_size(engine) == api.vocab_size(model) else {
+            kz_engine_free(engine)
             api.free_model(model)
             return nil
         }
         self.api = api
         self.model = model
-        self.context = context
-        self.vocabularySize = Int(api.vocab_size(model))
+        self.engine = engine
+        self.vocabularySize = Int(kz_engine_vocabulary_size(engine))
         self.bos = api.bos(model)
         self.eos = api.eos(model)
     }
 
     deinit {
-        self.api.free_context(self.context)
+        kz_engine_free(self.engine)
         self.api.free_model(self.model)
     }
 
@@ -73,43 +87,54 @@ final class SentenceModel {
         return String(bytes: bytes, encoding: .utf8)
     }
 
-    private func decode(_ tokens: [Token], position: Int, sequence: Int32, firstOutput: Int) -> UnsafeMutablePointer<Float>? {
-        guard !tokens.isEmpty, position + tokens.count <= Self.capacity,
-              self.api.decode(self.context, tokens, Int32(tokens.count), Int32(position), sequence, Int32(firstOutput)) == 0 else {
-            return nil
+    private func decode(_ runs: [Run]) -> UnsafePointer<Float>? {
+        var inputs: [kz_input] = []
+        for run in runs {
+            let firstOutput = run.tokens.count - run.outputs
+            for (offset, token) in run.tokens.enumerated() {
+                inputs.append(kz_input(token: token, position: Int32(run.position + offset), sequence: run.sequence, is_output: offset >= firstOutput))
+            }
         }
-        return self.api.logits(self.context)
+        return kz_engine_decode(self.engine, inputs, Int32(inputs.count))
     }
 
-    func predictions(for tokens: [Token], position: Int, sequence: Int32, outputs: Int, count: Int) -> [Prediction]? {
-        let first = tokens.count - outputs
-        guard let logits = self.decode(tokens, position: position, sequence: sequence, firstOutput: first) else {
+    func predictions(for runs: [Run], count: Int) -> [[Prediction]]? {
+        guard var row = self.decode(runs) else {
             return nil
         }
-        return (0 ..< outputs).map { self.prediction(from: logits + $0 * self.vocabularySize, count: count) }
+        return runs.map { run in
+            (0 ..< run.outputs).map { _ in
+                defer {
+                    row += self.vocabularySize
+                }
+                return self.prediction(from: row, count: count)
+            }
+        }
     }
 
-    func logProbabilities(of tokens: [Token], after prefix: [Token], position: Int, sequence: Int32) -> [Float]? {
-        let input = prefix + tokens.dropLast()
-        guard !tokens.isEmpty,
-              let logits = self.decode(input, position: position, sequence: sequence, firstOutput: prefix.count - 1) else {
+    func logProbabilities(of runs: [Run], next: [[Token]]) -> [[Float]]? {
+        guard var row = self.decode(runs) else {
             return nil
         }
-        return tokens.enumerated().map { item in
-            let row = logits + item.offset * self.vocabularySize
-            return row[Int(item.element)] - self.logSumExp(row)
+        return next.map { tokens in
+            tokens.map { token in
+                defer {
+                    row += self.vocabularySize
+                }
+                return row[Int(token)] - self.logSumExp(row)
+            }
         }
     }
 
     func remove(sequence: Int32, from position: Int = 0) {
-        _ = self.api.remove_sequence(self.context, sequence, Int32(position), -1)
+        kz_engine_remove(self.engine, sequence, Int32(position))
     }
 
     func copy(sequence source: Int32, to target: Int32, length: Int) {
-        self.api.copy_sequence(self.context, source, target, 0, Int32(length))
+        kz_engine_copy(self.engine, source, target, Int32(length))
     }
 
-    private func logSumExp(_ row: UnsafeMutablePointer<Float>) -> Float {
+    private func logSumExp(_ row: UnsafePointer<Float>) -> Float {
         let count = vDSP_Length(self.vocabularySize)
         var maximum: Float = 0
         vDSP_maxv(row, 1, &maximum, count)
@@ -125,7 +150,7 @@ final class SentenceModel {
         }
     }
 
-    private func prediction(from row: UnsafeMutablePointer<Float>, count: Int) -> Prediction {
+    private func prediction(from row: UnsafePointer<Float>, count: Int) -> Prediction {
         let normalizer = self.logSumExp(row)
         var best: [(token: Token, logProbability: Float)] = []
         best.reserveCapacity(count + 1)

@@ -211,10 +211,17 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
                 .frame(maxHeight: .infinity)
             // 続けて押す絵文字に重ならず、一覧の位置も動かないよう、肌の色などの候補は分類と入れ替えて出す
             HStack(spacing: 0) {
-                if variants.isEmpty {
-                    genreBar
-                } else {
-                    variantBar
+                PaletteReturnButton<Extension>()
+                Group {
+                    if variants.isEmpty {
+                        genreBar
+                    } else {
+                        variantBar
+                    }
+                }
+                .background {
+                    GlassBarBackground<Extension>()
+                        .padding(.vertical, 2)
                 }
                 // 消した絵文字の候補を残すと、押したときに、その前の文字を置き換えてしまう
                 PaletteDeleteButton<Extension>(onDelete: clearReplacementCandidates)
@@ -297,7 +304,7 @@ struct EmojiTab<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     private var barIconSize: CGFloat {
-        min(18, gridWidth / CGFloat(Genre.allCases.count + 2) * 0.7)
+        min(18, gridWidth / CGFloat(Genre.allCases.count + 3) * 0.7)
     }
 
     private func genreButton(_ genre: Genre) -> some View {

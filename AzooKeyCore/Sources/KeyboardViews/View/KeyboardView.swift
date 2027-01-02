@@ -271,9 +271,13 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
             case .emoji:
                 EmojiTab<Extension>()
             case .symbol_list:
-                SymbolListTab<Extension>()
+                SymbolListTab<Extension, SymbolListCategory>()
+            case .kaomoji:
+                SymbolListTab<Extension, KaomojiCategory>()
             case .quick_settings:
                 QuickSettingsTab<Extension>()
+            case .tab_bar_editor:
+                TabBarEditorTab<Extension>()
             }
         }
     }

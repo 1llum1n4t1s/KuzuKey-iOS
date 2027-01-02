@@ -100,6 +100,17 @@
         }
       }
     },
+    "Claude Code 風（ライト）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code Style (Light)"
+          }
+        }
+      }
+    },
     "WindowsXP 風" : {
       "localizations" : {
         "en" : {
@@ -5738,17 +5749,6 @@
         }
       }
     },
-    "「記号」の下の段で「(^^)」を選ぶと、顔文字が並びます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "In 記号, choose (^^) in the bottom row for kaomoji."
-          }
-        }
-      }
-    },
     "矢印" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -5756,17 +5756,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrows"
-          }
-        }
-      }
-    },
-    "ドメイン" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Domains"
           }
         }
       }
@@ -6899,6 +6888,160 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Words you added in the Settings app. Includes the contact names that iOS adds"
+          }
+        }
+      }
+    },
+    "大きさの変更" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resize Keyboard"
+          }
+        }
+      }
+    },
+    "文字のキーに戻る" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to the letter keys"
+          }
+        }
+      }
+    },
+    "使った顔文字がここに並びます" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kaomoji you use appear here"
+          }
+        }
+      }
+    },
+    "タブバーを編集" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Edit tab bar"
+          }
+        }
+      }
+    },
+    "押すとタブバーから外します" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removes it from the tab bar"
+          }
+        }
+      }
+    },
+    "押すとタブバーに追加します" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adds it to the tab bar"
+          }
+        }
+      }
+    },
+    "左へ移動" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move left"
+          }
+        }
+      }
+    },
+    "右へ移動" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Move right"
+          }
+        }
+      }
+    },
+    "上のボタンは、ドラッグで並べ替え、タップで外せます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag the buttons above to reorder them, or tap one to remove it."
+          }
+        }
+      }
+    },
+    "すべてのボタンを並べています" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All buttons are in the tab bar"
+          }
+        }
+      }
+    },
+    "追加できるボタン" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buttons You Can Add"
+          }
+        }
+      }
+    },
+    "最初の並びに戻す" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restore Default Order"
+          }
+        }
+      }
+    },
+    "「(^^)」を押すと、顔文字の一覧が開きます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tap (^^) to open the kaomoji list."
+          }
+        }
+      }
+    },
+    "キーの上に並ぶボタンを長押しすると、並べ替え、追加、削除ができます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch and hold a button above the keys to reorder, add, or remove buttons."
           }
         }
       }

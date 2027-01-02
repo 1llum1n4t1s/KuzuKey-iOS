@@ -229,11 +229,13 @@ struct TabManagerTests {
             searching.setTab(.system(.last_tab))
             #expect(searching.tabManager.existentialTab() == expected)
 
-            let settings = makeStates()
-            settings.setKeyboardType(from)
-            settings.setTab(.system(.quick_settings_tab))
-            settings.moveToField(keyboardType: to)
-            #expect(settings.tabManager.existentialTab() == expected)
+            for panel in [TabData.SystemTab.quick_settings_tab, .tab_bar_editor_tab] {
+                let settings = makeStates()
+                settings.setKeyboardType(from)
+                settings.setTab(.system(panel))
+                settings.moveToField(keyboardType: to)
+                #expect(settings.tabManager.existentialTab() == expected)
+            }
         }
         for panel in [TabData.SystemTab.emoji_tab, .quick_settings_tab] {
             let number = makeStates()
@@ -422,7 +424,7 @@ struct TabManagerTests {
     }
 
     @Test func panelsAreNotReopenedWithTheKeyboard() {
-        for panel in [TabData.SystemTab.quick_settings_tab, .symbol_list_tab, .emoji_tab, .clipboard_history_tab] {
+        for panel in [TabData.SystemTab.quick_settings_tab, .symbol_list_tab, .emoji_tab, .kaomoji_tab, .clipboard_history_tab, .tab_bar_editor_tab] {
             let states = makeStates()
             states.setTab(.system(.user_english))
             states.setTab(.system(panel))
@@ -456,8 +458,8 @@ struct TabManagerTests {
 
     @MainActor @Test func everyTabBarDestinationKeepsTheTabBar() {
         let states = makeStates()
-        let destinations = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).compactMap(\.destination)
-        #expect(destinations.count == 4)
+        let destinations = TabBarItem.items(TabBarItemKind.allCases, undoAction: nil, isPanelOpen: false).compactMap(\.destination)
+        #expect(destinations.count == 5)
         for destination in destinations {
             states.setTab(destination)
             #expect(states.tabManager.existentialTab().isTabBarPanel)
@@ -467,18 +469,35 @@ struct TabManagerTests {
     }
 
     @Test func tabBarItemsKeepTheirOrder() {
-        let actions = TabBarItem.items(undoAction: nil, includesClipboardHistory: true).map(\.actions.last)
+        let kinds = TabBarPreference.initialValue.visibleKinds(includesClipboardHistory: true)
+        let actions = TabBarItem.items(kinds, undoAction: nil, isPanelOpen: false).map(\.actions.last)
         #expect(actions == [
-            .moveTab(.system(.quick_settings_tab)), .moveTab(.system(.symbol_list_tab)), .moveTab(.system(.emoji_tab)),
+            .moveTab(.system(.quick_settings_tab)), .moveTab(.system(.symbol_list_tab)), .moveTab(.system(.emoji_tab)), .moveTab(.system(.kaomoji_tab)),
             .setCursorBar(.on), .moveTab(.system(.clipboard_history_tab)), .dismissKeyboard,
         ])
     }
 
     @Test func onlyTheSettingsItemIsReplacedByUndo() {
-        let items = TabBarItem.items(undoAction: nil, includesClipboardHistory: false)
-        let undoItems = TabBarItem.items(undoAction: .delete(1), includesClipboardHistory: false)
-        #expect(undoItems.first?.actions == [.delete(1)])
-        #expect(undoItems.dropFirst().map(\.actions) == items.dropFirst().map(\.actions))
+        for (kinds, index) in [([TabBarItemKind.emoji, .settings, .dismiss], 1), ([.emoji, .dismiss], 0)] {
+            var expected = TabBarItem.items(kinds, undoAction: nil, isPanelOpen: false).map(\.actions)
+            expected[index] = [.delete(1)]
+            #expect(TabBarItem.items(kinds, undoAction: .delete(1), isPanelOpen: false).map(\.actions) == expected)
+        }
+    }
+
+    @Test func undoAvoidsTheOpenPanel() {
+        let kinds: [TabBarItemKind] = [.clipboardHistory, .emoji, .dismiss]
+        #expect(TabBarItem.undoIndex(in: kinds, openPanel: .clipboardHistory) == 1)
+        #expect(TabBarItem.undoIndex(in: kinds, openPanel: .emoji) == 0)
+        #expect(TabBarItem.undoIndex(in: kinds + [.settings], openPanel: .emoji) == 3)
+        #expect(TabBarItem.undoIndex(in: kinds + [.settings], openPanel: .settings) == nil)
+        #expect(TabBarItem.undoIndex(in: [.emoji], openPanel: .emoji) == nil)
+    }
+
+    @Test func resizingClosesOnlyAnOpenPanel() {
+        let closing = ActionType.moveTab(.system(.last_tab))
+        #expect(!TabBarItemKind.resize.actions(isPanelOpen: false).contains(closing))
+        #expect(TabBarItemKind.resize.actions(isPanelOpen: true).contains(closing))
     }
 
     @Test func panelsReturnToTheTabBeforeOpening() {
@@ -517,7 +536,7 @@ struct TabManagerTests {
 
     @Test func symbolColumnsKeepHalfAndFullWidthPairsTogether() {
         for width: CGFloat in [105, 305, 345, 387, 859] {
-            for section in SymbolListCategory.allCases.flatMap(\.sections) {
+            for section in SymbolListCategory.allCases.flatMap(\.sections) + KaomojiCategory.allCases.flatMap(\.sections) {
                 let count = section.columnCount(gridWidth: width)
                 #expect(section.isWide ? count > 0 : count % 2 == 0)
             }
@@ -529,16 +548,19 @@ struct TabManagerTests {
     }
 
     @Test func kaomojiIsInsertedDirectly() {
-        for face in SymbolListCategory.kaomoji.symbols {
+        let faces = KaomojiCategory.allCases.flatMap(\.sections).flatMap(\.symbols)
+        #expect(faces.count == Kaomoji.groups.flatMap(\.faces).count)
+        for face in faces {
             #expect(ActionType.inputSymbol(face) == [.input(face, simplyInsert: true)])
         }
     }
 
-    @Test func recentSymbolsSeparateLongTexts() {
-        let sections = SymbolListSection.recent(["α", "(^_^)", "「」", ".com", "√"])
-        #expect(sections.map(\.symbols) == [["α", "「」", "√"], ["(^_^)", ".com"]])
-        #expect(sections.map(\.isWide) == [false, true])
-        #expect(SymbolListSection.recent(["(^_^)"]).map(\.isWide) == [true])
-        #expect(SymbolListSection.recent([]).isEmpty)
+    @Test func historyIsSplitBetweenSymbolsAndKaomoji() {
+        let history = ["α", "(^_^)", "「」", ".com", ".jp", "orz", "√"]
+        #expect(history.filter(SymbolListCategory.isInHistory) == ["α", "「」", "√"])
+        #expect(history.filter(KaomojiCategory.isInHistory) == ["(^_^)", "orz"])
+        #expect(SymbolListCategory.allCases.flatMap(\.symbols).allSatisfy(SymbolListCategory.isInHistory))
+        #expect(KaomojiCategory.recentSections(["(^_^)"]).map(\.isWide) == [true])
+        #expect(SymbolListCategory.recentSections([]).isEmpty)
     }
 }

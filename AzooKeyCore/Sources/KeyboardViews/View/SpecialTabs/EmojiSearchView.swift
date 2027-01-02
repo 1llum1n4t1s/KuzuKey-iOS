@@ -16,11 +16,19 @@ struct EmojiSearchLayout {
 
 private struct EmojiSearchFieldBackground<Extension: ApplicationSpecificKeyboardViewExtension>: ViewModifier {
     @Environment(Extension.Theme.self) private var theme
+    @Environment(\.usesLiquidGlass) private var usesLiquidGlass
 
     func body(content: Content) -> some View {
         content
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(theme.prominentBackgroundColor, in: RoundedRectangle(cornerRadius: 10))
+            .background {
+                if #available(iOS 26, macOS 26, *), usesLiquidGlass {
+                    GlassBarBackground<Extension>()
+                } else {
+                    RoundedRectangle(cornerRadius: 10)
+                        .fill(theme.prominentBackgroundColor)
+                }
+            }
             .padding(.vertical, 3)
     }
 }

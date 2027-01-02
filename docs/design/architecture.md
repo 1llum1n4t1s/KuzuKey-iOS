@@ -14,7 +14,7 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 | `AzooKeyCore/AzooKeyUtils` | 本体アプリとキーボードが共有する設定、着せ替え、App Group の扱い |
 | `AzooKeyCore/KeyboardThemes` | 着せ替えのデータ形式 |
 | `AzooKeyCore/KeyboardExtensionUtils` | キーボード拡張向けの補助処理 |
-| `AzooKeyCore/ZenzBackendBridge` | Zenzai のモデルを動かす `ZenzBackend.framework` を、C の関数の表で呼ぶ橋渡し |
+| `AzooKeyCore/ZenzBackendBridge` | Zenzai のモデルの計算（`engine.c`）と、文字とトークンの変換に使う `ZenzBackend.framework` を C の関数の表で呼ぶ橋渡し |
 | `AzooKeyCore/CustardKit` | キー配列のデータ形式 |
 | `AzooKeyCore/SwiftUIUtils` | SwiftUI の共通部品 |
 | `azooKeyTests/`、`MainAppUITests/`、`AzooKeyCore/Tests/` | テスト |
@@ -40,7 +40,7 @@ KuzuKey-iOS は、日本語キーボード拡張と、それを設定する本�
 ## 採用した判断
 
 - **azooKey の名前を残す**: プロジェクト・ターゲット・モジュール・型の名前は変えない。本家の変更を取り込みやすくする代わりに、製品名とコード内の名前が食い違う。表示名と識別子は KuzuKey にしている。
-- **利用者によるキー配列の編集を持たない**: カスタムタブ、カスタマイズキー、タブバーの編集を削除し、タブバーは固定の項目にした。自由度より、迷わず使えることを取る。CustardKit は組み込みの配列の記述に使い続ける。
+- **利用者によるキー配列の編集を持たない**: カスタムタブとカスタマイズキーを削除した。タブバーで変えられるのは、用意したボタンの並べ替え、追加、削除だけにする（`TabBarPreference`）。自由度より、迷わず使えることを取る。CustardKit は組み込みの配列の記述に使い続ける。
 - **誤変換は、変換器を改造せずに候補の並びと学習で直す**: 本家の変換器をそのまま使える代わりに、点数の付け方が原因の誤変換は直せない。詳細は [誤変換の直し方](conversion-correction.md)。
 - **Zenzai は、変換器を通さずにモデルで文を作る**: 辞書の語の組み合わせでは作れない文も出せる。詳細は [Zenzai の変換](zenzai-accuracy.md)。
 - **ユーザ辞書の同期は、サーバーを持たない**: 利用者が選んだフォルダーか Google ドライブ（`drive.file`）のファイルを本体アプリが読み書きし、形式は Windows 版と共通にする。詳細は [ユーザ辞書の同期](dictionary-sync.md)。
