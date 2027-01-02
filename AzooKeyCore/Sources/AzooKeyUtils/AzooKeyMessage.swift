@@ -11,7 +11,6 @@ import KeyboardViews
 
 public enum MessageIdentifier: String, CaseIterable, MessageIdentifierProtocol {
     case mock = "mock_alert_2022_09_16_03"
-    case ver3_0_zenzai_introduction = "ver3.0_zenzai_introduction"
     case iOS26_4_new_emoji = "iOS_26_4_new_emoji_commit"                    // MARK: frozen
     case iOS18_4_new_emoji = "iOS_18_4_new_emoji_commit"                    // MARK: frozen
     case ver1_9_user_dictionary_update = "ver1_9_user_dictionary_update_release" // MARK: frozen
@@ -36,7 +35,7 @@ public enum MessageIdentifier: String, CaseIterable, MessageIdentifierProtocol {
         switch self {
         case .ver1_9_user_dictionary_update:
             return true
-        case .iOS26_4_new_emoji, .iOS18_4_new_emoji, .mock, .ver3_0_zenzai_introduction:
+        case .iOS26_4_new_emoji, .iOS18_4_new_emoji, .mock:
             return false
         }
     }
@@ -53,19 +52,6 @@ public enum AzooKeyMessageProvider: ApplicationSpecificKeyboardViewMessageProvid
 
     public static var messages: [MessageData<MessageIdentifier>] {
         [
-            MessageData(
-                id: .ver3_0_zenzai_introduction,
-                title: "Zenzaiを導入しました",
-                description: "ニューラル言語モデルを用いた最先端の高精度なかな漢字変換システム「Zenzai」を設定から有効化できます。",
-                button: .two(primary: .openContainerURL(text: "設定する", url: "kuzukey://settings/zenzai", autoDone: true), secondary: .later),
-                precondition: {
-                    true
-                },
-                silentDoneCondition: {
-                    EnableZenzai.value
-                },
-                containerAppShouldMakeItDone: { false }
-            ),
             MessageData(
                 id: .iOS26_4_new_emoji,
                 title: "お知らせ",

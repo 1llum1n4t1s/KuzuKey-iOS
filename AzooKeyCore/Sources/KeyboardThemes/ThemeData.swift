@@ -93,9 +93,13 @@ public struct ThemeData<ApplicationExtension: ApplicationSpecificTheme>: Codable
         self.accentTextColor = try? container.decode(ColorData?.self, forKey: .accentTextColor)
     }
 
+    public var placeholderTextColor: Color {
+        self.resultTextColor.color.opacity(0.85)
+    }
+
     public var prominentBackgroundColor: Color {
         ColorTools.hsv(self.resultBackgroundColor.color) { h, s, v, a in
-            Color(hue: h, saturation: s, brightness: min(1, 0.7 * v + 0.3), opacity: min(1, 0.8 * a + 0.2 ))
+            Color(hue: h, saturation: s, brightness: min(1, 0.9 * v + 0.1), opacity: min(1, 0.8 * a + 0.2 ))
         } ?? self.normalKeyFillColor.color
     }
 }

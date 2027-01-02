@@ -3,7 +3,6 @@ import SwiftUI
 import SwiftUIUtils
 
 struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @Environment(VariableStates.self) private var variableStates
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.colorScheme) private var colorScheme
 
@@ -35,7 +34,7 @@ struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtens
         default: theme.suggestKeyFillColor?.color ?? .white
         }
     }
-    private var suggestTextColor: Color? {
+    private var suggestTextColor: Color {
         let def = Extension.ThemeExtension.default
         let nat = Extension.ThemeExtension.native
         return switch (colorScheme, theme) {
@@ -44,7 +43,7 @@ struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtens
         default: .black
         }
     }
-    private var shadowColor: Color { (suggestTextColor ?? .black).opacity(0.5) }
+    private var shadowColor: Color { suggestTextColor.opacity(0.5) }
 
     // MARK: Shapes (ported from QwertySuggestView)
     @MainActor private static func expandedPath(rdw: CGFloat, ldw: CGFloat, keyWidth: CGFloat, topInset: CGFloat, tabDesign: TabDependentDesign) -> some Shape {
@@ -107,7 +106,7 @@ struct UnifiedQwertySuggestView<Extension: ApplicationSpecificKeyboardViewExtens
         switch self.suggestType {
         case .normal:
             Self.scaleToFrameSize(keyWidth: size.width, scale_y: 1, color: suggestColor, borderColor: keyBorderColor, borderWidth: keyBorderWidth, topInset: topInset, tabDesign: tabDesign)
-                .overlay { baseLabel.padding(labelPadding) }
+                .overlay { baseLabel.textColor(theme.suggestLabelTextColor?.color ?? suggestTextColor).padding(labelPadding) }
                 .compositingGroup()
                 .shadow(color: shadowColor, radius: 1, x: 0, y: 0)
                 .allowsHitTesting(false)

@@ -43,7 +43,7 @@ struct EmojiSearchFieldButton<Extension: ApplicationSpecificKeyboardViewExtensio
                 Spacer(minLength: 0)
             }
             .font(.system(size: 15))
-            .foregroundStyle(theme.resultTextColor.color.opacity(0.7))
+            .foregroundStyle(theme.placeholderTextColor)
             .padding(.horizontal, 12)
             .modifier(EmojiSearchFieldBackground<Extension>())
             .contentShape(Rectangle())

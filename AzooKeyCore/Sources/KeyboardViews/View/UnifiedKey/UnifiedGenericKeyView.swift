@@ -838,7 +838,6 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                 let (arr, direction) = linearVariations()
                 let variationsModel = QwertyVariationsModel(arr, direction: direction)
                 let baseLabel = self.model.label(width: size.width, theme: theme, states: variableStates, color: nil)
-                    .textColor(theme.suggestLabelTextColor?.color)
                 UnifiedQwertySuggestView<Extension>(baseLabel: baseLabel, variationsModel: variationsModel, tabDesign: tabDesign, size: size, keyMinY: minY, suggestType: qwertySuggestType)
             }
         }

@@ -41,9 +41,26 @@ struct ThemeIndicesTests {
             let values = [luminance(first), luminance(second)].sorted()
             return (values[1] + 0.05) / (values[0] + 0.05)
         }
+        func blend(_ front: Color, over back: Color) -> Color {
+            let (front, back) = (front.resolve(in: EnvironmentValues()), back.resolve(in: EnvironmentValues()))
+            func mix(_ front: Float, _ back: Float, _ opacity: Float) -> Double {
+                Double(front * opacity + back * (1 - opacity))
+            }
+            return Color(
+                .sRGB,
+                red: mix(front.red, back.red, front.opacity),
+                green: mix(front.green, back.green, front.opacity),
+                blue: mix(front.blue, back.blue, front.opacity)
+            )
+        }
         let theme = bundled.theme
         for fill in [theme.normalKeyFillColor, theme.specialKeyFillColor, theme.backgroundColor] {
             #expect(contrast(theme.textColor.color, fill.color) >= 4.5)
+        }
+        if theme.picture.image == nil {
+            let field = blend(theme.prominentBackgroundColor, over: theme.backgroundColor.color)
+            #expect(contrast(theme.resultTextColor.color, field) >= 4.5)
+            #expect(contrast(blend(theme.placeholderTextColor, over: field), field) >= 4.5)
         }
         #expect(try contrast(#require(theme.accentTextColor).color, #require(theme.accentColor).color) >= 4.5)
     }

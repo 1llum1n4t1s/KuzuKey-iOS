@@ -92,12 +92,12 @@ private struct SearchBarWrapper<Extension: ApplicationSpecificKeyboardViewExtens
         context.coordinator.appliedTheme = theme
         let font = UIFont.systemFont(ofSize: 15, weight: theme.textFont.uiFontWeight)
         view.attributedPlaceholder = .init(string: placeholder, attributes: [
-            .foregroundColor: UIColor(theme.resultTextColor.color.opacity(0.7)),
+            .foregroundColor: UIColor(theme.placeholderTextColor),
             .font: font,
         ])
         view.textColor = UIColor(theme.resultTextColor.color)
         view.rightView?.tintColor = UIColor(theme.resultTextColor.color)
-        view.leftView?.tintColor = UIColor(theme.resultTextColor.color.opacity(0.7))
+        view.leftView?.tintColor = UIColor(theme.placeholderTextColor)
     }
 
     func updateUIView(_ view: UISearchTextField, context: UIViewRepresentableContext<Self>) {

@@ -48,6 +48,7 @@ public struct ClipboardHistoryManager {
     private var hadStoredHistory = false
     /// 読み取っても本文を得られなかった`changeCount`。許可の確認を繰り返さないために持つ。
     private var unreadableChangeCount: Int?
+    static let maxTextLength = 100_000
     private static let processedChangeCountKey = "clipboard_history_processed_change_count"
     private let userDefaults: UserDefaults
     /// `nil`のときは`UIPasteboard.general`を使う。
@@ -62,7 +63,6 @@ public struct ClipboardHistoryManager {
         self.userDefaults = userDefaults
         self.pasteboard = pasteboard
         self.processedChangeCount = userDefaults.object(forKey: Self.processedChangeCountKey) as? Int
-        // TODO: メモリ対策をやる必要がある。
         self.hadStoredHistory = Self.hasStoredHistory(config: config)
         do {
             self.items = try Self.load(config: config)
@@ -149,6 +149,9 @@ public struct ClipboardHistoryManager {
             return
         }
         self.processedChangeCount = changeCount
+        guard text.utf16.count <= Self.maxTextLength else {
+            return
+        }
         var item = ClipboardHistoryItem(content: .text(text), createdData: Date())
             if let index = self.items.firstIndex(where: {item.content == $0.content}) {
                 let oldItem = self.items.remove(at: index)

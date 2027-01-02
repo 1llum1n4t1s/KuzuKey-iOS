@@ -95,6 +95,22 @@ struct ClipboardHistoryManagerTests {
         }
     }
 
+    @Test func veryLongCopyIsNotKept() throws {
+        try withStorage { directory, userDefaults in
+            let pasteboard = Pasteboard()
+            var manager = ClipboardHistoryManager(config: Config(saveDirectory: directory), userDefaults: userDefaults, pasteboard: pasteboard)
+            let longest = String(repeating: "a", count: ClipboardHistoryManager.maxTextLength)
+            pasteboard.strings = [longest + "a"]
+            manager.checkUpdate()
+            #expect(manager.items.isEmpty)
+
+            pasteboard.changeCount += 1
+            pasteboard.strings = [longest]
+            manager.checkUpdate()
+            #expect(manager.items.map(\.content) == [.text(longest)])
+        }
+    }
+
     @Test func copyIsReadAgainWhenItCouldNotBeSaved() throws {
         try withStorage { directory, userDefaults in
             let config = Config(saveDirectory: directory)

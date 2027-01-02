@@ -961,16 +961,6 @@
         }
       }
     },
-    "このテンプレートのサポートは廃止されました。エントリを削除してください。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "This template is no longer supported. Please delete the entry."
-          }
-        }
-      }
-    },
     "この単語をシェアする" : {
       "localizations" : {
         "en" : {
@@ -2957,26 +2947,6 @@
         }
       }
     },
-    "Zenzaiを導入しました" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zenzai is now available"
-          }
-        }
-      }
-    },
-    "ニューラル言語モデルを用いた最先端の高精度なかな漢字変換システム「Zenzai」を設定から有効化できます。" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "You can turn on Zenzai, a highly accurate kana-kanji conversion system powered by a neural language model, in Settings."
-          }
-        }
-      }
-    },
     "iOS26.4で「🫈 (イエティ)」「🫪 (ゆがんだ顔)」「🫯 (土煙)」などの新しい絵文字が追加されました。本体アプリを開き、データを更新しますか？" : {
       "localizations" : {
         "en" : {
@@ -4035,16 +4005,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "You can disable send suggestions anytime from Settings."
-          }
-        }
-      }
-    },
-    "設定する" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Set"
           }
         }
       }
@@ -6823,12 +6783,12 @@
         }
       }
     },
-    "端末の空き容量を確かめ、「ほかの端末との同期」の画面で同期してから、もう一度お試しください。" : {
+    "端末の空き容量を確かめてから、もう一度お試しください。ほかの端末と同期しているときは、先に「ほかの端末との同期」の画面で同期してください。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Check the available storage on your device, sync on the “Sync with Other Devices” screen, and then try again."
+            "value" : "Check the available storage on your device, and then try again. If you sync with other devices, sync on the “Sync with Other Devices” screen first."
           }
         }
       }

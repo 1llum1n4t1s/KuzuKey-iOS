@@ -16,10 +16,6 @@ struct QwertyVariationsView<Extension: ApplicationSpecificKeyboardViewExtension>
         self.selection = selection
     }
 
-    private var suggestColor: Color {
-        theme != Extension.ThemeExtension.default ? .white : Design.colors.suggestKeyColor
-    }
-
     private var unselectedKeyColor: Color {
         let nativeTheme = Extension.ThemeExtension.native
         // ポインテッド時の色を定義
