@@ -18,7 +18,6 @@ extension UserDictionaryUpdater {
 }
 
 struct UserDictionaryUpdater {
-    let templateData: [TemplateData]
     let char2UInt8: [Character: UInt8]
     let additionalSystemDictionaries: [AdditionalSystemDictionarySetting.SystemDictionaryType]
     let denylist: Set<String>
@@ -29,7 +28,6 @@ struct UserDictionaryUpdater {
     ///   - blockTarget: Target items to remove from additional dictionary
     init(additionalSystemDictionaries: [AdditionalSystemDictionarySetting.SystemDictionaryType], denylist: Set<String>) {
         self.char2UInt8 = Self.loadCharID()
-        self.templateData = TemplateData.load()
         self.additionalSystemDictionaries = additionalSystemDictionaries
         self.denylist = denylist
     }

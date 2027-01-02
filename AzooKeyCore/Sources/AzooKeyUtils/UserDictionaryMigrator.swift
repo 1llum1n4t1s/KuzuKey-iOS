@@ -150,23 +150,6 @@ public enum UserDictionaryMigrator {
         }
         return (migratedEntries, report)
     }
-
-    /// 旧来の `{{...}}` が2つ以上含まれるか
-    public static func isUnsupportedLegacy(word: String) -> Bool {
-        scanPlaceholders(word).count >= 2
-    }
-
-    /// ランダムテンプレートに前後文字が付随する場合は未対応（廃止）
-    public static func isUnsupportedRandomWithAffixes(word: String, templates: [TemplateData]) -> Bool {
-        let placeholders = scanPlaceholders(word)
-        guard placeholders.count == 1 else { return false }
-        let (range, name) = placeholders[0]
-        guard let t = templates.first(where: { $0.name == name }) else { return false }
-        guard t.literal is RandomTemplateLiteral else { return false }
-        let prefix = String(word[..<range.lowerBound])
-        let suffix = String(word[range.upperBound...])
-        return !prefix.isEmpty || !suffix.isEmpty
-    }
 }
 
 protocol KeyValueBoolDataStore {

@@ -107,24 +107,16 @@ struct UserDictionary: Codable {
         }
     }
 
-    func save() {
-        let encoder = JSONEncoder()
-        let saveData: Data
-        if let encodedValue = try? encoder.encode(self) {
-            saveData = encodedValue
-        } else {
-            saveData = Data()
-        }
-        UserDefaults.standard.set(saveData, forKey: "user_dict")
+    func save() throws {
+        try UserDictionaryFile.standard().save(JSONEncoder().encode(self))
     }
+
     static func get() -> Self? {
-        if let value = UserDefaults.standard.value(forKey: "user_dict") as? Data {
-            let decoder = JSONDecoder()
-            if let userDictionary = try? decoder.decode(UserDictionary.self, from: value) {
-                return userDictionary
-            }
-        }
-        return nil
+        try? load()
+    }
+
+    static func load() throws -> Self? {
+        try UserDictionaryFile.standard().load().map { try JSONDecoder().decode(UserDictionary.self, from: $0) }
     }
 }
 

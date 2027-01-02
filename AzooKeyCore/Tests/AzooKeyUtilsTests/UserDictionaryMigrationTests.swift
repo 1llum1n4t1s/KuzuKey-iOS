@@ -43,11 +43,10 @@ struct UserDictionaryMigrationTests {
 
     @Test func migrate_multiple_placeholders_unsupported() {
         let entry = makeEntry(id: 3, word: "{{Date}} {{Time}}")
-        let (migrated, report) = UserDictionaryMigrator.migrate(entries: [entry], templates: [])
+        let (_, report) = UserDictionaryMigrator.migrate(entries: [entry], templates: [])
         #expect(report.migratedCount == 0)
         #expect(report.skippedCount == 0)
         #expect(report.unsupportedEntryIDs == [3])
-        #expect(UserDictionaryMigrator.isUnsupportedLegacy(word: migrated[0].word))
     }
 
     @Test func random_with_prefix_suffix_is_unsupported() {

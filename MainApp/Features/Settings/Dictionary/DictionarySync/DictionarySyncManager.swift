@@ -10,6 +10,7 @@ import UIKit
 protocol OpenUserDictionary: AnyObject {
     var items: [UserDictionaryData] { get }
     var nextID: Int { get }
+    var isStoredDictionaryUnreadable: Bool { get }
     func replaceItems(_ items: [UserDictionaryData], nextID: Int)
 }
 
@@ -176,34 +177,47 @@ final class DictionarySyncManager {
         sync(force: true)
     }
 
-    func recordEdit(to items: [UserDictionaryData]) -> Bool {
+    func saveEdit(of items: [UserDictionaryData]) -> Bool {
+        var recordBeforeEdit: DictionarySyncRecord?
+        var needsSync = true
         do {
             let old = (UserDictionary.get()?.items ?? []).map(\.core)
             let new = items.map(\.core)
             switch try Self.loadRecord() {
             case .damaged:
-                return !isEnabled
-            case .missing:
-                guard old != new else {
-                    return true
+                guard !isEnabled else {
+                    return false
                 }
+                needsSync = false
+            case .missing:
+                needsSync = old != new
             case var .found(record):
                 let before = record
                 record.recordEdit(from: old, to: new, now: Self.now)
-                guard record != before else {
-                    return true
+                needsSync = record != before
+                if needsSync {
+                    try Self.save(Self.encoded(record))
+                    recordRevision += 1
+                    recordBeforeEdit = before
                 }
-                try Self.save(Self.encoded(record))
-                recordRevision += 1
             }
         } catch {
-            guard isEnabled else {
-                return true
+            guard !isEnabled else {
+                problem = Self.problem(for: error)
+                return false
             }
-            problem = Self.problem(for: error)
+            needsSync = false
+        }
+        do {
+            try UserDictionary(items: items).save()
+        } catch {
+            if let recordBeforeEdit {
+                try? Self.save(Self.encoded(recordBeforeEdit))
+                recordRevision += 1
+            }
             return false
         }
-        guard isEnabled else {
+        guard isEnabled, needsSync else {
             return true
         }
         hasPendingEdit = true
@@ -361,11 +375,16 @@ final class DictionarySyncManager {
     private func merge(_ files: [DictionarySyncFile], destination: Destination) async throws -> DictionarySyncResult? {
         while self.destination == destination {
             let imports = await Self.imports()
-            let stored = UserDictionary.get()
-            if stored == nil, UserDefaults.standard.data(forKey: "user_dict") != nil {
+            let stored: UserDictionary?
+            do {
+                stored = try UserDictionary.load()
+            } catch {
                 throw Failure.unreadableDictionary
             }
             let screen = openDictionary
+            guard screen?.isStoredDictionaryUnreadable != true else {
+                throw Failure.unreadableDictionary
+            }
             let items = screen?.items ?? stored?.items ?? []
             let firstID = screen?.nextID ?? (items.map(\.id).max() ?? -1) + 1
             let revision = recordRevision
@@ -407,8 +426,12 @@ final class DictionarySyncManager {
             if result.entries != entries {
                 let shared = Dictionary(items.map { ($0.id, $0.shared) }) { first, _ in first }
                 let updated = result.entries.map { UserDictionaryData($0, shared: shared[$0.id] ?? false) }
+                do {
+                    try UserDictionary(items: updated).save()
+                } catch {
+                    throw RecordSaveFailure()
+                }
                 current?.replaceItems(updated, nextID: nextID)
-                UserDictionary(items: updated).save()
                 AdditionalDictManager().userDictUpdate()
             }
             return result

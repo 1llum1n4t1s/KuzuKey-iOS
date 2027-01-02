@@ -21,6 +21,7 @@ private final class UserDictManagerVariables: OpenUserDictionary {
     var items: [UserDictionaryData] = []
     /// 最後に保存できた一覧。保存すると番号が振り直されるので、保存した辞書から読み直すと、編集中の画面の番号と合わなくなる
     @ObservationIgnored private var savedItems: [UserDictionaryData] = []
+    @ObservationIgnored private(set) var isStoredDictionaryUnreadable = false
     var mode: Mode = .list
     var selectedItem: EditableUserDictionaryData?
     var templates = TemplateData.load()
@@ -36,8 +37,13 @@ private final class UserDictManagerVariables: OpenUserDictionary {
     }
 
     func reload() {
-        if let userDictionary = UserDictionary.get() {
-            self.items = userDictionary.items
+        do {
+            if let userDictionary = try UserDictionary.load() {
+                self.items = userDictionary.items
+            }
+            self.isStoredDictionaryUnreadable = false
+        } catch {
+            self.isStoredDictionaryUnreadable = !(error is DecodingError)
         }
         self.savedItems = self.items
         self.nextID = max(self.nextID, (self.items.map(\.id).max() ?? -1) + 1)
@@ -67,13 +73,11 @@ private final class UserDictManagerVariables: OpenUserDictionary {
     @MainActor func save() -> SaveResult {
         TemplateData.save(templates)
 
-        guard DictionarySyncManager.shared.recordEdit(to: self.items) else {
+        guard !self.isStoredDictionaryUnreadable, DictionarySyncManager.shared.saveEdit(of: self.items) else {
             self.items = self.savedItems
             return .failed
         }
         self.savedItems = self.items
-        let userDictionary = UserDictionary(items: self.items)
-        userDictionary.save()
 
         return AdditionalDictManager().userDictUpdate() ? .saved : .notReflected
     }
@@ -305,13 +309,6 @@ private struct UserDictionaryDataEditor: CancelableEditor {
                     HStack {
                         Image(systemName: "exclamationmark.triangle")
                         Text(error.message)
-                            .font(.caption)
-                    }
-                }
-                if !item.data.isTemplateMode && (UserDictionaryMigrator.isUnsupportedLegacy(word: item.data.word) || UserDictionaryMigrator.isUnsupportedRandomWithAffixes(word: item.data.word, templates: variables.templates)) {
-                    HStack {
-                        Image(systemName: "exclamationmark.triangle")
-                        Text("このテンプレートのサポートは廃止されました。エントリを削除してください。")
                             .font(.caption)
                     }
                 }

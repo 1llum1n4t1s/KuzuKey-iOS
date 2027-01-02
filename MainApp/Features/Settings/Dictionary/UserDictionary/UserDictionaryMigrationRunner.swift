@@ -4,13 +4,12 @@ import struct KanaKanjiConverterModule.TemplateData
 
 enum UserDictionaryMigrationRunner {
     private static let flagKey = "user_dict_migration_v1_done"
-    private static let userDictKey = "user_dict"
     private static let backupKey = "user_dict_backup_v1"
     private static let repairFlagKey = "user_dict_random_string_repair_done"
 
     @MainActor static func runIfNeeded() {
         let templates = TemplateData.load()
-        let raw = UserDefaults.standard.data(forKey: userDictKey)
+        let raw = try? UserDictionaryFile.standard().load()
         let entries: [UserDictionaryEntryCore]
         if let userDict = UserDictionary.get() {
             entries = userDict.items.map { item in
@@ -44,8 +43,7 @@ enum UserDictionaryMigrationRunner {
                     formatLiteral: e.formatLiteral
                 )
             }
-            let updated = UserDictionary(items: newItems)
-            updated.save()
+            try? UserDictionary(items: newItems).save()
             AdditionalDictManager().userDictUpdate()
         }
         repairRandomStringsIfNeeded()
@@ -57,7 +55,11 @@ enum UserDictionaryMigrationRunner {
             return
         }
         if let userDict = UserDictionary.get(), userDict.items.contains(where: { $0.formatLiteral?.hasPrefix("<random") == true }) {
-            userDict.save()
+            do {
+                try userDict.save()
+            } catch {
+                return
+            }
             AdditionalDictManager().userDictUpdate()
         }
         UserDefaults.standard.set(true, forKey: repairFlagKey)
