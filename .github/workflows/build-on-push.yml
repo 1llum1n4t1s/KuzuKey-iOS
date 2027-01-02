@@ -164,26 +164,36 @@ jobs:
         with:
           xcode-version: "27.3"
 
+      - name: Cache DerivedData
+        uses: actions/cache@v6
+        with:
+          path: DerivedData
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-build-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-build-
+
       - name: Build Project
         run: |
           xcodebuild build -project azooKey.xcodeproj \
                      -scheme MainApp \
                      -sdk iphoneos \
                      -configuration Release \
+                     -derivedDataPath DerivedData/app \
                      CODE_SIGNING_ALLOWED=NO
 
       - name: Build packages for macOS
         run: |
-          swift build --package-path AzooKeyCore --target CustardKit
-          swift build --package-path AzooKeyCore --target SwiftUIUtils
-          swift build --package-path AzooKeyCore --target KeyboardThemes
+          for target in CustardKit SwiftUIUtils KeyboardThemes; do
+            swift build --package-path AzooKeyCore --scratch-path DerivedData/packages --target "$target"
+          done
 
       - name: Run CustardKit tests
         working-directory: AzooKeyCore
         run: |
           xcodebuild test \
             -scheme CustardKitTests \
-            -destination 'platform=macOS'
+            -destination 'platform=macOS' \
+            -derivedDataPath ../DerivedData/custard
 
   simulator_tests:
     name: Simulator Tests (${{ matrix.name }})
@@ -203,6 +213,9 @@ jobs:
     defaults:
       run:
         shell: bash
+    env:
+      DEVICE_TYPE: iPhone 18 Pro
+      RUNTIME: com.apple.CoreSimulator.SimRuntime.iOS-27-0
 
     steps:
       - name: Checkout
@@ -212,6 +225,13 @@ jobs:
         uses: maxim-lobanov/setup-xcode@v1
         with:
           xcode-version: "27.3"
+
+      - name: Start booting the simulator
+        timeout-minutes: 5
+        run: |
+          device_id=$(xcrun simctl create kuzukey-ci "$DEVICE_TYPE" "$RUNTIME")
+          echo "DEVICE_ID=$device_id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device_id"
 
       - name: Fetch the Zenzai model
         if: matrix.name == 'extension'
@@ -225,16 +245,22 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-${{ matrix.name }}-tests-
 
-      - name: Run tests
+      - name: Build tests
+        timeout-minutes: 25
         run: |
           mkdir -p TestResults
-          xcodebuild test -project azooKey.xcodeproj -scheme ${{ matrix.scheme }} \
-            -destination 'platform=iOS Simulator,name=iPhone 18 Pro,OS=27.0' \
+          xcodebuild build-for-testing -project azooKey.xcodeproj -scheme ${{ matrix.scheme }} \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath DerivedData ARCHS=arm64 \
+            ${{ matrix.signing }} | tee TestResults/build.log
+
+      - name: Run tests
+        run: |
+          bash Tools/run-simulator-tests.sh "$DEVICE_ID" "$DEVICE_TYPE" "$RUNTIME" 720 \
+            -project azooKey.xcodeproj -scheme ${{ matrix.scheme }} \
             -derivedDataPath DerivedData \
-            -resultBundlePath TestResults/tests.xcresult \
             -collect-test-diagnostics never \
-            -parallel-testing-enabled NO \
-            ${{ matrix.signing }} | tee TestResults/tests.log
+            -parallel-testing-enabled NO
 
       - name: Upload test results
         if: always()
@@ -273,6 +299,20 @@ jobs:
         with:
           xcode-version: "26.3"
 
+      - name: Start booting the simulator
+        timeout-minutes: 5
+        env:
+          DEVICE_NAME: ${{ matrix.device }}
+          RUNTIME_NAME: iOS-18-6
+        run: |
+          device_id=$(xcrun simctl list devices available --json | python3 -c '
+          import json, os, sys
+          devices = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime." + os.environ["RUNTIME_NAME"]]
+          print(next(device["udid"] for device in devices if device["name"] == os.environ["DEVICE_NAME"]))
+          ')
+          echo "DEVICE_ID=$device_id" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device_id"
+
       - name: Restore DerivedData
         id: derived-data
         uses: actions/cache/restore@v6
@@ -292,20 +332,11 @@ jobs:
             CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             | tee TestResults/app-build.log
 
-      - name: Boot simulator
+      - name: Wait for the simulator
         timeout-minutes: 15
-        env:
-          DEVICE_NAME: ${{ matrix.device }}
-          RUNTIME_NAME: iOS-18-6
         run: |
-          device_id=$(xcrun simctl list devices available --json | python3 -c '
-          import json, os, sys
-          devices = json.load(sys.stdin)["devices"]["com.apple.CoreSimulator.SimRuntime." + os.environ["RUNTIME_NAME"]]
-          print(next(device["udid"] for device in devices if device["name"] == os.environ["DEVICE_NAME"]))
-          ')
-          xcrun simctl bootstatus "$device_id" -b
-          xcrun simctl spawn "$device_id" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
-          echo "DEVICE_ID=$device_id" >> "$GITHUB_ENV"
+          xcrun simctl bootstatus "$DEVICE_ID" -b
+          xcrun simctl spawn "$DEVICE_ID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
 
       - name: Run app UI tests
         timeout-minutes: 20
