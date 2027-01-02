@@ -9,9 +9,11 @@
 import func AudioToolbox.AudioServicesPlaySystemSound
 import typealias AudioToolbox.SystemSoundID
 import class UIKit.UIImpactFeedbackGenerator
+import class UIKit.UISelectionFeedbackGenerator
 
 private enum UIImpactFeedbackGeneratorHolder {
     @MainActor static let generator = UIImpactFeedbackGenerator(style: .light)
+    @MainActor static let slide = UISelectionFeedbackGenerator()
 }
 /// フィードバックを返すためのツールセット
 public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension> {
@@ -26,6 +28,28 @@ public enum KeyboardFeedback<Extension: ApplicationSpecificKeyboardViewExtension
     @MainActor
     private static var enableHaptics: Bool {
         SemiStaticStates.shared.hapticsAvailable && SemiStaticStates.shared.hasFullAccess && requestedHaptics
+    }
+
+    @MainActor
+    private static var canVibrate: Bool {
+        SemiStaticStates.shared.hapticsAvailable && SemiStaticStates.shared.hasFullAccess
+    }
+
+    @MainActor static func prepareSlideTick() {
+        if canVibrate {
+            UIImpactFeedbackGeneratorHolder.slide.prepare()
+        }
+    }
+
+    @MainActor static func slideTick() {
+        if canVibrate {
+            UIImpactFeedbackGeneratorHolder.slide.selectionChanged()
+            UIImpactFeedbackGeneratorHolder.slide.prepare()
+        }
+    }
+
+    static func cursorMoveSound() {
+        playSystemSound(1156)
     }
 
     // 使えそうな音

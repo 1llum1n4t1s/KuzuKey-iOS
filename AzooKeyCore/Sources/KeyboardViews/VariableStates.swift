@@ -150,6 +150,11 @@ public final class VariableStates {
     /// 設定が変わったときに増える値。設定は監視できないので、設定を使う部分をこの値で作り直す。
     private(set) var settingsRevision = 0
 
+    @MainActor public func keyboardWillAppear() {
+        self.tabManager.leaveUnusedPanel(variableStates: self)
+        self.settingsDidChange()
+    }
+
     @MainActor public func settingsDidChange() {
         self.settingsRevision += 1
         self.keyboardInternalSettingManager.reloadTabBarPreference()
@@ -300,6 +305,10 @@ public final class VariableStates {
     }
 
     public var undoAction: UndoAction?
+
+    public var canRestoreComposition: Bool {
+        self.availableDeletionUndo == .restoreComposition
+    }
 
     public struct SurroundingText: Equatable, Hashable, Sendable {
         public var leftSideText: String = ""
@@ -486,6 +495,9 @@ public final class VariableStates {
     }
 
     @MainActor private func setTab(_ tab: KeyboardTab, temporary: Bool = false) {
+        if self.canRestoreComposition {
+            self.undoAction = nil
+        }
         if temporary {
             self.tabManager.setTemporalTab(tab, variableStates: self)
         } else {
@@ -496,6 +508,10 @@ public final class VariableStates {
     @MainActor public func setTab(_ tab: TabData, temporary: Bool = false) {
         let tab = tab.tab(config: self.tabManager.config)
         self.setTab(tab, temporary: temporary)
+    }
+
+    @MainActor public func moveToLetterTab(for language: KeyboardLanguage) {
+        self.setTab(.system(self.tabManager.letterTab(for: language)), temporary: self.tabManager.isTemporary)
     }
 
     @MainActor public func setUIReturnKeyType(type: UIReturnKeyType) {

@@ -136,15 +136,49 @@ public extension KeyboardSettingKey where Self == DisplayCursorBarAutomatically 
     static var displayCursorBarAutomatically: Self { .init() }
 }
 
-public struct UseNextCandidateKey: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringResource = "次候補キーを使う"
-    public static let explanation: LocalizedStringResource = "入力中だけ、空白キーを「次候補」キーに切り替えます。"
-    public static let defaultValue = false
-    public static let key: String = "use_next_candidate_key"
+protocol NextCandidateKeySettingKey: BoolKeyboardSettingKey {}
+
+extension NextCandidateKeySettingKey {
+    static var keyBeforeSplit: String { "use_next_candidate_key" }
+
+    @MainActor static var storedValue: Bool {
+        get {
+            get() ?? SharedStore.settings.object(forKey: keyBeforeSplit) as? Bool ?? defaultValue
+        }
+        set {
+            set(newValue: newValue)
+        }
+    }
 }
 
-public extension KeyboardSettingKey where Self == UseNextCandidateKey {
-    static var useNextCandidateKey: Self { .init() }
+public struct UseFlickNextCandidateKey: NextCandidateKeySettingKey {
+    public static let title: LocalizedStringResource = "フリックで次候補キーを使う"
+    public static let explanation: LocalizedStringResource = "フリック入力で文字を打っている間だけ、空白キーを「次候補」キーに切り替えます。"
+    public static let defaultValue = true
+    public static let key: String = "use_next_candidate_key_flick"
+    @MainActor public static var value: Bool {
+        get { storedValue }
+        set { storedValue = newValue }
+    }
+}
+
+public extension KeyboardSettingKey where Self == UseFlickNextCandidateKey {
+    static var useFlickNextCandidateKey: Self { .init() }
+}
+
+public struct UseQwertyNextCandidateKey: NextCandidateKeySettingKey {
+    public static let title: LocalizedStringResource = "ローマ字で次候補キーを使う"
+    public static let explanation: LocalizedStringResource = "「確定入力」は、英字を打つとそのまま確定し、空白キーで空白が入ります。「次候補」は、文字を打っている間だけ空白キーが「次候補」キーになります。どちらも変換候補が出ます。"
+    public static let defaultValue = false
+    public static let key: String = "use_next_candidate_key_qwerty"
+    @MainActor public static var value: Bool {
+        get { storedValue }
+        set { storedValue = newValue }
+    }
+}
+
+public extension KeyboardSettingKey where Self == UseQwertyNextCandidateKey {
+    static var useQwertyNextCandidateKey: Self { .init() }
 }
 
 public struct HideResetButtonInOneHandedMode: BoolKeyboardSettingKey {
@@ -180,6 +214,28 @@ public struct ShowsFlickGuide: BoolKeyboardSettingKey {
 
 public extension KeyboardSettingKey where Self == ShowsFlickGuide {
     static var showsFlickGuide: Self { .init() }
+}
+
+public struct UsesSlideCursorMode: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "スライドで動かす"
+    public static let explanation: LocalizedStringResource = "カーソル移動のボタンに触れたまま指を左右に滑らせると、滑らせた向きにカーソルが動きます。オフのときは、前後の文字が見えるカーソルバーを使います。"
+    public static let defaultValue = false
+    public static let key: String = "uses_slide_cursor_mode"
+}
+
+public extension KeyboardSettingKey where Self == UsesSlideCursorMode {
+    static var usesSlideCursorMode: Self { .init() }
+}
+
+public struct ShowsFlickPanelLamps: BoolKeyboardSettingKey {
+    public static let title: LocalizedStringResource = "パネルのランプを表示する"
+    public static let explanation: LocalizedStringResource = "フリックのパネルを切り替えるキーに、今のパネルを示す色のランプを表示します。"
+    public static let defaultValue = false
+    public static let key: String = "shows_flick_panel_lamps"
+}
+
+public extension KeyboardSettingKey where Self == ShowsFlickPanelLamps {
+    static var showsFlickPanelLamps: Self { .init() }
 }
 
 /// キーの地を、iOSのリキッドグラスで描く設定。どの着せ替えにも効く。

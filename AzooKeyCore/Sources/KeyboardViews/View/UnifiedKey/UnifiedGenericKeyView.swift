@@ -301,6 +301,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
             deletion.trailingInset = size.width + 16
         }
         self.variableStates.slidingDeletion = deletion
+        KeyboardFeedback<Extension>.prepareSlideTick()
         self.isSliding = true
     }
 
@@ -328,7 +329,7 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         }
         variableStates.slidingDeletion = deletion
         if (deletion.selectedUnits.count, deletion.deletesAll) != previous {
-            KeyboardFeedback<Extension>.impactOnMainActor(intensity: 0.5)
+            KeyboardFeedback<Extension>.slideTick()
         }
     }
 

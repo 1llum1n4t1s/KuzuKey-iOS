@@ -50,7 +50,7 @@ enum SettingsCategory: String, CaseIterable, Identifiable, Hashable {
         case .inputMethod: [
             .init(title: nil, items: [.japaneseLayout]),
             .init(title: nil, items: [.englishLayout]),
-            .init(title: "キーの動作", items: [.flickOnly, .flickGuide, .flickSensitivity, .qwertyNumberRow, .deleteKeyFlick, .nextCandidateKey])
+            .init(title: "キーの動作", items: [.flickPanels, .flickPanelLamps, .flickOnly, .flickGuide, .flickSensitivity, .flickNextCandidateKey, .qwertyNumberRow, .qwertyNextCandidateKey, .deleteKeyFlick, .slideCursorMode])
         ]
         case .conversion: [
             .init(title: "ライブ変換", items: [.liveConversion, .automaticCompletion]),

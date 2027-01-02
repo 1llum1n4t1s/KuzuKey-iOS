@@ -192,6 +192,7 @@ public enum CharacterForm: String, Codable, Hashable, Sendable {
     case halfwidthKatakana = "halfwidth_katakana"
     case uppercase
     case lowercase
+    case switchedWidth = "switched_width"
 }
 
 /// - アクション

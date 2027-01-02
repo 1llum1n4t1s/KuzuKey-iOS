@@ -55,6 +55,7 @@ public extension LanguageLayoutKeyboardSetting {
             get() ?? defaultValue
         }
         set {
+            KeyboardLayoutSwitch.forgetMixedLayouts()
             set(newValue: newValue)
         }
     }

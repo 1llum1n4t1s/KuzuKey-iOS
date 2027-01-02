@@ -109,13 +109,30 @@ extension KeyboardSceneTests {
             #expect((before != after) == LiquidGlass.isSupported)
         }
 
+        @Test func panelLampChangeRefreshesKeys() async throws {
+            #expect(!ShowsFlickPanelLamps.defaultValue)
+            let original = ShowsFlickPanelLamps.value
+            defer { ShowsFlickPanelLamps.value = original }
+            ShowsFlickPanelLamps.value = false
+            try await assertRefreshes(tab: .flick_hira) {
+                ShowsFlickPanelLamps.value = true
+                $0.settingsDidChange()
+            }
+        }
+
+        @Test func restorableCompositionRefreshesKeys() async throws {
+            try await assertRefreshes(tab: .flick_hira) {
+                $0.undoAction = .init(action: .restoreComposition, textChangedCount: $0.textChangedCount)
+            }
+        }
+
         @Test func settingsChangeRefreshesKeys() async throws {
-            let original = UseNextCandidateKey.value
-            defer { UseNextCandidateKey.value = original }
+            let original = UseFlickNextCandidateKey.value
+            defer { UseFlickNextCandidateKey.value = original }
             try await assertRefreshes(tab: .flick_hira) {
                 $0.resultModel.setResults([CandidateMock(text: "日本語")])
             } change: {
-                UseNextCandidateKey.value = !original
+                UseFlickNextCandidateKey.value = !original
                 $0.settingsDidChange()
             }
         }

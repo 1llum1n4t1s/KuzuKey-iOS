@@ -1,4 +1,5 @@
 import AzooKeyUtils
+import CustardKit
 import KanaKanjiConverterModuleWithDefaultDictionary
 import KeyboardExtensionUtils
 import KeyboardViews
@@ -352,6 +353,7 @@ extension KeyboardExtensionTests {
             var model = ResultModel()
             manager.setUpdateResult { $0(&model) }
             try await body(manager) {
+                defer { model.setSelectionRequest(nil) }
                 var candidates: [Candidate] = []
                 for index in 0..<1000 {
                     model.setSelectionRequest(.exact(index))
@@ -587,6 +589,279 @@ extension KeyboardExtensionTests {
             try await withLearning { manager, candidates in
                 manager.input(text: "りょこうとしよう", inputStyle: .direct)
                 #expect(candidates().first?.text == "旅行としよう")
+            }
+        }
+
+        private func completeKatakana(_ manager: InputManager, _ form: CharacterForm) -> Bool {
+            let candidate = manager.getCandidate(for: [form])
+            let canRestore = manager.prepareRestoration(completing: candidate)
+            manager.complete(candidate: candidate)
+            return canRestore
+        }
+
+        @Test(arguments: [true, false]) func katakanaCompletionIsRestored(isLive: Bool) {
+            @KeyboardSetting(.liveConversion) var liveConversion
+            let previous = liveConversion
+            liveConversion = isLive
+            defer { liveConversion = previous }
+            for (form, katakana) in [(CharacterForm.katakana, "ガッコウ"), (.halfwidthKatakana, "ｶﾞｯｺｳ")] {
+                let manager = InputManager()
+                let proxy = TextDocumentProxy()
+                proxy.insertText("今日は")
+                manager.setTextDocumentProxy(.mainProxy(proxy))
+                manager.input(text: "がっこう", inputStyle: .direct)
+                let shown = proxy.documentContextBeforeInput
+                #expect(completeKatakana(manager, form))
+                #expect(proxy.documentContextBeforeInput == "今日は" + katakana)
+                #expect(manager.composingText.isEmpty)
+
+                manager.restoreComposition()
+                #expect(proxy.documentContextBeforeInput == shown)
+                #expect(manager.composingText.convertTarget == "がっこう")
+
+                manager.restoreComposition()
+                #expect(proxy.documentContextBeforeInput == shown)
+            }
+        }
+
+        @Test func widthIsSwitchedAndRestored() {
+            @KeyboardSetting(.liveConversion) var liveConversion
+            let previous = liveConversion
+            liveConversion = false
+            defer { liveConversion = previous }
+            for (typed, switched) in [("2027", "２０２７"), ("Abc", "Ａｂｃ"), ("１２", "12"), ("あ12", "あ１２"), ("がっこう", "ｶﾞｯｺｳ"), ("→", "→")] {
+                let manager = InputManager()
+                let proxy = TextDocumentProxy()
+                manager.setTextDocumentProxy(.mainProxy(proxy))
+                manager.input(text: typed, inputStyle: .direct)
+                #expect(completeKatakana(manager, .switchedWidth))
+                #expect(proxy.documentContextBeforeInput == switched)
+                manager.restoreComposition()
+                #expect(proxy.documentContextBeforeInput == typed)
+                #expect(manager.composingText.convertTarget == typed)
+            }
+        }
+
+        @Test func widthIsSwitchedInTheShownLiveConversion() {
+            withLiveConversion {
+                let manager = InputManager()
+                let proxy = TextDocumentProxy()
+                manager.setTextDocumentProxy(.mainProxy(proxy))
+                manager.input(text: "ごご3", requireSetResult: false, inputStyle: .direct)
+                manager.displayedTextManager.updateComposingText(composingText: manager.composingText, newLiveConversionText: "午後3")
+                #expect(proxy.documentContextBeforeInput == "午後3")
+                #expect(completeKatakana(manager, .switchedWidth))
+                #expect(proxy.documentContextBeforeInput == "午後３")
+                #expect(manager.composingText.isEmpty)
+                manager.restoreComposition()
+                #expect(manager.composingText.convertTarget == "ごご3")
+            }
+        }
+
+        @Test func widthIsSwitchedInTheSelectedText() {
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            proxy.insertText("東京2020")
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            proxy.select(location: 0, length: 6)
+            manager.userSelectedText(text: "東京2020", lengthLimit: 100)
+            #expect(manager.isSelected)
+            #expect(manager.getCandidate(for: [.switchedWidth]).text == "東京２０２０")
+        }
+
+        @Test func partialKatakanaCompletionIsRestoredWithItsCursor() {
+            @KeyboardSetting(.liveConversion) var liveConversion
+            let previous = liveConversion
+            liveConversion = false
+            defer { liveConversion = previous }
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            proxy.insertText("前")
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            manager.input(text: "あいしてる", inputStyle: .direct)
+            manager.moveCursor(count: -3)
+            #expect(completeKatakana(manager, .katakana))
+            #expect((proxy.documentContextBeforeInput ?? "") + (proxy.documentContextAfterInput ?? "") == "前アイしてる")
+
+            manager.restoreComposition()
+            #expect(proxy.documentContextBeforeInput == "前あい")
+            #expect(proxy.documentContextAfterInput == "してる")
+            #expect(manager.composingText.convertTarget == "あいしてる")
+            #expect(manager.composingText.convertTargetCursorPosition == 2)
+        }
+
+        @Test func restorationLeavesAChangedDocumentAlone() {
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            manager.input(text: "さくら", inputStyle: .direct)
+            #expect(completeKatakana(manager, .katakana))
+            proxy.insertText("。")
+            manager.restoreComposition()
+            #expect(proxy.documentContextBeforeInput == "サクラ。")
+
+            proxy.deleteBackward()
+            manager.input(text: "うめ", inputStyle: .direct)
+            #expect(completeKatakana(manager, .katakana))
+            proxy.refusesDeletion = true
+            manager.restoreComposition()
+            #expect(proxy.documentContextBeforeInput == "サクラウメ")
+            #expect(manager.composingText.isEmpty)
+        }
+
+        @Test(arguments: [true, false]) func qwertyEnglishIsConfirmedAsTypedWithCandidates(isLive: Bool) throws {
+            @KeyboardSetting(.liveConversion) var liveConversion
+            @KeyboardSetting(.useQwertyNextCandidateKey) var useQwertyNextCandidateKey
+            let previous = (liveConversion, useQwertyNextCandidateKey)
+            liveConversion = isLive
+            defer { (liveConversion, useQwertyNextCandidateKey) = previous }
+            for usesNextCandidate in [false, true] {
+                useQwertyNextCandidateKey = usesNextCandidate
+                let manager = InputManager()
+                let proxy = TextDocumentProxy()
+                var model = ResultModel()
+                manager.setUpdateResult { $0(&model) }
+                manager.setTextDocumentProxy(.mainProxy(proxy))
+
+                manager.setKeyboardLanguage(.en_US)
+                manager.input(text: "x", inputStyle: .direct)
+                #expect(manager.getEnterKeyState() == .complete)
+                manager.stopComposition()
+                proxy.deleteBackward()
+
+                manager.setKeyboardLanguage(.en_US, usesQwertyKeys: true)
+                for letter in ["h", "e", "l", "l"] {
+                    manager.input(text: letter, inputStyle: .direct)
+                }
+                let candidates = (0..<20).compactMap { index in
+                    model.setSelectionRequest(.exact(index))
+                    return model.getSelectedCandidate() as? Candidate
+                }
+                #expect(!candidates.isEmpty)
+                #expect(manager.getEnterKeyState() == (usesNextCandidate ? .complete : .return))
+                guard !usesNextCandidate else { continue }
+                #expect(proxy.documentContextBeforeInput == "hell")
+                let candidate = try #require(candidates.first { $0.text != "hell" && $0.text.lowercased().hasPrefix("hell") })
+                manager.complete(candidate: candidate)
+                #expect(proxy.documentContextBeforeInput == candidate.text)
+                manager.input(text: " ", inputStyle: .direct)
+                manager.input(text: "o", inputStyle: .direct)
+                manager.input(text: "k", inputStyle: .direct)
+                manager.input(text: "\n", inputStyle: .direct)
+                #expect(proxy.documentContextBeforeInput == candidate.text + " ok\n")
+                #expect(manager.composingText.isEmpty)
+            }
+        }
+
+        @Test(arguments: [true, false]) func confirmedEnglishStaysApartFromJapanese(isLive: Bool) {
+            @KeyboardSetting(.liveConversion) var liveConversion
+            @KeyboardSetting(.useQwertyNextCandidateKey) var useQwertyNextCandidateKey
+            let previous = (liveConversion, useQwertyNextCandidateKey)
+            liveConversion = isLive
+            useQwertyNextCandidateKey = false
+            defer { (liveConversion, useQwertyNextCandidateKey) = previous }
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            manager.setKeyboardLanguage(.ja_JP, usesQwertyKeys: true)
+            manager.input(text: "あい", inputStyle: .direct)
+            let japanese = proxy.documentContextBeforeInput ?? ""
+            manager.setKeyboardLanguage(.en_US, usesQwertyKeys: true)
+            #expect(manager.getEnterKeyState() == .complete)
+            manager.input(text: "a", inputStyle: .direct)
+            #expect(proxy.documentContextBeforeInput == japanese + "a")
+            #expect(manager.composingText.convertTarget == "a")
+            #expect(manager.getEnterKeyState() == .return)
+
+            manager.setKeyboardLanguage(.ja_JP, usesQwertyKeys: true)
+            #expect(manager.composingText.isEmpty)
+            manager.input(text: "う", requireSetResult: false, inputStyle: .direct)
+            #expect(manager.composingText.convertTarget == "う")
+        }
+
+        private func withConfirmedEnglish(isLive: Bool, _ body: (InputManager, TextDocumentProxy) throws -> Void) rethrows {
+            @KeyboardSetting(.liveConversion) var liveConversion
+            @KeyboardSetting(.useQwertyNextCandidateKey) var useQwertyNextCandidateKey
+            let previous = (liveConversion, useQwertyNextCandidateKey)
+            (liveConversion, useQwertyNextCandidateKey) = (isLive, false)
+            defer { (liveConversion, useQwertyNextCandidateKey) = previous }
+            let manager = InputManager()
+            let proxy = TextDocumentProxy()
+            manager.setTextDocumentProxy(.mainProxy(proxy))
+            try body(manager, proxy)
+        }
+
+        @Test(arguments: [true, false]) func cursorLeavesConfirmedEnglish(isLive: Bool) {
+            withConfirmedEnglish(isLive: isLive) { manager, proxy in
+                proxy.insertText("x")
+                manager.setKeyboardLanguage(.en_US, usesQwertyKeys: true)
+                for letter in ["h", "e"] {
+                    manager.input(text: letter, inputStyle: .direct)
+                }
+                manager.moveCursor(count: -3)
+                #expect(manager.composingText.isEmpty)
+                #expect(proxy.documentContextBeforeInput ?? "" == "")
+                #expect(proxy.documentContextAfterInput == "xhe")
+            }
+        }
+
+        @Test(arguments: [true, false]) func englishAfterErasedJapaneseStaysTogether(isLive: Bool) {
+            withConfirmedEnglish(isLive: isLive) { manager, proxy in
+                manager.setKeyboardLanguage(.ja_JP, usesQwertyKeys: true)
+                manager.input(text: "あ", inputStyle: .direct)
+                manager.deleteBackward(convertTargetCount: 1)
+                #expect(manager.composingText.isEmpty)
+                manager.setKeyboardLanguage(.en_US, usesQwertyKeys: true)
+                for letter in ["h", "e"] {
+                    manager.input(text: letter, inputStyle: .direct)
+                }
+                #expect(manager.composingText.convertTarget == "he")
+                #expect(manager.getEnterKeyState() == .return)
+                #expect(proxy.documentContextBeforeInput == "he")
+            }
+        }
+
+        @Test func pendingInputSurvivesMovingTabs() {
+            withConfirmedEnglish(isLive: false) { manager, proxy in
+                manager.setKeyboardLanguage(.ja_JP, usesQwertyKeys: true)
+                manager.input(text: "あ", requireSetResult: false, inputStyle: .direct)
+                manager.displayPendingInput()
+                manager.setKeyboardLanguage(.en_US, usesQwertyKeys: true)
+                manager.input(text: "h", inputStyle: .direct)
+                #expect(proxy.documentContextBeforeInput == "あh")
+            }
+        }
+
+        @Test func typoCorrectionIsTheSecondCandidate() async throws {
+            try await withLearning { manager, candidates in
+                let proxy = TextDocumentProxy()
+                manager.setTextDocumentProxy(.mainProxy(proxy))
+                manager.setKeyboardLanguage(.ja_JP)
+                @MainActor func type(_ text: String) {
+                    for character in text {
+                        manager.input(text: String(character), inputStyle: .direct)
+                    }
+                }
+                type("にゅうひょく")
+                let first = try #require(candidates().first).text
+                #expect(!candidates().contains { $0.text == "入力" })
+                await manager.waitForTypoCorrection()
+                try #require(candidates().count > 1)
+                #expect(candidates()[0].text == first)
+                let correction = candidates()[1]
+                #expect(correction.text == "入力")
+                #expect(proxy.documentContextBeforeInput == "にゅうひょく")
+                manager.complete(candidate: correction)
+                #expect(manager.composingText.isEmpty)
+                #expect(proxy.documentContextBeforeInput == "入力")
+
+                type("にゅうひょく")
+                type("を")
+                manager.stopComposition()
+                type("にゅうりょく")
+                let count = candidates().count
+                await manager.waitForTypoCorrection()
+                #expect(candidates().count == count)
             }
         }
 

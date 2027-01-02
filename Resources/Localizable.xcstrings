@@ -1247,6 +1247,16 @@
         }
       }
     },
+    "フリックとローマ字入力の切り替え" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Switch between flick and romaji input"
+          }
+        }
+      }
+    },
     "フリック" : {
       "localizations" : {
         "en" : {
@@ -1656,13 +1666,24 @@
         }
       }
     },
-    "入力中だけ、空白キーを「次候補」キーに切り替えます。" : {
+    "フリック入力で文字を打っている間だけ、空白キーを「次候補」キーに切り替えます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turns the space key into a “next candidate” key while you are typing."
+            "value" : "Turns the space key into a “next candidate” key while you are typing on the flick keyboard."
+          }
+        }
+      }
+    },
+    "「確定入力」は、英字を打つとそのまま確定し、空白キーで空白が入ります。「次候補」は、文字を打っている間だけ空白キーが「次候補」キーになります。どちらも変換候補が出ます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With “Direct”, English letters are entered as you type and the space key adds a space. With “Next Candidate”, the space key becomes a “next candidate” key while you are typing. Suggestions appear either way."
           }
         }
       }
@@ -3549,13 +3570,178 @@
         }
       }
     },
-    "次候補キーを使う" : {
+    "フリックで次候補キーを使う" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use 'Next Candidate' Key"
+            "value" : "Use 'Next Candidate' Key (Flick)"
+          }
+        }
+      }
+    },
+    "ローマ字で次候補キーを使う" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use 'Next Candidate' Key (QWERTY)"
+          }
+        }
+      }
+    },
+    "ローマ字入力の動作" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "QWERTY Behavior"
+          }
+        }
+      }
+    },
+    "スライドで動かす" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slide to Move Cursor"
+          }
+        }
+      }
+    },
+    "カーソル移動のボタンに触れたまま指を左右に滑らせると、滑らせた向きにカーソルが動きます。オフのときは、前後の文字が見えるカーソルバーを使います。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch the cursor button and slide left or right to move the cursor in that direction. When off, the cursor bar shows the surrounding text."
+          }
+        }
+      }
+    },
+    "ドラッグ ◁ ▷ で移動" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag ◁ ▷ to move"
+          }
+        }
+      }
+    },
+    "設定「スライドで動かす」をオンにすると、カーソル移動のボタンに触れたまま左右に滑らせて動かせます。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Turn on “Slide to Move Cursor” in Settings to move the cursor by touching the cursor button and sliding left or right."
+          }
+        }
+      }
+    },
+    "パネルのランプを表示する" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show Panel Lights"
+          }
+        }
+      }
+    },
+    "フリックのパネルを切り替えるキーに、今のパネルを示す色のランプを表示します。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show colored lights for the current panel on the key that switches flick panels."
+          }
+        }
+      }
+    },
+    "フリックで使うパネル" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flick Panels"
+          }
+        }
+      }
+    },
+    "左の列のキーで切り替えるパネルを選びます。1つ以上が必要です。" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choose the panels that the key in the left column switches between. Keep at least one."
+          }
+        }
+      }
+    },
+    "カナ（あいう）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kana (あいう)"
+          }
+        }
+      }
+    },
+    "英字（ABC）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letters (ABC)"
+          }
+        }
+      }
+    },
+    "数字（123）" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numbers (123)"
+          }
+        }
+      }
+    },
+    "次候補" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Next Candidate"
+          }
+        }
+      }
+    },
+    "確定入力" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct"
           }
         }
       }
@@ -4990,13 +5176,13 @@
         }
       }
     },
-    "「空白」を長押しします。キーの上にカーソルバーが出ます。" : {
+    "「空白」を長押しします。キーの上にカーソルバーが出ます。フリック入力では、文字を打っていないときに左上のキーを押しても出ます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch and hold 空白 (space). The cursor bar appears above the keys."
+            "value" : "Touch and hold 空白 (space). The cursor bar appears above the keys. With flick input, you can also press the top-left key when you are not in the middle of typing."
           }
         }
       }

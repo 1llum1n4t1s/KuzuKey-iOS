@@ -81,13 +81,15 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         if japaneseKeyboardLayout == .flick || englishKeyboardLayout == .flick {
             toggles.append(quickToggle(FlickOnly.self, in: .input, systemImage: "hand.draw"))
             toggles.append(quickToggle(ShowsFlickGuide.self, in: .input, systemImage: "dpad"))
+            toggles.append(quickToggle(UseFlickNextCandidateKey.self, in: .input, systemImage: "arrow.right.to.line"))
         }
         if usesQwerty {
             toggles.append(quickToggle(QwertyNumberRow.self, in: .input, systemImage: "textformat.123"))
+            toggles.append(quickToggle(UseQwertyNextCandidateKey.self, in: .input, systemImage: "arrow.right.to.line"))
         }
         toggles += [
             quickToggle(DeleteKeyFlick.self, in: .input, systemImage: "delete.left"),
-            quickToggle(UseNextCandidateKey.self, in: .input, systemImage: "arrow.right.to.line"),
+            quickToggle(UsesSlideCursorMode.self, in: .input, systemImage: "arrow.left.and.right"),
             quickToggle(EnableClipboardHistoryManagerTab.self, in: .input, systemImage: "doc.badge.clock"),
             quickToggle(LiveConversionInputMode.self, in: .conversion, systemImage: "wand.and.stars"),
             quickToggle(EnableZenzai.self, in: .conversion, systemImage: "cpu"),
@@ -161,8 +163,24 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         HideResetButtonInOneHandedMode.value
     }
 
-    public static var useNextCandidateKey: Bool {
-        UseNextCandidateKey.value
+    public static var usesSlideCursorMode: Bool {
+        UsesSlideCursorMode.value
+    }
+
+    public static var showsFlickPanelLamps: Bool {
+        ShowsFlickPanelLamps.value
+    }
+
+    public static var flickPanels: Set<FlickPanel> {
+        FlickPanelsSetting.value
+    }
+
+    public static var useFlickNextCandidateKey: Bool {
+        UseFlickNextCandidateKey.value
+    }
+
+    public static var useQwertyNextCandidateKey: Bool {
+        UseQwertyNextCandidateKey.value
     }
 
     public static var displayCursorBarAutomatically: Bool {
@@ -200,6 +218,10 @@ public struct TabManagerConfig: TabManagerConfiguration {
 
     public var englishLayout: KeyboardViews.LanguageLayout {
         AzooKeySettingProvider.englishKeyboardLayout
+    }
+
+    public var flickPanels: Set<FlickPanel> {
+        AzooKeySettingProvider.flickPanels
     }
 
     public var showsNumberRow: Bool {

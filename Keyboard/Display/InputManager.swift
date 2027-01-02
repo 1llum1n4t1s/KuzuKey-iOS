@@ -63,6 +63,34 @@ final class InputManager {
     var isPressingCandidate: @MainActor () -> Bool = { false }
     private var hasPostponedSentenceUpdate = false
 
+    private struct CompositionRestoration {
+        var composingText: ComposingText
+        var committedText: String
+    }
+    private var compositionRestoration: CompositionRestoration?
+
+    private var usesQwertyKeys = false
+
+    @MainActor private var confirmsEnglish: Bool {
+        @KeyboardSetting(.useQwertyNextCandidateKey) var useQwertyNextCandidateKey
+        return self.keyboardLanguage == .en_US && self.usesQwertyKeys && !useQwertyNextCandidateKey
+    }
+
+    @MainActor private var isTypingConfirmedEnglish: Bool {
+        self.confirmsEnglish
+            && !self.isSelected
+            && (self.displayedTextManager.displayedLiveConversionText ?? "").isEmpty
+            && !self.composingText.convertTarget.unicodeScalars.contains { (0x3040 ... 0x30FF).contains($0.value) }
+    }
+
+    private struct TypoCorrection {
+        var inputData: ComposingText
+        var candidate: Candidate
+    }
+    private var typoCorrection: TypoCorrection?
+    private var typoCorrectionTask: Task<Void, Never>?
+    private var typoConverter: KanaKanjiConverter?
+
     private let chosenWordStore: ChosenWordStore
     /// Zenzaiのモデル
     private let zenzWeightURL: URL
@@ -90,8 +118,13 @@ final class InputManager {
     }
     // キーボードの言語
     private var keyboardLanguage: KeyboardLanguage = .ja_JP
-    @MainActor func setKeyboardLanguage(_ value: KeyboardLanguage) {
+    @MainActor func setKeyboardLanguage(_ value: KeyboardLanguage, usesQwertyKeys: Bool = false) {
+        let wasTypingConfirmedEnglish = self.isTypingConfirmedEnglish && !self.composingText.isEmpty
         self.keyboardLanguage = value
+        self.usesQwertyKeys = usesQwertyKeys
+        if wasTypingConfirmedEnglish, !self.confirmsEnglish {
+            self.stopComposition()
+        }
         self.kanaKanjiConverter.setKeyboardLanguage(value)
     }
 
@@ -106,12 +139,12 @@ final class InputManager {
     /// 消去に失敗した要求の識別子。入力のたびに繰り返さず、次にキーボードを開いたときにやり直すために持つ。
     private var failedResetIdentifier: String?
 
-    private var liveConversionEnabled: Bool {
-        liveConversionManager.enabled && !self.isSelected
+    @MainActor private var liveConversionEnabled: Bool {
+        liveConversionManager.enabled && !self.isSelected && !self.isTypingConfirmedEnglish
     }
 
-    func getEnterKeyState() -> RoughEnterKeyState {
-        if !self.isSelected && !self.composingText.isEmpty {
+    @MainActor func getEnterKeyState() -> RoughEnterKeyState {
+        if !self.isSelected && !self.composingText.isEmpty && !self.isTypingConfirmedEnglish {
             return .complete
         } else {
             return .return
@@ -134,7 +167,30 @@ final class InputManager {
         self.composingText
     }
 
-    func getCandidate(for forms: [CharacterForm]) -> Candidate {
+    private static func switchingWidth(of text: String) -> String {
+        let fullwidth = text.applyingTransform(.fullwidthToHalfwidth, reverse: true) ?? text
+        if fullwidth != text {
+            return fullwidth
+        }
+        let halfwidthSymbols: ClosedRange<Unicode.Scalar> = "\u{FFE8}"..."\u{FFEE}"
+        return text.toKatakana().map { character in
+            let original = String(character)
+            let halfwidth = original.applyingTransform(.fullwidthToHalfwidth, reverse: false) ?? original
+            return halfwidth.unicodeScalars.contains(where: halfwidthSymbols.contains) ? original : halfwidth
+        }.joined()
+    }
+
+    @MainActor private var shownTextToConfirm: String? {
+        if self.isSelected {
+            return self.displayedTextManager.selectedText
+        }
+        guard self.composingText.convertTargetCursorPosition == self.composingText.convertTarget.count else {
+            return nil
+        }
+        return self.displayedTextManager.displayedLiveConversionText
+    }
+
+    @MainActor func getCandidate(for forms: [CharacterForm]) -> Candidate {
         // `composingCount`はカーソルまでの文字数なので、文字列もカーソルまでに揃える
         var text = String(self.composingText.convertTargetBeforeCursor)
         for form in forms {
@@ -149,6 +205,8 @@ final class InputManager {
                 text = text.uppercased()
             case .lowercase:
                 text = text.lowercased()
+            case .switchedWidth:
+                text = Self.switchingWidth(of: self.shownTextToConfirm ?? text)
             }
         }
         return .init(text: text, value: 0, composingCount: .surfaceCount(self.composingText.convertTargetCursorPosition), lastMid: MIDData.一般.mid, data: [])
@@ -490,13 +548,7 @@ final class InputManager {
         // 学習を混ぜずに引くため、変換中の変換器とは状態を分ける
         let converter = KanaKanjiConverter(dicdataStore: self.dicdataStore)
         converter.importDynamicUserDictionary(self.dynamicUserDictionary)
-        var options = self.getConvertRequestOptions()
-        options.learningType = .nothing
-        options.zenzaiMode = .off
-        options.requireJapanesePrediction = .disabled
-        options.requireEnglishPrediction = .disabled
-        options.typoCorrectionMode = .disabled
-        options.specialCandidateProviders = []
+        let options = self.dictionaryOnlyOptions()
         return elements.filter { element in
             var composingText = ComposingText()
             composingText.insertAtCursorPosition(element.ruby.toHiragana(), inputStyle: .direct)
@@ -505,6 +557,17 @@ final class InputManager {
                 $0.data.count == 1 && $0.data[0].word == element.word && $0.data[0].ruby == element.ruby
             }
         }
+    }
+
+    @MainActor private func dictionaryOnlyOptions() -> ConvertRequestOptions {
+        var options = self.getConvertRequestOptions()
+        options.learningType = .nothing
+        options.zenzaiMode = .off
+        options.requireJapanesePrediction = .disabled
+        options.requireEnglishPrediction = .disabled
+        options.typoCorrectionMode = .disabled
+        options.specialCandidateProviders = []
+        return options
     }
 
     /// 「〜にしよう」と、前に選び直した表記を先頭に出す
@@ -559,6 +622,45 @@ final class InputManager {
         self.setResult()
     }
 
+    @MainActor func prepareRestoration(completing candidate: Candidate) -> Bool {
+        guard !self.isSelected else {
+            self.compositionRestoration = nil
+            return false
+        }
+        self.compositionRestoration = .init(composingText: self.composingText, committedText: candidate.text)
+        return true
+    }
+
+    @MainActor func restoreComposition() {
+        guard let restoration = self.compositionRestoration else {
+            return
+        }
+        self.compositionRestoration = nil
+        let manager = self.displayedTextManager
+        guard !self.isSelected, (manager.selectedText ?? "").isEmpty else {
+            return
+        }
+        let remaining = manager.displayedLiveConversionText ?? self.composingText.convertTarget
+        let cursorPosition = manager.displayedLiveConversionText?.count ?? self.composingText.convertTargetCursorPosition
+        guard (manager.documentContextBeforeInput() ?? "").hasSuffix(restoration.committedText + remaining.prefix(cursorPosition)) else {
+            return
+        }
+        manager.moveCursor(count: remaining.count - cursorPosition)
+        let shownText = restoration.committedText + remaining
+        guard (manager.documentContextBeforeInput() ?? "").hasSuffix(shownText) else {
+            self.stopComposition()
+            return
+        }
+        let deletedText = manager.deleteBackwardRecordingText(matching: shownText)
+        self.stopComposition()
+        guard deletedText == shownText else {
+            manager.insertText(deletedText)
+            return
+        }
+        self.composingText = restoration.composingText
+        self.setResult()
+    }
+
     /// 候補に付いている、確定した後のカーソルの移動。変換器は「［］」や「“”」などのカッコの組には付けないので補う
     func cursorActions(of candidate: Candidate) -> [ActionType] {
         candidate.actions.isEmpty ? ActionType.cursorActions(afterInserting: candidate.text) : candidate.actions.map(\.action)
@@ -602,6 +704,7 @@ final class InputManager {
 
     /// 入力を停止する。DisplayedTextには特に何もしない。
     @MainActor func stopComposition() {
+        self.cancelTypoCorrection()
         self.shownConversion = nil
         self.convertedInput = nil
         self.currentSentenceConversion?.reset()
@@ -638,6 +741,7 @@ final class InputManager {
         _ = self.enter()
         // カーソルより後ろの未確定が、次の入力欄へ残らないようにする
         self.stopComposition()
+        self.typoConverter = nil
     }
 
     /// 「現在入力中として表示されている文字列で確定する」というセマンティクスを持った操作である。
@@ -723,6 +827,10 @@ final class InputManager {
             // 選択部分を削除する
             self.deleteSelection()
         }
+        if self.confirmsEnglish, !self.isTypingConfirmedEnglish {
+            self.displayPendingInput()
+            self.confirmDisplayedText()
+        }
         self.composingText.insertAtCursorPosition(text, inputStyle: inputStyle)
         debug("Input Manager input:", composingText)
         if requireSetResult {
@@ -733,18 +841,28 @@ final class InputManager {
 
     @discardableResult
     @MainActor func insertDirectly(_ text: String) -> String {
+        self.confirmDisplayedText()
+        let contextBeforeInsertion = self.displayedTextManager.documentContextBeforeInput() ?? ""
+        self.displayedTextManager.insertText(text)
+        return contextBeforeInsertion
+    }
+
+    @MainActor func displayPendingInput() {
+        if !self.isSelected, self.displayedTextManager.composingText != self.composingText {
+            self.setResult()
+        }
+    }
+
+    @MainActor private func confirmDisplayedText() {
         // 必要に応じて確定する。文字の途中にカーソルがあるときは、前半だけの確定にせず、表示のまま全体を終える
         if !self.isSelected, self.composingText.convertTargetCursorPosition == self.composingText.convertTarget.count {
             _ = self.enter()
         } else {
             self.stopComposition()
         }
-        let contextBeforeInsertion = self.displayedTextManager.documentContextBeforeInput() ?? ""
-        self.displayedTextManager.insertText(text)
-        return contextBeforeInsertion
     }
 
-    private func shouldDirectInsert(text: String, simpleInsert: Bool) -> Bool {
+    @MainActor private func shouldDirectInsert(text: String, simpleInsert: Bool) -> Bool {
         simpleInsert
             || text == "\n"
             || text == " " || text == "　" || text == "\t" || text == "\0"
@@ -1001,6 +1119,7 @@ final class InputManager {
             self.stopComposition()
             return
         }
+        self.stopConfirmedEnglish()
         // 入力中の場合
         if !composingText.isEmpty {
             if self.liveConversionEnabled {
@@ -1040,6 +1159,7 @@ final class InputManager {
             self.stopComposition()
             return
         }
+        self.stopConfirmedEnglish()
         // 入力中の場合
         if !composingText.isEmpty {
             if self.liveConversionEnabled {
@@ -1183,6 +1303,7 @@ final class InputManager {
             self.stopComposition()
             return
         }
+        self.stopConfirmedEnglish()
         // 入力中の文字が空の場合は普通に動かす
         if composingText.isEmpty {
             self.displayedTextManager.moveCursor(count: count)
@@ -1201,6 +1322,13 @@ final class InputManager {
         }
     }
 
+    @MainActor private func stopConfirmedEnglish() {
+        if !self.composingText.isEmpty, self.isTypingConfirmedEnglish {
+            self.displayPendingInput()
+            self.stopComposition()
+        }
+    }
+
     /// ユーザがキーボードを経由せずにカーソルを何かした場合の後処理を行う関数。
     ///  - note: この関数をユーティリティとして用いてはいけない。
     @MainActor func userMovedCursor(count: Int) -> [ActionType] {
@@ -1215,8 +1343,7 @@ final class InputManager {
         if self.composingText.isEmpty {
             return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
         }
-        // ライブ変換有効
-        if liveConversionEnabled {
+        if liveConversionEnabled || isTypingConfirmedEnglish {
             // 移動先で差分編集すると本文を壊すので、ここで入力を終える
             self.stopComposition()
             return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
@@ -1340,10 +1467,71 @@ final class InputManager {
     @MainActor func setResult() {
         let inputData = composingText.prefixToCursorPosition()
         debug("InputManager.setResult: value to be input", inputData)
+        self.cancelTypoCorrection()
         self.showResults(self.convert(inputData))
+        self.searchTypoCorrection(of: inputData)
         if self.updateResult != nil, inputData.convertTarget == "えもじ", #available(iOS 26, *) {
             self.triggerFoundationModelEmojiSuggestion(for: inputData)
         }
+    }
+
+    @MainActor private func cancelTypoCorrection() {
+        self.typoCorrectionTask?.cancel()
+        self.typoCorrectionTask = nil
+        self.typoCorrection = nil
+    }
+
+    @MainActor private func searchTypoCorrection(of inputData: ComposingText) {
+        guard !self.isSelected, self.keyboardLanguage == .ja_JP, !inputData.isEmpty,
+              let converted = self.convertedInput, converted.inputData == inputData, self.composingText.prefixToCursorPosition() == inputData else {
+            return
+        }
+        let shown = converted.results.mainResults.first { $0.reads(as: inputData.convertTarget) }
+        self.typoCorrectionTask = Task(priority: .utility) { [weak self] in
+            try? await Task.sleep(for: .milliseconds(120))
+            guard !Task.isCancelled, let options = self?.prepareTypoConverter() else {
+                return
+            }
+            let corrector = TypoCorrector { [weak self] in self?.plainConversion(of: $0, options: options) }
+            guard var candidate = await corrector.correction(of: inputData.input, shown: shown)?.candidate, !Task.isCancelled, let self else {
+                return
+            }
+            candidate.composingCount = .inputCount(inputData.input.count)
+            self.typoCorrection = .init(inputData: inputData, candidate: candidate)
+            self.updateShownResults()
+        }
+    }
+
+    @MainActor private func prepareTypoConverter() -> ConvertRequestOptions {
+        let converter = self.typoConverter ?? KanaKanjiConverter(dicdataStore: self.dicdataStore)
+        self.typoConverter = converter
+        converter.importDynamicUserDictionary(self.dynamicUserDictionary)
+        var options = self.dictionaryOnlyOptions()
+        options.N_best = 1
+        return options
+    }
+
+    @MainActor private func plainConversion(of reading: String, options: ConvertRequestOptions) -> Candidate? {
+        guard let typoConverter else {
+            return nil
+        }
+        var composingText = ComposingText()
+        composingText.insertAtCursorPosition(reading, inputStyle: .direct)
+        typoConverter.stopComposition()
+        return typoConverter.requestCandidates(composingText, options: options).mainResults.first { $0.reads(as: reading) }
+    }
+
+    @MainActor func waitForTypoCorrection() async {
+        await self.typoCorrectionTask?.value
+    }
+
+    @MainActor private func insertingTypoCorrection(into candidates: [Candidate], inputData: ComposingText) -> [Candidate] {
+        guard let typoCorrection, typoCorrection.inputData == inputData, !candidates.prefix(2).contains(where: { $0.text == typoCorrection.candidate.text }) else {
+            return candidates
+        }
+        var candidates = candidates.filter { $0.text != typoCorrection.candidate.text }
+        candidates.insert(typoCorrection.candidate, at: min(1, candidates.count))
+        return candidates
     }
 
     @MainActor private func convert(_ inputData: ComposingText) -> ConvertedInput {
@@ -1366,6 +1554,10 @@ final class InputManager {
 
     /// 裏で作っていた文ができたときに、候補とライブ変換の表示に反映する
     @MainActor private func sentencesDidUpdate() {
+        self.updateShownResults(reconvertsIfUnavailable: true)
+    }
+
+    @MainActor private func updateShownResults(reconvertsIfUnavailable: Bool = false) {
         guard let converted = self.convertedInput, converted.inputData == self.composingText.prefixToCursorPosition(), !converted.inputData.isEmpty else {
             return
         }
@@ -1379,7 +1571,7 @@ final class InputManager {
             self.hasPostponedSentenceUpdate = true
             return
         }
-        if self.sentenceConversion.isUnavailable, converted.language == self.keyboardLanguage {
+        if reconvertsIfUnavailable, self.sentenceConversion.isUnavailable, converted.language == self.keyboardLanguage {
             self.showResults(self.convert(converted.inputData), isUpdate: true)
         } else {
             self.showResults(converted, isUpdate: true)
@@ -1414,7 +1606,7 @@ final class InputManager {
 
         if let updateResult {
             updateResult { model in
-                let candidates = RelativeDateExpression.inserting(into: results.mainResults, inputData: inputData)
+                let candidates = self.insertingTypoCorrection(into: RelativeDateExpression.inserting(into: results.mainResults, inputData: inputData), inputData: inputData)
                 if isUpdate {
                     model.updateResults(candidates)
                 } else {

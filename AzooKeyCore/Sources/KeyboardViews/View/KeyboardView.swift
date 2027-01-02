@@ -249,11 +249,11 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
     func keyboardView(tab: KeyboardTab.ExistentialTab) -> some View {
         switch tab {
         case .flick_hira:
-            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickJapanese))
+            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.japanese))
         case .flick_abc:
-            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickEnglish))
+            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.english))
         case .flick_numbersymbols:
-            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.flickNumberSymbols))
+            CustomKeyboardView<Extension>(custard: settingAppliedFlickCustard(.numbers))
         case .qwerty_hira:
             CustomKeyboardView<Extension>(custard: variableStates.hasNumberRow ? .qwertyJapaneseWithNumberRow : .qwertyJapanese)
         case .qwerty_abc:
@@ -282,9 +282,12 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
         }
     }
 
-    private func settingAppliedFlickCustard(_ custard: Custard) -> Custard {
-        var custard = custard
-        if Extension.SettingProvider.useNextCandidateKey {
+    private func settingAppliedFlickCustard(_ panel: FlickPanel) -> Custard {
+        var custard = panel.custard(
+            switchingBetween: Extension.SettingProvider.flickPanels,
+            needsInputModeSwitchKey: SemiStaticStates.shared.needsInputModeSwitchKey
+        )
+        if Extension.SettingProvider.useFlickNextCandidateKey {
             var interface = custard.interface
             interface.keys[.gridFit(.init(x: 4, y: 1))] = .system(.nextCandidate)
             custard.interface = interface

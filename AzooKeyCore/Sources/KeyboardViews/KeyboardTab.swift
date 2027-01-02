@@ -102,6 +102,23 @@ public enum KeyboardTab: Equatable {
             }
         }
 
+        var flickPanel: FlickPanel? {
+            switch self {
+            case .flick_hira: .japanese
+            case .flick_abc: .english
+            case .flick_numbersymbols: .numbers
+            default: nil
+            }
+        }
+
+        public var usesQwertyKeys: Bool {
+            switch self {
+            case .qwerty_hira, .qwerty_abc, .qwerty_numbers, .qwerty_symbols: true
+            case let .custard(custard): custard.interface.keyStyle == .pcStyle
+            case .flick_hira, .flick_abc, .flick_numbersymbols, .special: false
+            }
+        }
+
         public var replacementTarget: [ConverterBehaviorSemantics.ReplacementTarget] {
             switch self {
             case .special(.emoji):

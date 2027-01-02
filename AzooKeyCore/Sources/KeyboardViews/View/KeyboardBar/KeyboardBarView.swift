@@ -44,7 +44,11 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         switch variableStates.barState {
         case .cursor:
             HStack(spacing: 0) {
-                ReflectStyleCursorBar<Extension>()
+                if Extension.SettingProvider.usesSlideCursorMode {
+                    CursorSlideBar<Extension>(height: barHeight)
+                } else {
+                    ReflectStyleCursorBar<Extension>()
+                }
                 Button("カーソルバーを閉じる", systemImage: "xmark.circle.fill") {
                     KeyboardFeedback<Extension>.tabOrOtherKey()
                     variableStates.barState = .none

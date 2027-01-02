@@ -342,7 +342,7 @@ final class KeyboardViewController: UIInputViewController {
             )
         }
         // 前に表示してから、本体アプリで設定が変わっていることがある
-        KeyboardViewController.variableStates.settingsDidChange()
+        KeyboardViewController.variableStates.keyboardWillAppear()
         // キーボードのセットアップはこの段階で行う
         self.setupKeyboardView()
         // 入力の設定も読み直す。proxyを今の画面のものへ替えたあとに呼ぶ

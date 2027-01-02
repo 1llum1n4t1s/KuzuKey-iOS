@@ -13,11 +13,6 @@ public extension Custard {
             keyStyle: .tenkeyStyle,
             keyLayout: .gridFit(.init(rowCount: 5, columnCount: 4)),
             keys: [
-                // 1列目
-                .gridFit(.init(x: 0, y: 0)): .custom(.flickMoveCursor()),
-                .gridFit(.init(x: 0, y: 1)): .system(.flickStar123Tab),
-                .gridFit(.init(x: 0, y: 2)): .system(.languageSwitch),
-                .gridFit(.init(x: 0, y: 3)): .system(.inputModeSwitch),
                 // 2列目
                 .gridFit(.init(x: 1, y: 0)): .custom(
                     .flickSimpleInputs(center: "あ", left: "い", top: "う", right: "え", bottom: "お")

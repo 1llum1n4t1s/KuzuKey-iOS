@@ -8,68 +8,6 @@
 import Foundation
 import SwiftUI
 import SwiftUIUtils
-import SwiftUtils
-
-private struct CursorBarState: Equatable, Hashable, Sendable {
-    private(set) var displayLeftIndex = 0
-    private(set) var displayRightIndex = 0
-    fileprivate var line: [String] = []
-
-    private var itemCount: Int = 0
-    mutating func updateItemCount(viewWidth: CGFloat, itemWidth: CGFloat) {
-        self.itemCount = (Int(viewWidth / itemWidth) >> 1) << 1
-    }
-
-    fileprivate var centerIndex: Int {
-        displayLeftIndex + itemCount / 2
-    }
-
-    mutating func updateLine(leftText: String, rightText: String) {
-        debug("CursorBarState.updateLine", leftText, rightText, itemCount, line)
-        var left = leftText.map {String($0)}
-        if let index = left.firstIndex(of: "\n"), index != left.endIndex - 1 {
-            left.removeFirst(index + 1)
-        }
-        self.line = left + rightText.map {String($0)} + ["⏎"]
-        self.displayLeftIndex = left.count - itemCount / 2
-        self.displayRightIndex = self.displayLeftIndex + itemCount
-    }
-
-    fileprivate func getItem(at index: Int) -> String {
-        if index < 0 || line.count <= index {
-            return ""
-        }
-        return line[index]
-    }
-
-    @MainActor mutating fileprivate func move(_ count: Int, actionManager: some UserActionManager, variableStates: VariableStates) {
-        if centerIndex + count < -1 || line.count < centerIndex + count {
-            debug("CursorBarState.move rejected", centerIndex, count, line)
-            return
-        }
-        displayLeftIndex += count
-        displayRightIndex += count
-        actionManager.registerAction(.moveCursor(count), variableStates: variableStates)
-    }
-
-    @MainActor mutating fileprivate func tap(at index: Int, actionManager: some UserActionManager, variableStates: VariableStates) {
-        let diff: Int
-        if index < 0 {
-            diff = -1
-        } else if line.count <= index {
-            diff = 1
-        } else {
-            diff = index - centerIndex
-        }
-        move(diff, actionManager: actionManager, variableStates: variableStates)
-    }
-
-    mutating func clear() {
-        self.displayLeftIndex = 0
-        self.displayRightIndex = 0
-        self.line = []
-    }
-}
 
 struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     init() {}
@@ -78,12 +16,19 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
 
-    private enum SwipeGestureState {
+    private enum SwipeGestureState: Equatable {
         case inactive
-        case tap(l1: CGPoint, l2: CGPoint, l3: CGPoint)
-        case moving(l1: CGPoint, l2: CGPoint, l3: CGPoint, count: Double)
+        case tap
+        case moving(CursorDrag)
+
+        var drag: CursorDrag? {
+            if case let .moving(drag) = self { drag } else { nil }
+        }
     }
     @State private var swipeGestureState: SwipeGestureState = .inactive
+    @GestureState private var isTouching = false
+    @State private var awaitsLineChange = false
+    @State private var feelsLineChange = false
     @State private var cursorBarState = CursorBarState()
     @State private var longPressTask: Task<(), any Error>?
     @State private var availableWidth: CGFloat = 0
@@ -95,12 +40,12 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
 
     @MainActor
     fileprivate var itemWidth: CGFloat {
-        fontSize * 1.3
+        fontSize * 1.05
     }
 
     @MainActor
     fileprivate var viewWidth: CGFloat {
-        (availableWidth > 0 ? availableWidth : variableStates.interfaceSize.width) * 0.85
+        max((availableWidth > 0 ? availableWidth : variableStates.interfaceSize.width) - 88, itemWidth)
     }
 
     static func cursorOffset(at localX: CGFloat, width: CGFloat, itemWidth: CGFloat) -> Int {
@@ -111,75 +56,91 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
     var swipeGesture: some Gesture {
         // 折り目を避けるとバーの位置が変わるので、タップ位置もバー内の座標で見ています。
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
-            .onChanged {value in
+            .updating($isTouching) { _, isTouching, _ in
+                isTouching = true
+            }
+            .onChanged { value in
                 switch swipeGestureState {
                 case .inactive:
-                    swipeGestureState = .tap(l1: value.location, l2: value.location, l3: value.location)
-                case let .tap(l1, l2, _):
-                    let d = value.startLocation.distance(to: value.location)
-                    if d > 20 {
-                        swipeGestureState = .moving(l1: value.location, l2: l1, l3: l2, count: 0)
-                    } else {
-                        swipeGestureState = .tap(l1: value.location, l2: l1, l3: l2)
+                    KeyboardFeedback<Extension>.prepareSlideTick()
+                    swipeGestureState = .tap
+                case .tap:
+                    if value.startLocation.distance(to: value.location) > CursorDrag.activationDistance {
+                        swipeGestureState = .moving(CursorDrag(x: value.location.x))
                     }
-                case let .moving(l1, l2, l3, count):
-                    var direction = 0
-                    var count = count
-                    // directionを多数決で決定する
-                    if value.location.x - l1.x > 0 {
-                        direction -= 1
-                    } else {
-                        direction += 1
-                    }
-                    if l1.x - l2.x > 0 {
-                        direction -= 1
-                    } else {
-                        direction += 1
-                    }
-                    if l2.x - l3.x > 0 {
-                        direction -= 1
-                    } else {
-                        direction += 1
-                    }
-                    // countの更新
-                    if direction > 0 && value.location.x < l3.x {
-                        count += (Double(direction) / 3) * (l3.x - value.location.x) / 3
-                    } else if direction < 0 && value.location.x > l3.x {
-                        count -= (Double(direction) / 3) * (l3.x - value.location.x) / 3
-                    }
-                    withAnimation(.linear(duration: 0.05)) {
-                        if count >= 15 {
-                            cursorBarState.move(1, actionManager: self.action, variableStates: variableStates)
-                            count -= 15
-                        }
-                        if count <= -15 {
-                            cursorBarState.move(-1, actionManager: self.action, variableStates: variableStates)
-                            count += 15
-                        }
-                        swipeGestureState = .moving(l1: value.location, l2: l1, l3: l2, count: count)
-                    }
+                case var .moving(drag):
+                    let steps = drag.advance(to: value.location.x)
+                    swipeGestureState = .moving(drag)
+                    move(steps)
                 }
             }
-            .onEnded {value in
-                switch swipeGestureState {
-                case .inactive:
-                    break
-                case .tap:
+            .onEnded { value in
+                if swipeGestureState == .tap {
                     let offset = Self.cursorOffset(
                         at: value.startLocation.x,
                         width: availableWidth > 0 ? availableWidth : variableStates.interfaceSize.width,
                         itemWidth: itemWidth
                     )
-                    let index = cursorBarState.centerIndex + offset
                     withAnimation(.easeOut(duration: 0.1)) {
-                        cursorBarState.tap(at: index, actionManager: self.action, variableStates: variableStates)
+                        move(cursorBarState.distance(toTapped: cursorBarState.centerIndex + offset))
                     }
-                case .moving:
-                    // 位置を揃える
-                    break
                 }
-                swipeGestureState = .inactive
+                finishSwipe()
             }
+    }
+
+    private func finishSwipe() {
+        let wasMoving = swipeGestureState.drag != nil
+        withAnimation(.easeOut(duration: 0.1)) {
+            swipeGestureState = .inactive
+        }
+        guard wasMoving else {
+            return
+        }
+        Task {
+            try await Task.sleep(for: .milliseconds(200))
+            if swipeGestureState.drag == nil {
+                showSurroundingText()
+            }
+        }
+    }
+
+    private func move(_ count: Int) {
+        guard count != 0 else {
+            return
+        }
+        let step: CursorBarState.Step
+        if variableStates.surroundingText.centerText.isEmpty {
+            step = cursorBarState.step(count)
+        } else {
+            step = .init(distance: count.signum(), leavesLine: true)
+        }
+        awaitsLineChange = step.leavesLine
+        feelsLineChange = step.leavesLine
+        if !step.leavesLine {
+            KeyboardFeedback<Extension>.slideTick()
+        }
+        action.registerAction(.moveCursor(step.distance), variableStates: variableStates)
+    }
+
+    private func showSurroundingText() {
+        let text = variableStates.surroundingText
+        let changed = withAnimation(.easeOut(duration: 0.1)) {
+            cursorBarState.updateLine(leftText: text.leftSideText + text.centerText, rightText: text.rightSideText)
+        }
+        if changed, feelsLineChange {
+            feelsLineChange = false
+            KeyboardFeedback<Extension>.slideTick()
+        }
+    }
+
+    private func surroundingTextDidChange() {
+        let text = variableStates.surroundingText
+        let isOwnMove = swipeGestureState.drag != nil && !awaitsLineChange
+            && cursorBarState.showsSameLine(leftText: text.leftSideText + text.centerText, rightText: text.rightSideText)
+        if !isOwnMove {
+            showSurroundingText()
+        }
     }
 
     private var centerColor: Color {
@@ -214,19 +175,13 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
         HStack(spacing: .zero) {
             // 多めに描画しておく
             ForEach(cursorBarState.displayLeftIndex - 4 ..< cursorBarState.displayRightIndex + 4, id: \.self) { i in
-                let item = cursorBarState.getItem(at: i)
-                let hash = {
-                    var hasher = Hasher()
-                    hasher.combine(i)
-                    hasher.combine(item)
-                    return hasher.finalize()
-                }()
-                Text(verbatim: item)
+                Text(verbatim: cursorBarState.item(at: i))
                     .keyboardFont(Extension.SettingProvider.keyboardFont.textFont(size: fontSize, weight: .bold))
+                    .fixedSize()
                     .frame(width: itemWidth)
-                    .id(hash)
             }
         }
+        .offset(x: -(swipeGestureState.drag?.progress ?? 0) * itemWidth)
         .allowsHitTesting(false)
         .foregroundStyle(theme.resultTextColor.color.opacity(0.4))
         .frame(width: viewWidth)
@@ -245,7 +200,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     .accessibilityLabel("カーソルを左に移動")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction {
-                        cursorBarState.move(-1, actionManager: self.action, variableStates: variableStates)
+                        move(-1)
                     }
                     .overlay {
                         TouchDownAndTouchUpGestureView {
@@ -253,16 +208,14 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                         } touchMovedCallBack: { state in
                             if state.distance > 20 { // 20以上動いたらダメ
                                 self.longPressTask?.cancel()
-                                debug("touch failed")
                             }
                         } touchUpCallBack: { gestureState in
-                            //                            self.action.registerLongPressActionEnd(.init(start: [], repeat: [.moveCursor(-1)]))
                             self.longPressTask?.cancel()
                             if gestureState.time < 0.4 {
                                 withAnimation(.linear(duration: 0.15)) {
-                                    cursorBarState.move(-1, actionManager: self.action, variableStates: variableStates)
+                                    move(-1)
                                 }
-                                KeyboardFeedback<Extension>.tabOrOtherKey()
+                                KeyboardFeedback<Extension>.cursorMoveSound()
                             }
                         } touchCancelCallBack: {
                             self.longPressTask?.cancel()
@@ -281,7 +234,7 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                     .accessibilityLabel("カーソルを右に移動")
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction {
-                        cursorBarState.move(1, actionManager: self.action, variableStates: variableStates)
+                        move(1)
                     }
                     .overlay {
                         TouchDownAndTouchUpGestureView {
@@ -289,15 +242,14 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                         } touchMovedCallBack: { state in
                             if state.distance > 20 { // 20以上動いたらダメ
                                 self.longPressTask?.cancel()
-                                debug("touch failed")
                             }
                         } touchUpCallBack: { gestureState in
                             self.longPressTask?.cancel()
                             if gestureState.time < 0.4 {
                                 withAnimation(.linear(duration: 0.15)) {
-                                    cursorBarState.move(1, actionManager: self.action, variableStates: variableStates)
+                                    move(1)
                                 }
-                                KeyboardFeedback<Extension>.tabOrOtherKey()
+                                KeyboardFeedback<Extension>.cursorMoveSound()
                             }
                         } touchCancelCallBack: {
                             self.longPressTask?.cancel()
@@ -324,9 +276,12 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
                 let surroundingText = variableStates.surroundingText
                 cursorBarState.updateLine(leftText: surroundingText.leftSideText + surroundingText.centerText, rightText: surroundingText.rightSideText)
             }
-            .onChange(of: variableStates.surroundingText) { (_, newValue) in
-                withAnimation(.easeOut(duration: 0.1)) {
-                    cursorBarState.updateLine(leftText: newValue.leftSideText + newValue.centerText, rightText: newValue.rightSideText)
+            .onChange(of: variableStates.surroundingText) { _, _ in
+                surroundingTextDidChange()
+            }
+            .onChange(of: isTouching) { _, isTouching in
+                if !isTouching, swipeGestureState != .inactive {
+                    finishSwipe()
                 }
             }
     }
@@ -339,9 +294,9 @@ struct ReflectStyleCursorBar<Extension: ApplicationSpecificKeyboardViewExtension
             try await Task.sleep(nanoseconds: 0_400_000_000)
             while !Task.isCancelled {
                 withAnimation(.linear(duration: 0.05)) {
-                    cursorBarState.move(offset, actionManager: self.action, variableStates: variableStates)
+                    move(offset)
                 }
-                KeyboardFeedback<Extension>.tabOrOtherKey()
+                KeyboardFeedback<Extension>.cursorMoveSound()
                 try await Task.sleep(nanoseconds: 0_100_000_000)
             }
         }

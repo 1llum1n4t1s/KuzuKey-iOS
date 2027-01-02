@@ -301,6 +301,18 @@ final public class DisplayedTextManager {
         return deletedText
     }
 
+    @MainActor public func deleteBackwardRecordingText(matching text: String) -> String {
+        var deletedText = ""
+        while deletedText.unicodeScalars.count < text.unicodeScalars.count {
+            let piece = self.deleteBackwardRecordingText(count: 1)
+            guard !piece.isEmpty else {
+                break
+            }
+            deletedText = piece + deletedText
+        }
+        return deletedText
+    }
+
     /// `composingText`を更新する
     @MainActor public func updateComposingText(composingText: ComposingText, newLiveConversionText: String?) {
         let oldDisplayedText = displayedLiveConversionText ?? self.composingText.convertTarget

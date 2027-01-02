@@ -72,6 +72,7 @@ struct EncodeCodableActionTest {
     @Test func encodeCompleteCharacterForm() {
         let target = CodableActionData.completeCharacterForm([.katakana, .uppercase])
         #expect(target.quickEncodeDecode() == target)
+        #expect(CodableActionData.completeCharacterForm([.switchedWidth]).quickEncodeDecode() == .completeCharacterForm([.switchedWidth]))
         #expect(CodableActionData.completeCharacterForm([.hiragana]).quickEncodeDecode() == .completeCharacterForm([.hiragana]))
     }
 

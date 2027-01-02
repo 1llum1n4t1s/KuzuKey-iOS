@@ -4,7 +4,7 @@ import SwiftUI
 import SwiftUtils
 
 enum SettingsItem: String, Hashable, Identifiable {
-    case japaneseLayout, englishLayout, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, nextCandidateKey
+    case japaneseLayout, englishLayout, flickPanels, flickPanelLamps, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, slideCursorMode, flickNextCandidateKey, qwertyNextCandidateKey
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset
     case userDictionary, dictionarySync, osUserDictionary, contactImport, additionalDictionary
     case keyboardFont, resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
@@ -18,10 +18,14 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .englishLayout: "英語キーボード"
         case .flickOnly: FlickOnly.title
         case .flickGuide: ShowsFlickGuide.title
+        case .flickPanels: FlickPanelsSetting.title
+        case .flickPanelLamps: ShowsFlickPanelLamps.title
         case .flickSensitivity: FlickSensitivitySettingKey.title
         case .qwertyNumberRow: QwertyNumberRow.title
         case .deleteKeyFlick: DeleteKeyFlick.title
-        case .nextCandidateKey: UseNextCandidateKey.title
+        case .slideCursorMode: UsesSlideCursorMode.title
+        case .flickNextCandidateKey: UseFlickNextCandidateKey.title
+        case .qwertyNextCandidateKey: "ローマ字入力の動作"
         case .liveConversion: LiveConversionInputMode.title
         case .automaticCompletion: AutomaticCompletionStrengthKey.title
         case .zenzai: EnableZenzai.title
@@ -57,12 +61,16 @@ enum SettingsItem: String, Hashable, Identifiable {
     private var keywords: [String] {
         switch self {
         case .japaneseLayout, .englishLayout: ["キーボードの種類", "レイアウト", "配列", "入力方式", "フリック", "ローマ字", "にほんご", "えいご", "layout", "flick", "qwerty"]
+        case .flickPanels: ["ぱねる", "切り替え", "数字", "英字", "カナ", "123", "ABC", "あいう", "panel", "flick"]
+        case .flickPanelLamps: ["らんぷ", "LED", "ライト", "光る", "色", "パネル", "切り替え", "lamp", "light"]
         case .flickOnly: ["ケータイ入力", "ガラケー", "トグル入力", "連打", "同じキー", "あいうえお", "multi-tap"]
         case .flickGuide: ["ふりっくがいど", "上下左右", "文字の表示", "向き", "ヒント", "guide", "hint"]
         case .flickSensitivity: ["かんど", "反応", "誤入力", "sensitivity"]
         case .qwertyNumberRow: ["すうじ", "123", "数字の段", "ローマ字", "高さ", "number row", "qwerty"]
         case .deleteKeyFlick: ["バックスペース", "全部消す", "全消し", "文節", "さくじょ", "delete", "backspace"]
-        case .nextCandidateKey: ["空白キー", "スペース", "じこうほ", "space"]
+        case .slideCursorMode: ["かーそる", "カーソルバー", "矢印", "ドラッグ", "スライド", "cursor"]
+        case .flickNextCandidateKey: ["空白キー", "スペース", "じこうほ", "space", "flick"]
+        case .qwertyNextCandidateKey: ["空白キー", "スペース", "じこうほ", "次候補", "確定入力", "英字", "英語", "space", "english", "qwerty"]
         case .liveConversion: ["自動変換", "らいぶへんかん", "live"]
         case .automaticCompletion: ["ライブ変換", "じどうかくてい", "live"]
         case .zenzai: ["ぜんざい", "AI", "ニューラル", "精度"]
@@ -92,7 +100,8 @@ enum SettingsItem: String, Hashable, Identifiable {
 
     var isChangeableInKeyboard: Bool {
         switch self {
-        case .japaneseLayout, .englishLayout, .flickOnly, .flickGuide, .qwertyNumberRow, .deleteKeyFlick, .nextCandidateKey,
+        case .japaneseLayout, .englishLayout, .flickOnly, .flickGuide, .qwertyNumberRow, .deleteKeyFlick, .slideCursorMode,
+             .flickNextCandidateKey, .qwertyNextCandidateKey,
              .liveConversion, .zenzai, .keySound:
             true
         default:
@@ -102,9 +111,9 @@ enum SettingsItem: String, Hashable, Identifiable {
 
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
-        case .flickOnly, .flickGuide, .flickSensitivity:
+        case .flickPanels, .flickPanelLamps, .flickOnly, .flickGuide, .flickSensitivity, .flickNextCandidateKey:
             configuration.mayUse(.flick)
-        case .qwertyNumberRow:
+        case .qwertyNumberRow, .qwertyNextCandidateKey:
             configuration.mayUse(.qwerty)
         case .keyHaptics:
             SemiStaticStates.shared.hapticsAvailable

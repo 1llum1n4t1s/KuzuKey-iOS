@@ -199,13 +199,19 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
     ///   - candidate: 確定された候補。
     ///   - variableStates: 状態。
     override func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {
+        self.complete(candidate, movesCursor: true, variableStates: variableStates)
+    }
+
+    @MainActor private func complete(_ candidate: any ResultViewItemData, movesCursor: Bool, variableStates: VariableStates) {
         self.cancelDeleteAll()
         // 確定した後の本文に、確定する前の削除の取り消しを使わない
         variableStates.undoAction = nil
         self.multiTapInput.reset()
         if let candidate = candidate as? Candidate {
             self.inputManager.complete(candidate: candidate)
-            self.registerActions(self.inputManager.cursorActions(afterCompleting: candidate), variableStates: variableStates)
+            if movesCursor {
+                self.registerActions(self.inputManager.cursorActions(afterCompleting: candidate), variableStates: variableStates)
+            }
         } else if let candidate = candidate as? ReplacementCandidate {
             self.inputManager.replaceLastCharacters(table: [candidate.target: candidate.replace], inputStyle: .direct)
             variableStates.keyboardInternalSettingManager.update(\.tabCharacterPreference) { item in
@@ -421,7 +427,16 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             }
             self.textEditingActionDidBegin(variableStates: variableStates)
             self.shiftStateOff(variableStates: variableStates)
-            self.notifyComplete(candidate, variableStates: variableStates)
+            let canRestore = self.inputManager.prepareRestoration(completing: candidate)
+            self.complete(candidate, movesCursor: false, variableStates: variableStates)
+            if canRestore {
+                undoAction = .restoreComposition
+            }
+
+        case .restoreComposition:
+            self.textEditingActionDidBegin(variableStates: variableStates)
+            self.shiftStateOff(variableStates: variableStates)
+            self.inputManager.restoreComposition()
 
         case let .changeCharacterType(behavior):
             self.textEditingActionDidBegin(variableStates: variableStates)
@@ -438,8 +453,19 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         case let .moveTab(type):
             // タブ移動ではシフトを解除しない
             self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
+            self.inputManager.displayPendingInput()
             variableStates.setTab(type)
             // 同じキーで続けて入力する場合も、移動先の言語で入力する
+            self.syncKeyboardLanguage(variableStates: variableStates)
+
+        case .switchKeyboardLayout:
+            let target: LanguageLayout = variableStates.tabManager.existentialTab().usesQwertyKeys ? .flick : .qwerty
+            let language = variableStates.keyboardLanguage
+            KeyboardLayoutSwitch.switchLayouts(to: target, isEnglish: language == .en_US)
+            self.notifySettingsChanged()
+            self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
+            self.inputManager.displayPendingInput()
+            variableStates.moveToLetterTab(for: language)
             self.syncKeyboardLanguage(variableStates: variableStates)
 
         case let .setUpsideComponent(type):
@@ -604,7 +630,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             variableStates.undoAction = .init(action: undoAction, textChangedCount: variableStates.textChangedCount)
         }
         // MARK: 言語を更新する
-        self.inputManager.setKeyboardLanguage(variableStates.keyboardLanguage)
+        self.syncKeyboardLanguage(variableStates: variableStates)
         // MARK: Replacementの更新をする
         if !variableStates.tabManager.existentialTab().replacementTarget.isEmpty {
             self.inputManager.updateTextReplacementCandidates(left: left, center: center, right: right, target: variableStates.tabManager.existentialTab().replacementTarget)
@@ -676,7 +702,10 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
 
     /// キーボードを開き直したときなど、操作を通らずにタブが変わった場合も、今のタブの言語で入力する
     @MainActor private func syncKeyboardLanguage(variableStates: VariableStates) {
-        self.inputManager.setKeyboardLanguage(variableStates.keyboardLanguage)
+        self.inputManager.setKeyboardLanguage(
+            variableStates.keyboardLanguage,
+            usesQwertyKeys: variableStates.tabManager.existentialTab().usesQwertyKeys
+        )
     }
 
     private enum ActionTriggerStyle {

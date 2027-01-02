@@ -43,6 +43,8 @@ public indirect enum ActionType: Equatable, Sendable {
     case enter
     case changeCharacterType(ReplaceBehavior)    // 濁点、半濁点、小さい文字
     case completeCharacterForm([CharacterForm])
+    case restoreComposition
+    case switchKeyboardLayout
     case replaceLastCharacters([String: String])
     case hideLearningMemory
     // タブの変更
@@ -115,7 +117,7 @@ public extension ActionType {
     /// 未確定の変更では`textChangedCount`が増えないことがあるので、文字やカーソルを変える操作で取り消しを捨てる。
     var invalidatesDeletionUndo: Bool {
         switch self {
-        case .input, .multiTapInput, .insertMainDisplay, .paste, .delete, .changeCharacterType, .completeCharacterForm, .replaceLastCharacters, .moveCursor, .smartMoveCursor, .enter:
+        case .input, .multiTapInput, .insertMainDisplay, .paste, .delete, .changeCharacterType, .completeCharacterForm, .restoreComposition, .replaceLastCharacters, .moveCursor, .smartMoveCursor, .enter:
             true
         default:
             false

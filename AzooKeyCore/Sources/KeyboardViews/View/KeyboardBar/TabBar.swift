@@ -17,6 +17,7 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
     @Environment(VariableStates.self) private var variableStates
     @State private var hidesSymbols = false
+    @State private var isSlidingCursor = false
 
     private var barHeight: CGFloat {
         Design.keyboardBarHeight(
@@ -113,6 +114,22 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         }
     }
 
+    private func isCursorSlideItem(_ item: TabBarItem) -> Bool {
+        Extension.SettingProvider.usesSlideCursorMode && item.actions == [.setCursorBar(.on)]
+    }
+
+    private func cursorSlideItem(_ item: TabBarItem) -> some View {
+        CursorSlideArea<Extension, _>(isSliding: $isSlidingCursor) {
+            KeyboardFeedback<Extension>.tabOrOtherKey()
+            self.action.registerActions(item.actions, variableStates: variableStates)
+        } content: {
+            CursorSlideKnob(size: iconSize)
+                .foregroundStyle(theme.resultTextColor.color)
+                .frame(maxWidth: .infinity)
+                .frame(height: barHeight)
+        }
+    }
+
     private func closeButton(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
         Button {
             KeyboardFeedback<Extension>.tabOrOtherKey()
@@ -156,9 +173,20 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             // どの項目も同じ幅にして、等間隔に並べる
             let items = items
             ForEach(items.indices, id: \.self) { index in
-                self.button(items[index])
+                if isCursorSlideItem(items[index]) {
+                    self.cursorSlideItem(items[index])
+                } else {
+                    self.button(items[index])
+                }
             }
             self.trailingButton
+        }
+        .opacity(isSlidingCursor ? 0 : 1)
+        .overlay {
+            if isSlidingCursor {
+                CursorSlideHint(size: barHeight * 0.4)
+                    .foregroundStyle(theme.resultTextColor.color)
+            }
         }
         .padding(.horizontal, 4)
         .frame(height: barHeight)

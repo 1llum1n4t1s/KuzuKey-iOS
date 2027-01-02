@@ -96,7 +96,9 @@ public extension CustardInterface {
         // 「123」は、今の配列と同じ並びの数字のタブへ移す
         var numberTabSetting = CustomizableFlickKey.symbolsTab.defaultSetting
         if self.keyStyle == .pcStyle {
-            numberTabSetting.top = FlickCustomKey(label: "☆123", actions: numberTabSetting.center.actions)
+            if Extension.SettingProvider.flickPanels.contains(.numbers) {
+                numberTabSetting.top = FlickCustomKey(label: "☆123", actions: numberTabSetting.center.actions)
+            }
             numberTabSetting.center.actions = [.moveTab(.system(.qwerty_numbers))]
         }
 
@@ -151,15 +153,20 @@ public extension CustardInterface {
                     UnifiedChangeKeyboardKeyModel<Extension>()
                 case .qwertyLanguageSwitch, .languageSwitch:
                     LanguageSwitchKeyModel<Extension>(
-                        textSize: self.keyStyle == .pcStyle ? .small : .large,
-                        becomesKatakanaKey: self.keyStyle == .tenkeyStyle
+                        textSize: self.keyStyle == .pcStyle ? .small : .large
                     )
+                case .flickCursorMode:
+                    FlickCursorModeKeyModel<Extension>()
+                case .flickPanelSwitch:
+                    FlickPanelSwitchKeyModel<Extension>()
+                case .layoutSwitch:
+                    LayoutSwitchKeyModel<Extension>()
                 case .qwertyShift:
                     QwertyShiftKeyModel<Extension>()
                 case .qwertyDynamicChange:
                     QwertyDynamicChangeKeyModel<Extension>()
                 case .qwertySpace:
-                    if Extension.SettingProvider.useNextCandidateKey {
+                    if Extension.SettingProvider.useQwertyNextCandidateKey {
                         QwertyNextCandidateKeyModel<Extension>()
                     } else {
                         QwertySpaceKeyModel<Extension>()
@@ -342,6 +349,12 @@ extension CustardInterfaceKey {
                 return SimpleKeyModel(keyLabelType: .text("ﾞﾟ小"), unpressedKeyColorType: .special, pressActions: [.changeCharacterType(.default)])
             case .flickKutoten:
                 return SimpleKeyModel(keyLabelType: .text("、"), unpressedKeyColorType: .normal, pressActions: [.input("、")])
+            case .flickCursorMode:
+                return SimpleKeyModel(keyLabelType: .image("arrowtriangle.left.and.line.vertical.and.arrowtriangle.right"), unpressedKeyColorType: .special, pressActions: [.setCursorBar(.toggle)])
+            case .flickPanelSwitch:
+                return SimpleKeyModel(keyLabelType: .text("ABC"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_english))])
+            case .layoutSwitch:
+                return SimpleKeyModel(keyLabelType: .kuzuKeyMark, unpressedKeyColorType: .special, pressActions: [.switchKeyboardLayout])
             case .flickHiraTab:
                 return SimpleKeyModel(keyLabelType: .text("あいう"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_japanese))])
             case .flickAbcTab:

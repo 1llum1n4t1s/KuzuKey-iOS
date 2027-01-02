@@ -104,7 +104,11 @@ public struct KeyboardThemeChoice<ThemeExtension: ApplicationSpecificTheme>: Ide
     /// 削除キーを左へ滑らせて文節ごとに、上フリックで全部を消すかどうか
     static var deleteKeyFlick: Bool { get }
     static var hideResetButtonInOneHandedMode: Bool { get }
-    static var useNextCandidateKey: Bool { get }
+    static var flickPanels: Set<FlickPanel> { get }
+    static var showsFlickPanelLamps: Bool { get }
+    static var usesSlideCursorMode: Bool { get }
+    static var useFlickNextCandidateKey: Bool { get }
+    static var useQwertyNextCandidateKey: Bool { get }
 
     /// カーソルバーを自動表示する（実験的機能）
     ///  - note: この機能は実験的に導入しているが、仕様に議論がある。[#346](https://github.com/azooKey/azooKey/issues/346)も参照。
