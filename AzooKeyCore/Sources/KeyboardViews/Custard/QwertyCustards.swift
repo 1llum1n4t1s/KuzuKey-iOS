@@ -237,11 +237,10 @@ private enum DefaultQwertyCustards {
     private static func addBottomRow(
         to keys: inout [CustardKeyPositionSpecifier: CustardInterfaceKey]
     ) {
-        keys[position(0, 3, width: 1.25)] = .system(.layoutSwitch)
-        keys[position(1.25, 3)] = .system(.languageSwitch)
-        keys[position(2.25, 3)] = .system(.flickStar123Tab)
-        keys[position(3.25, 3)] = .system(.inputModeSwitch)
-        keys[position(4.25, 3, width: 3.25)] = .system(.qwertySpace)
+        keys[position(0, 3, width: 1.15)] = .system(.languageSwitch)
+        keys[position(1.15, 3, width: 1.15)] = .system(.flickStar123Tab)
+        keys[position(2.3, 3, width: 1.2)] = .system(.inputModeSwitch)
+        keys[position(3.5, 3, width: 4)] = .system(.qwertySpace)
         keys[position(7.5, 3, width: 2.5)] = .system(.enter)
     }
 

@@ -21,6 +21,7 @@ struct UpdateHistoryView: View {
                     String(localized: "着せ替え「ホワイト」と「Claude Code 風」（暗い色と明るい色）を追加しました")
                     String(localized: "絵文字と記号のパネルを見直し、探しやすくしました")
                     String(localized: "フリック入力の左の列を作り直し、カーソルの移動を速く滑らかにしました")
+                    String(localized: "「空白」を長押ししたまま左右に滑らせて、カーソルを動かせるようになりました")
                     String(localized: "打ち間違えた読みには、直した候補も出すようにしました")
                     String(localized: "キーの上のボタンを長押しして、並べ替えや追加、削除ができるようになりました")
                     String(localized: "顔文字を専用のパネルにしました")

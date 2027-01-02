@@ -13,29 +13,7 @@ public enum FlickPanel: String, CaseIterable, Sendable {
         }
     }
 
-    var label: String {
-        switch self {
-        case .japanese: "あいう"
-        case .english: "ABC"
-        case .numbers: "123"
-        }
-    }
-
-    var tab: TabData {
-        switch self {
-        case .japanese: .system(.user_japanese)
-        case .english: .system(.user_english)
-        case .numbers: .system(.flick_numbersymbols)
-        }
-    }
-
-    func following(in panels: Set<FlickPanel>) -> [FlickPanel] {
-        let all = Self.allCases
-        let index = all.firstIndex(of: self) ?? 0
-        return (all[(index + 1)...] + all[..<index]).filter(panels.contains)
-    }
-
-    func custard(switchingBetween panels: Set<FlickPanel>, needsInputModeSwitchKey: Bool) -> Custard {
+    func custard(needsInputModeSwitchKey: Bool) -> Custard {
         var custard = self.custard
         var interface = custard.interface
         for y in [0.0, 1, 2, 3] {
@@ -44,16 +22,13 @@ public enum FlickPanel: String, CaseIterable, Sendable {
         func place(_ key: CustardInterfaceKey, y: Double, height: Double = 1) {
             interface.keys[.gridFit(.init(x: 0, y: y, width: 1, height: height))] = key
         }
-        let others = self.following(in: panels)
-        place(.system(.flickCursorMode), y: 0, height: others.isEmpty ? 3 : 1)
-        if !others.isEmpty {
-            place(.system(.flickPanelSwitch), y: 1, height: 2)
-        }
+        place(.system(.flickEmojiTab), y: 0)
+        place(.system(.flickStar123Tab), y: 1)
         if needsInputModeSwitchKey {
-            interface.keys[.gridFit(.init(x: 0, y: 3, width: 0.4))] = .system(.inputModeSwitch)
-            interface.keys[.gridFit(.init(x: 0.4, y: 3, width: 0.6))] = .system(.layoutSwitch)
+            place(.system(.flickPanelSwitch), y: 2)
+            place(.system(.inputModeSwitch), y: 3)
         } else {
-            place(.system(.layoutSwitch), y: 3)
+            place(.system(.flickPanelSwitch), y: 2, height: 2)
         }
         custard.interface = interface
         return custard

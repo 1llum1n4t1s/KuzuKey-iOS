@@ -495,9 +495,8 @@ public enum CustardInterfaceSystemKey: Codable, Equatable, Hashable, Sendable {
     case flickAbcTab
     /// - flick number and symbols tab
     case flickStar123Tab
-    case flickCursorMode
+    case flickEmojiTab
     case flickPanelSwitch
-    case layoutSwitch
 
     /// - the key that switches between Japanese and English
     case languageSwitch
@@ -550,9 +549,8 @@ public extension CustardInterfaceKey {
              .flickHiraTab,
              .flickAbcTab,
              .flickStar123Tab,
-             .flickCursorMode,
+             .flickEmojiTab,
              .flickPanelSwitch,
-             .layoutSwitch,
              .languageSwitch,
              .inputModeSwitch:
             return false
@@ -579,9 +577,8 @@ public extension CustardInterfaceSystemKey {
         case flick_hira_tab
         case flick_abc_tab
         case flick_star123_tab
-        case flick_cursor_mode
+        case flick_emoji_tab
         case flick_panel_switch
-        case layout_switch
         case language_switch
         case input_mode_switch
     }
@@ -601,9 +598,8 @@ public extension CustardInterfaceSystemKey {
         case .flickHiraTab: return .flick_hira_tab
         case .flickAbcTab: return .flick_abc_tab
         case .flickStar123Tab: return .flick_star123_tab
-        case .flickCursorMode: return .flick_cursor_mode
+        case .flickEmojiTab: return .flick_emoji_tab
         case .flickPanelSwitch: return .flick_panel_switch
-        case .layoutSwitch: return .layout_switch
         case .languageSwitch: return .language_switch
         case .inputModeSwitch: return .input_mode_switch
         }
@@ -644,12 +640,10 @@ public extension CustardInterfaceSystemKey {
             self = .flickAbcTab
         case .flick_star123_tab:
             self = .flickStar123Tab
-        case .flick_cursor_mode:
-            self = .flickCursorMode
+        case .flick_emoji_tab:
+            self = .flickEmojiTab
         case .flick_panel_switch:
             self = .flickPanelSwitch
-        case .layout_switch:
-            self = .layoutSwitch
         case .language_switch:
             self = .languageSwitch
         case .input_mode_switch:

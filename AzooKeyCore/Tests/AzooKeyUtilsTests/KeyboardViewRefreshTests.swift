@@ -109,17 +109,6 @@ extension KeyboardSceneTests {
             #expect((before != after) == LiquidGlass.isSupported)
         }
 
-        @Test func panelLampChangeRefreshesKeys() async throws {
-            #expect(!ShowsFlickPanelLamps.defaultValue)
-            let original = ShowsFlickPanelLamps.value
-            defer { ShowsFlickPanelLamps.value = original }
-            ShowsFlickPanelLamps.value = false
-            try await assertRefreshes(tab: .flick_hira) {
-                ShowsFlickPanelLamps.value = true
-                $0.settingsDidChange()
-            }
-        }
-
         @Test func restorableCompositionRefreshesKeys() async throws {
             try await assertRefreshes(tab: .flick_hira) {
                 $0.undoAction = .init(action: .restoreComposition, textChangedCount: $0.textChangedCount)

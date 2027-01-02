@@ -458,16 +458,6 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
             // 同じキーで続けて入力する場合も、移動先の言語で入力する
             self.syncKeyboardLanguage(variableStates: variableStates)
 
-        case .switchKeyboardLayout:
-            let target: LanguageLayout = variableStates.tabManager.existentialTab().usesQwertyKeys ? .flick : .qwerty
-            let language = variableStates.keyboardLanguage
-            KeyboardLayoutSwitch.switchLayouts(to: target, isEnglish: language == .en_US)
-            self.notifySettingsChanged()
-            self.dismissReportInterfacesIfNeeded(variableStates: variableStates)
-            self.inputManager.displayPendingInput()
-            variableStates.moveToLetterTab(for: language)
-            self.syncKeyboardLanguage(variableStates: variableStates)
-
         case let .setUpsideComponent(type):
             self.applyUpsideComponent(type, variableStates: variableStates)
 

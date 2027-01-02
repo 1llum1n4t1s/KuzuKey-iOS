@@ -17,7 +17,6 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
     @Environment(VariableStates.self) private var variableStates
     @State private var hidesSymbols = false
-    @State private var isSlidingCursor = false
 
     private var barHeight: CGFloat {
         Design.keyboardBarHeight(
@@ -50,7 +49,7 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
 
     private var showsSymbols: Bool {
         // 予測候補を閉じたときと、取り消しができるときは、機能のボタンを優先する
-        isNumberOrSymbolTab && !hidesSymbols && undoAction == nil && variableStates.barState != .tab
+        isNumberOrSymbolTab && !hidesSymbols && undoAction == nil && variableStates.barState != .tab && !variableStates.isSlidingCursor
     }
 
     private var items: [TabBarItem] {
@@ -118,11 +117,8 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         Extension.SettingProvider.usesSlideCursorMode && item.actions == [.setCursorBar(.on)]
     }
 
-    private func cursorSlideItem(_ item: TabBarItem) -> some View {
-        CursorSlideArea<Extension, _>(isSliding: $isSlidingCursor) {
-            KeyboardFeedback<Extension>.tabOrOtherKey()
-            self.action.registerActions(item.actions, variableStates: variableStates)
-        } content: {
+    private var cursorSlideItem: some View {
+        CursorSlideArea<Extension, _> {
             CursorSlideKnob(size: iconSize)
                 .foregroundStyle(theme.resultTextColor.color)
                 .frame(maxWidth: .infinity)
@@ -174,19 +170,12 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             let items = items
             ForEach(items.indices, id: \.self) { index in
                 if isCursorSlideItem(items[index]) {
-                    self.cursorSlideItem(items[index])
+                    self.cursorSlideItem
                 } else {
                     self.button(items[index])
                 }
             }
             self.trailingButton
-        }
-        .opacity(isSlidingCursor ? 0 : 1)
-        .overlay {
-            if isSlidingCursor {
-                CursorSlideHint(size: barHeight * 0.4)
-                    .foregroundStyle(theme.resultTextColor.color)
-            }
         }
         .padding(.horizontal, 4)
         .frame(height: barHeight)

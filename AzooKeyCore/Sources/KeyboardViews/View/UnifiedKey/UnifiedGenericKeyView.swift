@@ -21,6 +21,7 @@ private struct PressLifecycle: Sendable {
         case linearVariations(selection: Int?)
         /// 削除キーを左へ滑らせている。`threshold`は1段目が始まる距離。
         case slidingDeletion(threshold: CGFloat, pressedAt: Date)
+        case slidingCursor(CursorSlide)
 
         var isActive: Bool {
             switch self {
@@ -369,6 +370,54 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         self.slidingTranslation = .zero
     }
 
+    // MARK: Sliding cursor
+    private var slidesCursorFromTouch: Bool {
+        Extension.SettingProvider.usesSlideCursorMode && model.pressActions(variableStates: variableStates) == [.setCursorBar(.toggle)]
+    }
+
+    private func beginSlidingCursor() {
+        self.lifecycle.longPressTask?.cancel()
+        self.lifecycle.longPressTask = nil
+        self.lifecycle.flickAllSuggestTask?.cancel()
+        self.endReservedLongPress()
+        self.qwertySuggestType = nil
+        self.flickSuggestType = nil
+        self.isSuggesting = false
+        self.lifecycle.state = .slidingCursor(CursorSlide(text: variableStates.surroundingText))
+        self.variableStates.isSlidingCursor = true
+        KeyboardFeedback<Extension>.prepareSlideTick()
+    }
+
+    private func beginSlidingCursorByLongPress() -> Bool {
+        guard model.longPressActions(variableStates: variableStates).start == [.setCursorBar(.toggle)] else {
+            return false
+        }
+        KeyboardFeedback<Extension>.tabOrOtherKey()
+        beginSlidingCursor()
+        return true
+    }
+
+    private func updateSlidingCursor(to location: CGPoint) {
+        guard variableStates.isSlidingCursor, case var .slidingCursor(slide) = lifecycle.state else {
+            return
+        }
+        let count = slide.advance(to: location.x)
+        slide.move(count, action: action, variableStates: variableStates, extension: Extension.self)
+        if case .slidingCursor = lifecycle.state {
+            lifecycle.state = .slidingCursor(slide)
+        }
+    }
+
+    private func slidingCursorTextDidChange() {
+        guard case var .slidingCursor(slide) = lifecycle.state else {
+            return
+        }
+        if slide.crossesLine(to: variableStates.surroundingText) {
+            KeyboardFeedback<Extension>.slideTick()
+        }
+        lifecycle.state = .slidingCursor(slide)
+    }
+
     private func beginPress(at date: Date) {
         self.variableStates.keyPressCount += 1
         self.lifecycle.doublePress.update(touchDownDate: date, pressCount: variableStates.keyPressCount)
@@ -426,6 +475,11 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     self.lifecycle.flickStartLocation = value.startLocation
                     // フィードバック/長押し予約
                     self.model.feedback(variableStates: variableStates)
+                    if slidesCursorFromTouch {
+                        beginSlidingCursor()
+                        updateSlidingCursor(to: value.location)
+                        return
+                    }
                     self.lifecycle.longPressTask?.cancel()
                     self.lifecycle.longPressTask = nil
                     if self.decideLongPressOutcome() == .action {
@@ -433,6 +487,9 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                         self.lifecycle.reservedLongPress = longpressActions
                         self.action.reserveLongPressAction(longpressActions, taskStartDuration: self.longpressDuration, variableStates: variableStates, onStart: {
                             guard case .started = lifecycle.state else {
+                                return false
+                            }
+                            if beginSlidingCursorByLongPress() {
                                 return false
                             }
                             self.commitFlickLongPress()
@@ -548,6 +605,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     break
                 case .slidingDeletion:
                     updateSlidingDeletion(from: startLocation, to: value.location)
+                case .slidingCursor:
+                    updateSlidingCursor(to: value.location)
                 }
             },
             onEnded: {
@@ -580,6 +639,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     break
                 case .slidingDeletion:
                     commitSlidingDeletion()
+                case .slidingCursor:
+                    self.variableStates.isSlidingCursor = false
                 case .longFlicked:
                     do {
                         let map = flickMap()
@@ -640,11 +701,19 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     // lifecycle handles started and double-press tracking
                     self.lifecycle.state = .started(now)
                     self.beginPress(at: now)
+                    if slidesCursorFromTouch {
+                        beginSlidingCursor()
+                        updateSlidingCursor(to: value.location)
+                        return
+                    }
                     if self.decideLongPressOutcome() == .action {
                         let longpressActions = self.model.longPressActions(variableStates: variableStates)
                         self.lifecycle.reservedLongPress = longpressActions
                         self.action.reserveLongPressAction(longpressActions, taskStartDuration: longpressDuration, variableStates: variableStates, onStart: {
                             guard case .started = lifecycle.state else {
+                                return false
+                            }
+                            if beginSlidingCursorByLongPress() {
                                 return false
                             }
                             self.lifecycle.lockedOutcome = .action
@@ -704,6 +773,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     self.qwertySuggestType = .variation(selection: selection)
                     self.isSuggesting = true
                     self.lifecycle.state = .linearVariations(selection: selection)
+                case .slidingCursor:
+                    updateSlidingCursor(to: value.location)
                 case .flickOneSuggested, .longFlicked, .slidingDeletion:
                     break
                 }
@@ -748,6 +819,8 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
                     } else {
                         self.action.registerActions(self.model.pressActions(variableStates: variableStates), variableStates: variableStates)
                     }
+                case .slidingCursor:
+                    self.variableStates.isSlidingCursor = false
                 case .flickOneSuggested, .longFlicked, .slidingDeletion:
                     break
                 }
@@ -762,6 +835,9 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
         guard lifecycle.state.isActive else { return }
         if case .slidingDeletion = lifecycle.state {
             self.endSlidingDeletion()
+        }
+        if case .slidingCursor = lifecycle.state {
+            self.variableStates.isSlidingCursor = false
         }
         self.endReservedLongPress()
         self.lifecycle.reset()
@@ -818,6 +894,14 @@ public struct UnifiedGenericKeyView<Extension: ApplicationSpecificKeyboardViewEx
             if isClosed {
                 endSlidingDeletion()
                 isSuggesting = false
+            }
+        }
+        .background {
+            if case .slidingCursor = lifecycle.state {
+                Color.clear
+                    .onChange(of: variableStates.surroundingText) { _, _ in
+                        slidingCursorTextDidChange()
+                    }
             }
         }
         .overlay {

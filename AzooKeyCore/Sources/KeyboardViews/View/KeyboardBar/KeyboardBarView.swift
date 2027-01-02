@@ -37,6 +37,7 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         bar
             .environment(\.usesLiquidGlass, false)
             .modifier(SlidingDeletionPreviewModifier<Extension>(height: barHeight))
+            .modifier(CursorSlideHintModifier<Extension>(height: barHeight))
     }
 
     @ViewBuilder
@@ -44,11 +45,7 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         switch variableStates.barState {
         case .cursor:
             HStack(spacing: 0) {
-                if Extension.SettingProvider.usesSlideCursorMode {
-                    CursorSlideBar<Extension>(height: barHeight)
-                } else {
-                    ReflectStyleCursorBar<Extension>()
-                }
+                ReflectStyleCursorBar<Extension>()
                 Button("カーソルバーを閉じる", systemImage: "xmark.circle.fill") {
                     KeyboardFeedback<Extension>.tabOrOtherKey()
                     variableStates.barState = .none

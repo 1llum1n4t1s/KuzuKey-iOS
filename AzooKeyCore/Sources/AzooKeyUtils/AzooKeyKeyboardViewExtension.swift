@@ -167,14 +167,6 @@ public enum AzooKeyKeyboardViewExtension: ApplicationSpecificKeyboardViewExtensi
         UsesSlideCursorMode.value
     }
 
-    public static var showsFlickPanelLamps: Bool {
-        ShowsFlickPanelLamps.value
-    }
-
-    public static var flickPanels: Set<FlickPanel> {
-        FlickPanelsSetting.value
-    }
-
     public static var useFlickNextCandidateKey: Bool {
         UseFlickNextCandidateKey.value
     }
@@ -218,10 +210,6 @@ public struct TabManagerConfig: TabManagerConfiguration {
 
     public var englishLayout: KeyboardViews.LanguageLayout {
         AzooKeySettingProvider.englishKeyboardLayout
-    }
-
-    public var flickPanels: Set<FlickPanel> {
-        AzooKeySettingProvider.flickPanels
     }
 
     public var showsNumberRow: Bool {

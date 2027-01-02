@@ -538,6 +538,62 @@ extension KeyboardExtensionTests {
         }
 
         @available(iOS 27.0, *)
+        @Test(arguments: [false, true], [false, true]) func cursorKeySlidesOnlyWhileTouched(isCancelled: Bool, hasFlick: Bool) async throws {
+            let previous = UsesSlideCursorMode.value
+            defer { UsesSlideCursorMode.value = previous }
+            UsesSlideCursorMode.value = true
+            let states = makeStates()
+            states.setSurroundingText(leftSide: "あいうえお", center: "", rightSide: "かきくけこ")
+            let model = UnifiedGeneralKeyModel<AzooKeyKeyboardViewExtension>(
+                labelType: .text("移動"), pressActions: [.setCursorBar(.toggle)], longPressActions: .none,
+                flick: hasFlick ? [.right: .init(label: .text("右"), pressActions: [.input("右")])] : [:],
+                linearVariations: [], showsTapBubble: false, colorRole: .special
+            )
+            let key = try await fixture(model: model, states: states)
+            defer { key.close() }
+            key.down()
+            #expect(states.isSlidingCursor)
+            key.move(to: CGPoint(x: 124, y: 100))
+            key.move(to: CGPoint(x: 112, y: 100))
+            #expect(key.actions.inputs == [.moveCursor(2), .moveCursor(-1)])
+            try await key.finish { isCancelled ? $0.cancel() : $0.up() }
+            #expect(!states.isSlidingCursor)
+            #expect(states.barState == .none)
+            key.actions.inputs = []
+            key.touch.point = CGPoint(x: 100, y: 100)
+            key.down()
+            try await key.finish { $0.up() }
+            #expect(key.actions.inputs.isEmpty)
+            #expect(!states.isSlidingCursor)
+        }
+
+        @available(iOS 27.0, *)
+        @Test(arguments: [false, true]) func heldSpaceKeySlidesTheCursorUntilRelease(usesSlideCursorMode: Bool) async throws {
+            typealias Extension = AzooKeyKeyboardViewExtension
+            let previous = UsesSlideCursorMode.value
+            defer { UsesSlideCursorMode.value = previous }
+            UsesSlideCursorMode.value = usesSlideCursorMode
+            let models: [any UnifiedKeyModelProtocol<Extension>] = [
+                FlickNextCandidateKeyModel<Extension>(), QwertyNextCandidateKeyModel<Extension>(), QwertySpaceKeyModel<Extension>(),
+            ]
+            for model in models {
+                let states = makeStates()
+                states.setSurroundingText(leftSide: "あいうえお", center: "", rightSide: "")
+                let key = try await fixture(model: model, states: states)
+                defer { key.close() }
+                key.down()
+                key.actions.fire(try #require(key.actions.reservations.first))
+                #expect(states.isSlidingCursor)
+                key.move(to: CGPoint(x: 100, y: 100))
+                key.move(to: CGPoint(x: 64, y: 100))
+                try await key.finish { $0.up() }
+                #expect(key.actions.inputs == [.moveCursor(-3)])
+                #expect(!states.isSlidingCursor)
+                #expect(states.barState == .none)
+            }
+        }
+
+        @available(iOS 27.0, *)
         @Test func dismantlingSurfaceRejectsPendingLongPress() async throws {
             let key = try await fixture(flick: true)
             defer { key.close() }

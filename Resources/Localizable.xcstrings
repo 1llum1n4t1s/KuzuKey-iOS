@@ -1247,16 +1247,6 @@
         }
       }
     },
-    "フリックとローマ字入力の切り替え" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Switch between flick and romaji input"
-          }
-        }
-      }
-    },
     "フリック" : {
       "localizations" : {
         "en" : {
@@ -3319,6 +3309,17 @@
         }
       }
     },
+    "「空白」を長押ししたまま左右に滑らせて、カーソルを動かせるようになりました" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "You can now move the cursor by touching and holding 空白 (space) and sliding left or right"
+          }
+        }
+      }
+    },
     "打ち間違えた読みには、直した候補も出すようにしました" : {
       "localizations" : {
         "en" : {
@@ -3674,13 +3675,13 @@
         }
       }
     },
-    "カーソル移動のボタンに触れたまま指を左右に滑らせると、滑らせた向きにカーソルが動きます。オフのときは、前後の文字が見えるカーソルバーを使います。" : {
+    "カーソル移動のボタンに触れたまま指を左右に滑らせると、滑らせた向きにカーソルが動きます。指を離すと終わります。オフのときは、前後の文字が見えるカーソルバーを使います。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch the cursor button and slide left or right to move the cursor in that direction. When off, the cursor bar shows the surrounding text."
+            "value" : "Touch the cursor button and slide left or right to move the cursor in that direction. Lift your finger to stop. When off, the cursor bar shows the surrounding text."
           }
         }
       }
@@ -3696,90 +3697,13 @@
         }
       }
     },
-    "設定「スライドで動かす」をオンにすると、カーソル移動のボタンに触れたまま左右に滑らせて動かせます。" : {
+    "設定「スライドで動かす」をオンにすると、左右の矢印のボタンも、触れている間だけ滑らせて動かす形になります。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Turn on “Slide to Move Cursor” in Settings to move the cursor by touching the cursor button and sliding left or right."
-          }
-        }
-      }
-    },
-    "パネルのランプを表示する" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show Panel Lights"
-          }
-        }
-      }
-    },
-    "フリックのパネルを切り替えるキーに、今のパネルを示す色のランプを表示します。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show colored lights for the current panel on the key that switches flick panels."
-          }
-        }
-      }
-    },
-    "フリックで使うパネル" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Flick Panels"
-          }
-        }
-      }
-    },
-    "左の列のキーで切り替えるパネルを選びます。1つ以上が必要です。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choose the panels that the key in the left column switches between. Keep at least one."
-          }
-        }
-      }
-    },
-    "カナ（あいう）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kana (あいう)"
-          }
-        }
-      }
-    },
-    "英字（ABC）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Letters (ABC)"
-          }
-        }
-      }
-    },
-    "数字（123）" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Numbers (123)"
+            "value" : "Turn on “Slide to Move Cursor” in Settings to make the left-right arrow button move the cursor by sliding, only while you touch it."
           }
         }
       }
@@ -5236,46 +5160,35 @@
         }
       }
     },
-    "「空白」を長押しします。キーの上にカーソルバーが出ます。フリック入力では、文字を打っていないときに左上のキーを押しても出ます。" : {
+    "「空白」を長押しします。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Touch and hold 空白 (space). The cursor bar appears above the keys. With flick input, you can also press the top-left key when you are not in the middle of typing."
+            "value" : "Touch and hold 空白 (space)."
           }
         }
       }
     },
-    "バーを左右になぞると、カーソルが動きます。" : {
+    "押したまま左右に滑らせると、滑らせた向きにカーソルが動きます。指を離すと終わります。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Slide left or right on the bar to move the cursor."
+            "value" : "Keep holding and slide left or right to move the cursor in that direction. Lift your finger to finish."
           }
         }
       }
     },
-    "両端の矢印を押すと、1文字ずつ動きます。" : {
+    "何も入力していないときは、キーの上に並ぶ左右の矢印のボタンでも動かせます。押すとカーソルバーが出ます。バーをなぞるか、両端の矢印を押すと動きます。右端の×で閉じます。" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap the arrows at either end to move one character at a time."
-          }
-        }
-      }
-    },
-    "右端の×を押すか、文字を入れるか消すと、バーは閉じます。何も入力していないときは、キーの上に並ぶ左右の矢印のボタンでも出せます。" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "The bar closes when you tap × at the right end, or type or delete something. When you aren’t typing, the left-right arrow button above the keys also opens it."
+            "value" : "When you aren’t typing, you can also use the left-right arrow button above the keys. Tap it to open the cursor bar, then slide on the bar or tap the arrows at either end. Tap × at the right end to close it."
           }
         }
       }

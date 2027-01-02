@@ -3,14 +3,10 @@ import SwiftUI
 struct CursorSlideArea<Extension: ApplicationSpecificKeyboardViewExtension, Content: View>: View {
     @Environment(VariableStates.self) private var variableStates
     @Environment(\.userActionManager) private var action
-    @Binding var isSliding: Bool
-    var onTap: () -> Void = {}
     @ViewBuilder let content: Content
 
     @GestureState private var isTouching = false
-    @State private var drag: CursorDrag?
-    @State private var line = CursorBarState()
-    @State private var awaitsLineChange = false
+    @State private var slide: CursorSlide?
 
     private var slideGesture: some Gesture {
         DragGesture(minimumDistance: 0, coordinateSpace: .global)
@@ -18,61 +14,34 @@ struct CursorSlideArea<Extension: ApplicationSpecificKeyboardViewExtension, Cont
                 isTouching = true
             }
             .onChanged { value in
-                if var drag {
-                    let steps = drag.advance(to: value.location.x)
-                    self.drag = drag
-                    move(-steps)
-                } else if value.startLocation.distance(to: value.location) > CursorDrag.activationDistance {
-                    drag = CursorDrag(x: value.location.x)
+                if slide == nil {
+                    slide = CursorSlide(text: variableStates.surroundingText)
+                    variableStates.isSlidingCursor = true
+                    KeyboardFeedback<Extension>.prepareSlideTick()
                 }
+                guard variableStates.isSlidingCursor, var slide else {
+                    return
+                }
+                let count = slide.advance(to: value.location.x)
+                slide.move(count, action: action, variableStates: variableStates, extension: Extension.self)
+                self.slide = slide
             }
             .onEnded { _ in
-                if drag == nil {
-                    onTap()
-                }
+                endSlide()
             }
     }
 
-    private func startTouch() {
-        drag = nil
-        awaitsLineChange = false
-        updateLine()
-        KeyboardFeedback<Extension>.prepareSlideTick()
-    }
-
-    private func move(_ count: Int) {
-        guard count != 0 else {
+    private func endSlide() {
+        guard slide != nil else {
             return
         }
-        let step: CursorBarState.Step
-        if variableStates.surroundingText.centerText.isEmpty {
-            step = line.step(count)
-        } else {
-            step = .init(distance: count.signum(), leavesLine: true)
-        }
-        awaitsLineChange = step.leavesLine
-        if !step.leavesLine {
-            KeyboardFeedback<Extension>.slideTick()
-        }
-        action.registerAction(.moveCursor(step.distance), variableStates: variableStates)
+        slide = nil
+        variableStates.isSlidingCursor = false
     }
 
-    @discardableResult
-    private func updateLine() -> Bool {
-        let text = variableStates.surroundingText
-        return line.updateLine(leftText: text.leftSideText + text.centerText, rightText: text.rightSideText)
-    }
-
-    private func surroundingTextDidChange() {
-        let text = variableStates.surroundingText
-        if awaitsLineChange {
-            if updateLine() {
-                awaitsLineChange = false
-                KeyboardFeedback<Extension>.slideTick()
-            }
-        } else if !line.showsSameLine(leftText: text.leftSideText + text.centerText, rightText: text.rightSideText) {
-            updateLine()
-        }
+    private func adjust(_ count: Int) {
+        var slide = CursorSlide(text: variableStates.surroundingText)
+        slide.move(count, action: action, variableStates: variableStates, extension: Extension.self)
     }
 
     var body: some View {
@@ -80,26 +49,24 @@ struct CursorSlideArea<Extension: ApplicationSpecificKeyboardViewExtension, Cont
             .contentShape(Rectangle())
             .gesture(slideGesture)
             .onChange(of: isTouching) { _, isTouching in
-                if isTouching {
-                    startTouch()
-                } else {
-                    drag = nil
+                if !isTouching {
+                    endSlide()
                 }
-                isSliding = isTouching
             }
-            .onChange(of: variableStates.surroundingText) { _, _ in
-                surroundingTextDidChange()
+            .onChange(of: variableStates.surroundingText) { _, text in
+                if slide?.crossesLine(to: text) == true {
+                    KeyboardFeedback<Extension>.slideTick()
+                }
             }
             .onDisappear {
-                isSliding = false
+                endSlide()
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("カーソル移動")
             .accessibilityAdjustableAction { direction in
-                updateLine()
                 switch direction {
-                case .increment: move(1)
-                case .decrement: move(-1)
+                case .increment: adjust(1)
+                case .decrement: adjust(-1)
                 @unknown default: break
                 }
             }
@@ -119,36 +86,24 @@ struct CursorSlideKnob: View {
     }
 }
 
-struct CursorSlideHint: View {
-    let size: CGFloat
-
-    var body: some View {
-        Text("ドラッグ ◁ ▷ で移動")
-            .font(.system(size: size))
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
-struct CursorSlideBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    @Environment(Extension.Theme.self) private var theme
+struct CursorSlideHintModifier<Extension: ApplicationSpecificKeyboardViewExtension>: ViewModifier {
     let height: CGFloat
-    @State private var isSliding = false
+    @Environment(VariableStates.self) private var variableStates
+    @Environment(Extension.Theme.self) private var theme
 
-    var body: some View {
-        CursorSlideArea<Extension, _>(isSliding: $isSliding) {
-            ZStack {
-                if isSliding {
-                    CursorSlideHint(size: height * 0.4)
-                } else {
-                    CursorSlideKnob(size: height * 0.5)
+    func body(content: Content) -> some View {
+        content
+            .opacity(variableStates.isSlidingCursor ? 0 : 1)
+            .overlay {
+                if variableStates.isSlidingCursor {
+                    Text("ドラッグ ◁ ▷ で移動")
+                        .font(.system(size: height * 0.4))
+                        .foregroundStyle(theme.resultTextColor.color)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
-            .foregroundStyle(theme.resultTextColor.color)
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-        }
     }
 }

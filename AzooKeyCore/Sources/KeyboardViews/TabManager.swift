@@ -138,20 +138,8 @@ public struct TabManager {
 
     @MainActor mutating func initialize(variableStates: VariableStates) {
         self.temporalTab = nil
-        self.leaveUnusedPanel(variableStates: variableStates)
         let actualTab = Self.existentialTab(of: self.currentTab, config: config)
         self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language ?? self.lastTextLanguage)
-    }
-
-    @MainActor mutating func leaveUnusedPanel(variableStates: VariableStates) {
-        guard let panel = Self.existentialTab(of: self.currentTab, config: config).flickPanel, !config.flickPanels.contains(panel) else {
-            return
-        }
-        let (actualTab, managerTab) = Self.getDefaultTab(config: config)
-        self.currentTab = managerTab
-        if self.temporalTab == nil {
-            self.updateVariableStates(variableStates, inputStyle: actualTab.inputStyle, language: actualTab.language ?? self.lastTextLanguage)
-        }
     }
 
     @MainActor func updateInputStyle(variableStates: VariableStates) {
@@ -308,29 +296,11 @@ public struct TabManager {
     }
 
     @MainActor public func letterTab(for language: KeyboardLanguage) -> TabData.SystemTab {
-        let isEnglish = language == .en_US
-        let panel: FlickPanel = isEnglish ? .english : .japanese
-        let layout = isEnglish ? config.englishLayout : config.japaneseLayout
-        let panels = config.flickPanels
-        if layout == .flick, !panels.contains(panel), let usable = FlickPanel.allCases.first(where: panels.contains) {
-            return switch usable {
-            case .japanese: .user_japanese
-            case .english: .user_english
-            case .numbers: .flick_numbersymbols
-            }
-        }
-        return isEnglish ? .user_english : .user_japanese
+        language == .en_US ? .user_english : .user_japanese
     }
 
     @MainActor private static func getDefaultTab(config: any TabManagerConfiguration) -> (existentialTab: KeyboardTab.ExistentialTab, managerTab: ManagerTab) {
-        let panels = config.flickPanels
-        let tab: ManagerTab = if config.japaneseLayout != .flick || panels.contains(.japanese) {
-            .user_dependent(.japanese)
-        } else if panels.contains(.english) {
-            .user_dependent(.english)
-        } else {
-            .existential(.flick_numbersymbols)
-        }
+        let tab: ManagerTab = .user_dependent(.japanese)
         return (existentialTab(of: tab, config: config), tab)
     }
 
@@ -401,10 +371,8 @@ public protocol TabManagerConfiguration {
     @MainActor var englishLayout: LanguageLayout { get }
     /// QWERTYの文字の上に数字の段を出すかどうか。どちらの言語でもQWERTYを使わないときは`false`にする。
     @MainActor var showsNumberRow: Bool { get }
-    @MainActor var flickPanels: Set<FlickPanel> { get }
 }
 
 public extension TabManagerConfiguration {
     @MainActor var showsNumberRow: Bool { false }
-    @MainActor var flickPanels: Set<FlickPanel> { Set(FlickPanel.allCases) }
 }

@@ -44,7 +44,6 @@ public indirect enum ActionType: Equatable, Sendable {
     case changeCharacterType(ReplaceBehavior)    // 濁点、半濁点、小さい文字
     case completeCharacterForm([CharacterForm])
     case restoreComposition
-    case switchKeyboardLayout
     case replaceLastCharacters([String: String])
     case hideLearningMemory
     // タブの変更

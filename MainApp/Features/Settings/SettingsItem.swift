@@ -4,7 +4,7 @@ import SwiftUI
 import SwiftUtils
 
 enum SettingsItem: String, Hashable, Identifiable {
-    case japaneseLayout, englishLayout, flickPanels, flickPanelLamps, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, slideCursorMode, flickNextCandidateKey, qwertyNextCandidateKey
+    case japaneseLayout, englishLayout, flickOnly, flickGuide, flickSensitivity, qwertyNumberRow, deleteKeyFlick, slideCursorMode, flickNextCandidateKey, qwertyNextCandidateKey
     case liveConversion, automaticCompletion, zenzai, englishCandidate, typographyLetter, learning, learningReset
     case userDictionary, dictionarySync, osUserDictionary, contactImport, additionalDictionary
     case keyboardFont, resultFontSize, keySound, keyHaptics, oneHandedMode, clipboardHistory, pastePermission
@@ -18,8 +18,6 @@ enum SettingsItem: String, Hashable, Identifiable {
         case .englishLayout: "英語キーボード"
         case .flickOnly: FlickOnly.title
         case .flickGuide: ShowsFlickGuide.title
-        case .flickPanels: FlickPanelsSetting.title
-        case .flickPanelLamps: ShowsFlickPanelLamps.title
         case .flickSensitivity: FlickSensitivitySettingKey.title
         case .qwertyNumberRow: QwertyNumberRow.title
         case .deleteKeyFlick: DeleteKeyFlick.title
@@ -61,8 +59,6 @@ enum SettingsItem: String, Hashable, Identifiable {
     private var keywords: [String] {
         switch self {
         case .japaneseLayout, .englishLayout: ["キーボードの種類", "レイアウト", "配列", "入力方式", "フリック", "ローマ字", "にほんご", "えいご", "layout", "flick", "qwerty"]
-        case .flickPanels: ["ぱねる", "切り替え", "数字", "英字", "カナ", "123", "ABC", "あいう", "panel", "flick"]
-        case .flickPanelLamps: ["らんぷ", "LED", "ライト", "光る", "色", "パネル", "切り替え", "lamp", "light"]
         case .flickOnly: ["ケータイ入力", "ガラケー", "トグル入力", "連打", "同じキー", "あいうえお", "multi-tap"]
         case .flickGuide: ["ふりっくがいど", "上下左右", "文字の表示", "向き", "ヒント", "guide", "hint"]
         case .flickSensitivity: ["かんど", "反応", "誤入力", "sensitivity"]
@@ -111,7 +107,7 @@ enum SettingsItem: String, Hashable, Identifiable {
 
     @MainActor func isAvailable(in configuration: KeyboardConfigurationState) -> Bool {
         switch self {
-        case .flickPanels, .flickPanelLamps, .flickOnly, .flickGuide, .flickSensitivity, .flickNextCandidateKey:
+        case .flickOnly, .flickGuide, .flickSensitivity, .flickNextCandidateKey:
             configuration.mayUse(.flick)
         case .qwertyNumberRow, .qwertyNextCandidateKey:
             configuration.mayUse(.qwerty)

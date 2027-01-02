@@ -139,8 +139,8 @@ extension KeyboardSceneTests {
             try #expect(label(.qwertyJapanese, x: 0, y: 0) == qwerty)
         }
 
-        private func flick(_ panel: FlickPanel, _ panels: Set<FlickPanel> = Set(FlickPanel.allCases), needsGlobe: Bool = false) -> Custard {
-            panel.custard(switchingBetween: panels, needsInputModeSwitchKey: needsGlobe)
+        private func flick(_ panel: FlickPanel, needsGlobe: Bool = false) -> Custard {
+            panel.custard(needsInputModeSwitchKey: needsGlobe)
         }
 
         private func position(y: Double, height: Double = 1) -> CustardKeyPositionSpecifier {
@@ -151,27 +151,36 @@ extension KeyboardSceneTests {
             let original = SemiStaticStates.shared.needsInputModeSwitchKey
             defer { SemiStaticStates.shared.setNeedsInputModeSwitchKey(original) }
             let katakana: [ActionType] = [.completeCharacterForm([.katakana])]
+            let halfwidth: [ActionType] = [.completeCharacterForm([.halfwidthKatakana])]
             let width: [ActionType] = [.completeCharacterForm([.switchedWidth])]
             let japanese: [ActionType] = [.moveTab(.system(.user_japanese))]
             let english: [ActionType] = [.moveTab(.system(.user_english))]
             let numbers: [ActionType] = [.moveTab(.system(.flick_numbersymbols))]
             for needsGlobe in [false, true] {
                 SemiStaticStates.shared.setNeedsInputModeSwitchKey(needsGlobe)
-                for (panel, tab, upper, next) in [
-                    (FlickPanel.japanese, TabData.SystemTab.user_japanese, numbers, english),
-                    (.english, .user_english, japanese, numbers),
-                    (.numbers, .flick_numbersymbols, english, japanese),
+                for (panel, source, language) in [
+                    (FlickPanel.japanese, TabData.SystemTab.user_japanese, english),
+                    (.english, .user_english, japanese),
+                    (.numbers, .user_japanese, japanese),
+                    (.numbers, .user_english, english),
                 ] {
                     let states = makeStates()
-                    states.setTab(.system(tab))
+                    states.setTab(.system(source))
+                    if panel == .numbers {
+                        states.setTab(.system(.flick_numbersymbols))
+                    }
                     let custard = flick(panel, needsGlobe: needsGlobe)
-                    let switchKey = CustardKeyPositionSpecifier.gridFit(.init(x: needsGlobe ? 0.4 : 0, y: 3))
                     for isComposing in [false, true] {
                         states.setEnterKeyState(isComposing ? .complete : .return)
-                        try #expect(actions(position(y: 0), custard: custard, states: states) == (!isComposing ? [.setCursorBar(.toggle)] : panel == .japanese ? katakana : width))
-                        try #expect(actions(position(y: 1, height: 2), custard: custard, states: states) == next)
-                        try #expect(actions(position(y: 1, height: 2), custard: custard, states: states, flick: .top) == upper)
-                        try #expect(actions(switchKey, custard: custard, states: states) == [.switchKeyboardLayout])
+                        try #expect(actions(position(y: 0), custard: custard, states: states) == [.moveTab(.system(.emoji_tab))])
+                        try #expect(actions(position(y: 0), custard: custard, states: states, flick: .right) == [.moveTab(.system(.symbol_list_tab))])
+                        try #expect(actions(position(y: 0), custard: custard, states: states, flick: .bottom) == [.moveTab(.system(.kaomoji_tab))])
+                        try #expect(actions(position(y: 1), custard: custard, states: states) == numbers)
+                        let languageKey = position(y: 2, height: needsGlobe ? 1 : 2)
+                        let convertsByPress = isComposing && panel == .japanese
+                        try #expect(actions(languageKey, custard: custard, states: states) == (convertsByPress ? katakana : language))
+                        try #expect(actions(languageKey, custard: custard, states: states, flick: .right) == (convertsByPress ? language : []))
+                        try #expect(actions(languageKey, custard: custard, states: states, flick: .top) == (!isComposing ? [] : panel == .japanese ? halfwidth : width))
                     }
                 }
             }
@@ -179,28 +188,12 @@ extension KeyboardSceneTests {
 
         @Test func flickLeftColumnIsFilled() {
             for needsGlobe in [false, true] {
-                for panels in [Set(FlickPanel.allCases), [.japanese, .english], [.japanese, .numbers], [.english, .numbers], [.japanese], [.english], [.numbers]] {
-                    for panel in FlickPanel.allCases {
-                        var column: [GridFitPositionSpecifier] = []
-                        for case let .gridFit(position) in flick(panel, panels, needsGlobe: needsGlobe).interface.keys.keys where position.x < 1 {
-                            column.append(position)
-                        }
-                        #expect(abs(column.reduce(0) { $0 + $1.width * $1.height } - 4) < 0.001)
+                for panel in FlickPanel.allCases {
+                    var column: [GridFitPositionSpecifier] = []
+                    for case let .gridFit(position) in flick(panel, needsGlobe: needsGlobe).interface.keys.keys where position.x < 1 {
+                        column.append(position)
                     }
-                }
-            }
-        }
-
-        @Test func panelSwitchKeyMovesOnlyBetweenTheUsedPanels() throws {
-            try withLayouts {
-                (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value) = (.flick, .flick)
-                FlickPanelsSetting.value = [.japanese, .numbers]
-                for (panel, tab, next) in [(FlickPanel.japanese, TabData.SystemTab.user_japanese, TabData.SystemTab.flick_numbersymbols), (.numbers, .flick_numbersymbols, .user_japanese)] {
-                    let states = makeStates()
-                    states.setTab(.system(tab))
-                    let custard = flick(panel, [.japanese, .numbers])
-                    try #expect(actions(position(y: 1, height: 2), custard: custard, states: states) == [.moveTab(.system(next))])
-                    try #expect(actions(position(y: 1, height: 2), custard: custard, states: states, flick: .top).isEmpty)
+                    #expect(abs(column.reduce(0) { $0 + $1.width * $1.height } - 4) < 0.001)
                 }
             }
         }
@@ -209,14 +202,14 @@ extension KeyboardSceneTests {
             let states = makeStates()
             states.setTab(.system(.user_japanese))
             func press() throws -> [ActionType] {
-                try actions(position(y: 0), custard: flick(.japanese), states: states)
+                try actions(position(y: 2, height: 2), custard: flick(.japanese), states: states)
             }
             func allowRestoration() {
                 states.undoAction = .init(action: .restoreComposition, textChangedCount: states.textChangedCount)
             }
             let katakana: [ActionType] = [.completeCharacterForm([.katakana])]
-            let cursor: [ActionType] = [.setCursorBar(.toggle)]
-            try #expect(press() == cursor)
+            let english: [ActionType] = [.moveTab(.system(.user_english))]
+            try #expect(press() == english)
             states.setEnterKeyState(.complete)
             try #expect(press() == katakana)
             states.setEnterKeyState(.return)
@@ -226,61 +219,28 @@ extension KeyboardSceneTests {
             try #expect(press() == [.restoreComposition])
             states.setEnterKeyState(.return)
             states.textChangedCount += 1
-            try #expect(press() == cursor)
+            try #expect(press() == english)
             allowRestoration()
             states.setTab(.system(.flick_numbersymbols))
             states.setTab(.system(.user_japanese))
-            try #expect(press() == cursor)
+            try #expect(press() == english)
         }
 
-        @Test func widthKeyRestoresTheCompositionWhenPressedAgain() throws {
+        @Test func widthFlickRestoresTheCompositionWhenRepeated() throws {
             for (panel, tab) in [(FlickPanel.english, TabData.SystemTab.user_english), (.numbers, .flick_numbersymbols)] {
                 let states = makeStates()
                 states.setTab(.system(tab))
                 states.undoAction = .init(action: .restoreComposition, textChangedCount: states.textChangedCount)
-                try #expect(actions(position(y: 0), custard: flick(panel), states: states) == [.restoreComposition])
+                try #expect(actions(position(y: 2, height: 2), custard: flick(panel), states: states, flick: .top) == [.restoreComposition])
                 states.textChangedCount += 1
-                try #expect(actions(position(y: 0), custard: flick(panel), states: states) == [.setCursorBar(.toggle)])
+                try #expect(actions(position(y: 2, height: 2), custard: flick(panel), states: states, flick: .top) == [])
             }
         }
 
         private func withLayouts(_ body: () throws -> Void) rethrows {
-            let previous = (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value, FlickPanelsSetting.value)
-            defer { (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value, FlickPanelsSetting.value) = previous }
+            let previous = (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value)
+            defer { (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value) = previous }
             try body()
-        }
-
-        @Test func layoutSwitchRestoresDifferentLayoutsPerLanguage() {
-            withLayouts {
-                @MainActor func layouts() -> [LanguageLayout] { [JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value] }
-                (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value) = (.flick, .flick)
-                KeyboardLayoutSwitch.switchLayouts(to: .qwerty, isEnglish: false)
-                #expect(layouts() == [.qwerty, .qwerty])
-                KeyboardLayoutSwitch.switchLayouts(to: .flick, isEnglish: true)
-                #expect(layouts() == [.flick, .flick])
-
-                EnglishKeyboardLayout.value = .qwerty
-                KeyboardLayoutSwitch.switchLayouts(to: .qwerty, isEnglish: false)
-                #expect(layouts() == [.qwerty, .qwerty])
-                KeyboardLayoutSwitch.switchLayouts(to: .flick, isEnglish: false)
-                #expect(layouts() == [.flick, .qwerty])
-
-                KeyboardLayoutSwitch.switchLayouts(to: .qwerty, isEnglish: false)
-                JapaneseKeyboardLayout.value = .qwerty
-                KeyboardLayoutSwitch.switchLayouts(to: .flick, isEnglish: false)
-                #expect(layouts() == [.flick, .flick])
-            }
-        }
-
-        @Test func choosingALayoutForgetsTheMixedLayoutsKeptByTheKeyboard() {
-            withLayouts {
-                let revision = { SharedStore.settings.shared.string(forKey: "setting_revision.mixed_keyboard_layouts") }
-                JapaneseKeyboardLayout.value = .flick
-                let previous = revision()
-                JapaneseKeyboardLayout.value = .qwerty
-                #expect(revision() != nil)
-                #expect(revision() != previous)
-            }
         }
 
         @Test func switchingTheLayoutInAnEnglishFieldKeepsTheTabOfOtherFields() {
@@ -300,60 +260,6 @@ extension KeyboardSceneTests {
                     states.closeKeyboard()
                     #expect(states.tabManager.existentialTab() == .qwerty_hira)
                 }
-            }
-        }
-
-        @Test func openingAgainLeavesAPanelThatIsNoLongerUsed() {
-            withLayouts {
-                (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value) = (.flick, .flick)
-                FlickPanelsSetting.value = Set(FlickPanel.allCases)
-                for tab in [TabData.SystemTab.user_english, .flick_numbersymbols] {
-                    FlickPanelsSetting.value = Set(FlickPanel.allCases)
-                    let states = makeStates()
-                    states.setTab(.system(tab))
-                    FlickPanelsSetting.value = [.japanese]
-                    states.closeKeyboard()
-                    states.keyboardWillAppear()
-                    #expect(states.tabManager.existentialTab() == .flick_hira)
-                    #expect(states.keyboardLanguage == .ja_JP)
-                }
-            }
-        }
-
-        @Test func qwertyNumberKeyOpensOnlyAUsedFlickPanel() throws {
-            try withLayouts {
-                for panels in [Set(FlickPanel.allCases), [.japanese, .english]] {
-                    FlickPanelsSetting.value = panels
-                    let states = makeStates()
-                    states.setTab(.system(.user_japanese))
-                    let key = UnifiedPositionSpecifier(x: 2.25, y: 3, width: 1, height: 1)
-                    let models = Custard.qwertyJapanese.interface.unifiedKeyModels(extension: AzooKeyKeyboardViewExtension.self)
-                    let model = try #require(models.first { $0.position.x == key.x && $0.position.y == key.y }?.model)
-                    #expect(model.isFlickAble(to: .top, variableStates: states) == panels.contains(.numbers))
-                }
-            }
-        }
-
-        @Test func unusedFlickPanelsAreNotOpened() {
-            withLayouts {
-                (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value) = (.flick, .flick)
-                for (panels, first, japanese, english) in [
-                    (Set(FlickPanel.allCases), KeyboardTab.ExistentialTab.flick_hira, TabData.SystemTab.user_japanese, TabData.SystemTab.user_english),
-                    ([.english, .numbers], .flick_abc, .user_english, .user_english),
-                    ([.numbers], .flick_numbersymbols, .flick_numbersymbols, .flick_numbersymbols),
-                ] {
-                    FlickPanelsSetting.value = panels
-                    FlickPanelsSetting.value = []
-                    #expect(FlickPanelsSetting.value == panels)
-                    let manager = makeStates().tabManager
-                    #expect(manager.existentialTab() == first)
-                    #expect(manager.letterTab(for: .ja_JP) == japanese)
-                    #expect(manager.letterTab(for: .en_US) == english)
-                }
-                FlickPanelsSetting.value = [.numbers]
-                (JapaneseKeyboardLayout.value, EnglishKeyboardLayout.value) = (.qwerty, .qwerty)
-                #expect(makeStates().tabManager.existentialTab() == .qwerty_hira)
-                #expect(makeStates().tabManager.letterTab(for: .en_US) == .user_english)
             }
         }
 
@@ -415,19 +321,18 @@ extension KeyboardSceneTests {
             let japanese: [ActionType] = [.moveTab(.system(.user_japanese))]
             let english: [ActionType] = [.moveTab(.system(.user_english))]
             for (custard, language, number, numbers) in [
-                (Custard.qwertyNumbers, CustardKeyPositionSpecifier.gridFit(.init(x: 1.25, y: 3)), CustardKeyPositionSpecifier.gridFit(.init(x: 2.25, y: 3)), [ActionType.moveTab(.system(.qwerty_numbers))]),
-                (.qwertyJapanese, .gridFit(.init(x: 1.25, y: 3)), .gridFit(.init(x: 2.25, y: 3)), [.moveTab(.system(.qwerty_numbers))]),
+                (Custard.qwertyNumbers, CustardKeyPositionSpecifier.gridFit(.init(x: 0, y: 3)), CustardKeyPositionSpecifier.gridFit(.init(x: 1.15, y: 3)), [ActionType.moveTab(.system(.qwerty_numbers))]),
+                (.qwertyJapanese, .gridFit(.init(x: 0, y: 3)), .gridFit(.init(x: 1.15, y: 3)), [.moveTab(.system(.qwerty_numbers))]),
             ] {
                 for (tab, other, own) in [(TabData.SystemTab.user_japanese, english, japanese), (.user_english, japanese, english)] {
                     let states = makeStates()
                     states.setTab(.system(tab))
-                    try #expect(actions(.gridFit(.init(x: 0, y: 3)), custard: custard, states: states) == [.switchKeyboardLayout])
                     try #expect(actions(language, custard: custard, states: states) == other)
                     try #expect(actions(number, custard: custard, states: states) == numbers)
                     for numberTab in [TabData.SystemTab.qwerty_numbers, .qwerty_symbols, .flick_numbersymbols] {
                         states.setTab(.system(numberTab))
-                        try #expect(actions(language, custard: custard, states: states) == other)
-                        try #expect(actions(number, custard: custard, states: states) == own)
+                        try #expect(actions(language, custard: custard, states: states) == own)
+                        try #expect(actions(number, custard: custard, states: states) == numbers)
                     }
                 }
             }

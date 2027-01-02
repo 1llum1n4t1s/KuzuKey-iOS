@@ -8,7 +8,11 @@ struct LanguageSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtensio
     var textSize: Design.Fonts.LabelFontSizeStrategy = .large
 
     @MainActor private func target(variableStates: VariableStates) -> KeyboardLanguage {
-        let current = variableStates.tabManager.existentialTab().language ?? variableStates.keyboardLanguage
+        let tab = variableStates.tabManager.existentialTab()
+        if tab.isNumberOrSymbol {
+            return variableStates.keyboardLanguage
+        }
+        let current = tab.language ?? variableStates.keyboardLanguage
         return current == .en_US ? .ja_JP : .en_US
     }
 

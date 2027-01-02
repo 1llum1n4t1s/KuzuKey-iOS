@@ -114,7 +114,6 @@ struct KeyboardPreview: View {
     @State private var measuredDisplayWidth: CGFloat = 0
     @State private var variableStates: VariableStates
     @State private var showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
-    @State private var showsFlickPanelLamps = AzooKeySettingProvider.showsFlickPanelLamps
     @State private var usesSlideCursorMode = AzooKeySettingProvider.usesSlideCursorMode
     @State private var keyboardFont = AzooKeySettingProvider.keyboardFont
     @State private var usesLiquidGlass = AzooKeySettingProvider.usesLiquidGlass
@@ -213,20 +212,17 @@ struct KeyboardPreview: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification).receive(on: DispatchQueue.main)) { _ in
                 let showsFlickGuide = AzooKeySettingProvider.showsFlickGuide
-                let showsFlickPanelLamps = AzooKeySettingProvider.showsFlickPanelLamps
                 let usesSlideCursorMode = AzooKeySettingProvider.usesSlideCursorMode
                 let keyboardFont = AzooKeySettingProvider.keyboardFont
                 let usesLiquidGlass = AzooKeySettingProvider.usesLiquidGlass
                 guard variableStates.hasNumberRow != AzooKeySettingProvider.showsNumberRow
                     || self.showsFlickGuide != showsFlickGuide
-                    || self.showsFlickPanelLamps != showsFlickPanelLamps
                     || self.usesSlideCursorMode != usesSlideCursorMode
                     || self.keyboardFont != keyboardFont
                     || self.usesLiquidGlass != usesLiquidGlass else {
                     return
                 }
                 self.showsFlickGuide = showsFlickGuide
-                self.showsFlickPanelLamps = showsFlickPanelLamps
                 self.usesSlideCursorMode = usesSlideCursorMode
                 self.keyboardFont = keyboardFont
                 self.usesLiquidGlass = usesLiquidGlass

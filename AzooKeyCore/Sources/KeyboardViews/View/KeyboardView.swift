@@ -283,10 +283,7 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
     }
 
     private func settingAppliedFlickCustard(_ panel: FlickPanel) -> Custard {
-        var custard = panel.custard(
-            switchingBetween: Extension.SettingProvider.flickPanels,
-            needsInputModeSwitchKey: SemiStaticStates.shared.needsInputModeSwitchKey
-        )
+        var custard = panel.custard(needsInputModeSwitchKey: SemiStaticStates.shared.needsInputModeSwitchKey)
         if Extension.SettingProvider.useFlickNextCandidateKey {
             var interface = custard.interface
             interface.keys[.gridFit(.init(x: 4, y: 1))] = .system(.nextCandidate)

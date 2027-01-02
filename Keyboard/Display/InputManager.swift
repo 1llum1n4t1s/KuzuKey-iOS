@@ -1329,6 +1329,12 @@ final class InputManager {
         }
     }
 
+    @MainActor private var showsCursorBarAutomatically: Bool {
+        @KeyboardSetting(.displayCursorBarAutomatically) var displayCursorBarAutomatically
+        @KeyboardSetting(.usesSlideCursorMode) var usesSlideCursorMode
+        return displayCursorBarAutomatically && !usesSlideCursorMode
+    }
+
     /// ユーザがキーボードを経由せずにカーソルを何かした場合の後処理を行う関数。
     ///  - note: この関数をユーティリティとして用いてはいけない。
     @MainActor func userMovedCursor(count: Int) -> [ActionType] {
@@ -1338,15 +1344,14 @@ final class InputManager {
             // リザルトバーを表示する
             return [.setCursorBar(.off), .setTabBar(.off)]
         }
-        @KeyboardSetting(.displayCursorBarAutomatically) var displayCursorBarAutomatically
         // 入力テキストなし
         if self.composingText.isEmpty {
-            return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
+            return showsCursorBarAutomatically ? [.setCursorBar(.on)] : []
         }
         if liveConversionEnabled || isTypingConfirmedEnglish {
             // 移動先で差分編集すると本文を壊すので、ここで入力を終える
             self.stopComposition()
-            return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
+            return showsCursorBarAutomatically ? [.setCursorBar(.on)] : []
         }
         let actualCount = composingText.moveCursorFromCursorPosition(count: count)
         _ = self.displayedTextManager.updateComposingText(composingText: self.composingText, userMovedCount: count, adjustedMovedCount: actualCount)
@@ -1357,8 +1362,7 @@ final class InputManager {
     /// ユーザが行を跨いでカーソルを動かした場合に利用する
     @MainActor func userJumpedCursor() -> [ActionType] {
         if self.composingText.isEmpty {
-            @KeyboardSetting(.displayCursorBarAutomatically) var displayCursorBarAutomatically
-            return displayCursorBarAutomatically ? [.setCursorBar(.on)] : []
+            return showsCursorBarAutomatically ? [.setCursorBar(.on)] : []
         }
         self.stopComposition()
         return []

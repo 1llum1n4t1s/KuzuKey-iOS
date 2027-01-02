@@ -218,24 +218,13 @@ public extension KeyboardSettingKey where Self == ShowsFlickGuide {
 
 public struct UsesSlideCursorMode: BoolKeyboardSettingKey {
     public static let title: LocalizedStringResource = "スライドで動かす"
-    public static let explanation: LocalizedStringResource = "カーソル移動のボタンに触れたまま指を左右に滑らせると、滑らせた向きにカーソルが動きます。オフのときは、前後の文字が見えるカーソルバーを使います。"
+    public static let explanation: LocalizedStringResource = "カーソル移動のボタンに触れたまま指を左右に滑らせると、滑らせた向きにカーソルが動きます。指を離すと終わります。オフのときは、前後の文字が見えるカーソルバーを使います。"
     public static let defaultValue = false
     public static let key: String = "uses_slide_cursor_mode"
 }
 
 public extension KeyboardSettingKey where Self == UsesSlideCursorMode {
     static var usesSlideCursorMode: Self { .init() }
-}
-
-public struct ShowsFlickPanelLamps: BoolKeyboardSettingKey {
-    public static let title: LocalizedStringResource = "パネルのランプを表示する"
-    public static let explanation: LocalizedStringResource = "フリックのパネルを切り替えるキーに、今のパネルを示す色のランプを表示します。"
-    public static let defaultValue = false
-    public static let key: String = "shows_flick_panel_lamps"
-}
-
-public extension KeyboardSettingKey where Self == ShowsFlickPanelLamps {
-    static var showsFlickPanelLamps: Self { .init() }
 }
 
 /// キーの地を、iOSのリキッドグラスで描く設定。どの着せ替えにも効く。

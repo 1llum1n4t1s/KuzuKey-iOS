@@ -24,12 +24,8 @@ struct SettingsItemView: View {
             BoolSettingView(.qwertyNumberRow)
         case .deleteKeyFlick:
             BoolSettingView(.deleteKeyFlick)
-        case .flickPanels:
-            FlickPanelsSettingView()
         case .slideCursorMode:
             BoolSettingView(.usesSlideCursorMode)
-        case .flickPanelLamps:
-            BoolSettingView(.showsFlickPanelLamps)
         case .flickNextCandidateKey:
             BoolSettingView(.useFlickNextCandidateKey)
         case .qwertyNextCandidateKey:

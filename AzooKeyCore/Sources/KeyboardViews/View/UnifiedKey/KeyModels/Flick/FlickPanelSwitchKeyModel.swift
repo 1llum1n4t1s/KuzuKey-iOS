@@ -4,23 +4,66 @@ import KeyboardThemes
 import SwiftUI
 
 struct FlickPanelSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtension>: UnifiedKeyModelProtocol {
-    @MainActor private func currentPanel(variableStates: VariableStates) -> FlickPanel {
-        variableStates.tabManager.existentialTab().flickPanel ?? .japanese
+    private let languageSwitch = LanguageSwitchKeyModel<Extension>()
+
+    private enum Conversion {
+        case katakana
+        case width
+        case restore
+
+        var label: String {
+            switch self {
+            case .katakana: "カナ"
+            case .width: "半角/全角"
+            case .restore: "戻す"
+            }
+        }
+
+        var actions: [ActionType] {
+            switch self {
+            case .katakana: [.completeCharacterForm([.katakana])]
+            case .width: [.completeCharacterForm([.switchedWidth])]
+            case .restore: [.restoreComposition]
+            }
+        }
     }
 
-    @MainActor private func destinations(variableStates: VariableStates) -> [FlickPanel] {
-        currentPanel(variableStates: variableStates).following(in: Extension.SettingProvider.flickPanels)
+    @MainActor private func conversion(variableStates: VariableStates) -> Conversion? {
+        if variableStates.canRestoreComposition {
+            return .restore
+        }
+        guard variableStates.isComposing else {
+            return nil
+        }
+        return isJapanesePanel(variableStates) ? .katakana : .width
+    }
+
+    @MainActor private func isJapanesePanel(_ variableStates: VariableStates) -> Bool {
+        variableStates.tabManager.existentialTab().flickPanel == .japanese
+    }
+
+    @MainActor private func pressConversion(variableStates: VariableStates) -> Conversion? {
+        isJapanesePanel(variableStates) ? conversion(variableStates: variableStates) : nil
     }
 
     @MainActor private func variations(variableStates: VariableStates) -> [FlickDirection: UnifiedVariation] {
-        guard let panel = destinations(variableStates: variableStates).dropFirst().first else {
+        guard let conversion = conversion(variableStates: variableStates) else {
             return [:]
         }
-        return [.top: UnifiedVariation(label: .text(panel.label), pressActions: [.moveTab(panel.tab)])]
+        guard isJapanesePanel(variableStates) else {
+            return [.top: UnifiedVariation(label: .text(conversion.label), pressActions: conversion.actions)]
+        }
+        var variations: [FlickDirection: UnifiedVariation] = [
+            .right: UnifiedVariation(label: .text("ABC"), pressActions: languageSwitch.pressActions(variableStates: variableStates)),
+        ]
+        if conversion == .katakana {
+            variations[.top] = UnifiedVariation(label: .text("ｶﾅ"), pressActions: [.completeCharacterForm([.halfwidthKatakana])])
+        }
+        return variations
     }
 
     func pressActions(variableStates: VariableStates) -> [ActionType] {
-        destinations(variableStates: variableStates).first.map { [.moveTab($0.tab)] } ?? []
+        pressConversion(variableStates: variableStates)?.actions ?? languageSwitch.pressActions(variableStates: variableStates)
     }
 
     func longPressActions(variableStates _: VariableStates) -> LongpressActionType {
@@ -35,17 +78,12 @@ struct FlickPanelSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtens
         variations(variableStates: variableStates)[direction] != nil
     }
 
-    func label<ThemeExtension>(width: CGFloat, theme _: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
-        let current = currentPanel(variableStates: states)
-        let text = destinations(variableStates: states).first?.label ?? current.label
-        let label = KeyLabel<Extension>(.text(text), width: width, textColor: color)
-        guard Extension.SettingProvider.showsFlickPanelLamps else {
-            return label
+    func label<ThemeExtension>(width: CGFloat, theme: ThemeData<ThemeExtension>, states: VariableStates, color: Color?) -> KeyLabel<Extension> where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
+        if let conversion = pressConversion(variableStates: states) {
+            KeyLabel<Extension>(.text(conversion.label), width: width, textColor: color)
+        } else {
+            languageSwitch.label(width: width, theme: theme, states: states, color: color)
         }
-        let lamps: [KeyLamp] = FlickPanel.allCases
-            .filter { $0 == current || Extension.SettingProvider.flickPanels.contains($0) }
-            .map { KeyLamp(color: $0.lampColor, isLit: $0 == current) }
-        return label.lamps(lamps)
     }
 
     func backgroundStyleWhenUnpressed<ThemeExtension>(states _: VariableStates, theme: ThemeData<ThemeExtension>) -> UnifiedKeyBackgroundStyleValue where ThemeExtension: ApplicationSpecificKeyboardViewExtensionLayoutDependentDefaultThemeProvidable {
@@ -54,15 +92,5 @@ struct FlickPanelSwitchKeyModel<Extension: ApplicationSpecificKeyboardViewExtens
 
     func feedback(variableStates _: VariableStates) {
         KeyboardFeedback<Extension>.tabOrOtherKey()
-    }
-}
-
-private extension FlickPanel {
-    var lampColor: Color {
-        switch self {
-        case .japanese: Color(red: 0.10, green: 0.78, blue: 0.35)
-        case .english: Color(red: 0.08, green: 0.56, blue: 1.00)
-        case .numbers: Color(red: 1.00, green: 0.52, blue: 0.04)
-        }
     }
 }

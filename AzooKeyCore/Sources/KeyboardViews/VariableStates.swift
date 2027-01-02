@@ -151,7 +151,6 @@ public final class VariableStates {
     private(set) var settingsRevision = 0
 
     @MainActor public func keyboardWillAppear() {
-        self.tabManager.leaveUnusedPanel(variableStates: self)
         self.settingsDidChange()
     }
 
@@ -213,6 +212,8 @@ public final class VariableStates {
 
     /// 削除キーを左へ滑らせている間だけ値を持つ
     var slidingDeletion: SlidingDeletion?
+
+    var isSlidingCursor = false
 
     public var isSlidingToDelete: Bool {
         self.slidingDeletion != nil
@@ -415,6 +416,7 @@ public final class VariableStates {
         self.tabManager.closeKeyboard(variableStates: self)
         self.barState = .none
         self.slidingDeletion = nil
+        self.isSlidingCursor = false
         self.pressedCandidateIDs = []
         self.upsideComponent = nil
         self.boolStates.isTextMagnifying = false

@@ -96,13 +96,11 @@ public extension CustardInterface {
         // 「123」は、今の配列と同じ並びの数字のタブへ移す
         var numberTabSetting = CustomizableFlickKey.symbolsTab.defaultSetting
         if self.keyStyle == .pcStyle {
-            if Extension.SettingProvider.flickPanels.contains(.numbers) {
-                numberTabSetting.top = FlickCustomKey(label: "☆123", actions: numberTabSetting.center.actions)
-            }
+            numberTabSetting.top = FlickCustomKey(label: "☆123", actions: numberTabSetting.center.actions)
             numberTabSetting.center.actions = [.moveTab(.system(.qwerty_numbers))]
         }
 
-        func flickTabKeyModel(_ data: KeyFlickSetting.SettingData, returnsToLetters: Bool = false) -> any UnifiedKeyModelProtocol<Extension> {
+        func flickTabKeyModel(_ data: KeyFlickSetting.SettingData) -> any UnifiedKeyModelProtocol<Extension> {
             FlickTabKeyModel<Extension>(
                 labelType: data.labelType,
                 pressActions: data.actions,
@@ -112,8 +110,7 @@ public extension CustardInterface {
                 },
                 showsTapBubble: false,
                 colorRole: .special,
-                textSize: self.keyStyle == .pcStyle ? .small : .large,
-                returnsToLetters: returnsToLetters
+                textSize: self.keyStyle == .pcStyle ? .small : .large
             )
         }
 
@@ -155,12 +152,19 @@ public extension CustardInterface {
                     LanguageSwitchKeyModel<Extension>(
                         textSize: self.keyStyle == .pcStyle ? .small : .large
                     )
-                case .flickCursorMode:
-                    FlickCursorModeKeyModel<Extension>()
+                case .flickEmojiTab:
+                    FlickTabKeyModel<Extension>(
+                        labelType: .image("face.smiling"),
+                        pressActions: [.moveTab(.system(.emoji_tab))],
+                        longPressActions: .none,
+                        flick: [
+                            .right: .init(label: .text("記号"), pressActions: [.moveTab(.system(.symbol_list_tab))]),
+                            .bottom: .init(label: .text("(^^)"), pressActions: [.moveTab(.system(.kaomoji_tab))]),
+                        ],
+                        showsTapBubble: false
+                    )
                 case .flickPanelSwitch:
                     FlickPanelSwitchKeyModel<Extension>()
-                case .layoutSwitch:
-                    LayoutSwitchKeyModel<Extension>()
                 case .qwertyShift:
                     QwertyShiftKeyModel<Extension>()
                 case .qwertyDynamicChange:
@@ -180,7 +184,7 @@ public extension CustardInterface {
                 case .flickAbcTab:
                     flickTabKeyModel(CustomizableFlickKey.abcTab.defaultSetting.compiled())
                 case .flickStar123Tab:
-                    flickTabKeyModel(numberTabSetting.compiled(), returnsToLetters: true)
+                    flickTabKeyModel(numberTabSetting.compiled())
                 }
                 models.append((pos, model))
             case let .custom(val):
@@ -349,12 +353,10 @@ extension CustardInterfaceKey {
                 return SimpleKeyModel(keyLabelType: .text("ﾞﾟ小"), unpressedKeyColorType: .special, pressActions: [.changeCharacterType(.default)])
             case .flickKutoten:
                 return SimpleKeyModel(keyLabelType: .text("、"), unpressedKeyColorType: .normal, pressActions: [.input("、")])
-            case .flickCursorMode:
-                return SimpleKeyModel(keyLabelType: .image("arrowtriangle.left.and.line.vertical.and.arrowtriangle.right"), unpressedKeyColorType: .special, pressActions: [.setCursorBar(.toggle)])
+            case .flickEmojiTab:
+                return SimpleKeyModel(keyLabelType: .image("face.smiling"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.emoji_tab))])
             case .flickPanelSwitch:
                 return SimpleKeyModel(keyLabelType: .text("ABC"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_english))])
-            case .layoutSwitch:
-                return SimpleKeyModel(keyLabelType: .kuzuKeyMark, unpressedKeyColorType: .special, pressActions: [.switchKeyboardLayout])
             case .flickHiraTab:
                 return SimpleKeyModel(keyLabelType: .text("あいう"), unpressedKeyColorType: .special, pressActions: [.moveTab(.system(.user_japanese))])
             case .flickAbcTab:

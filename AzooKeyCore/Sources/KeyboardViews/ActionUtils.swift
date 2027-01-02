@@ -84,7 +84,7 @@ public extension ActionType {
             KeyboardFeedback<Extension>.delete()
         case .smoothDelete, .smartDelete, .deleteBunsetsu, .deleteAll, .smartMoveCursor:
             KeyboardFeedback<Extension>.smoothDelete()
-        case .moveTab, .switchKeyboardLayout, .enter, .changeCharacterType, .completeCharacterForm, .restoreComposition, .setCursorBar, .moveCursor, .enableResizingMode, .replaceLastCharacters, .setTabBar, .setBoolState, .setUpsideComponent, .setSearchQuery, .selectCandidate:
+        case .moveTab, .enter, .changeCharacterType, .completeCharacterForm, .restoreComposition, .setCursorBar, .moveCursor, .enableResizingMode, .replaceLastCharacters, .setTabBar, .setBoolState, .setUpsideComponent, .setSearchQuery, .selectCandidate:
             KeyboardFeedback<Extension>.tabOrOtherKey()
         case .openApp, .dismissKeyboard, .hideLearningMemory:
             return

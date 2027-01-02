@@ -5,7 +5,7 @@ extension KeyLabelType {
         let main: String? = switch self {
         case let .text(text): text.first.map(String.init)
         case let .symbols(symbols): symbols.first
-        case .mainAndDirections, .image, .customImage, .changeKeyboard, .kuzuKeyMark: nil
+        case .mainAndDirections, .image, .customImage, .changeKeyboard: nil
         }
         func text(_ direction: FlickDirection) -> String? {
             guard case let .text(text) = flickMap[direction]?.label, !text.isEmpty else {

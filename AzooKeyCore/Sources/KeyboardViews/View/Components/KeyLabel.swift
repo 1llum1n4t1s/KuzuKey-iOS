@@ -17,7 +17,6 @@ public enum KeyLabelType: Sendable, Equatable {
     case image(String)
     case customImage(String)
     case changeKeyboard
-    case kuzuKeyMark
 }
 
 public struct DirectionalKeyLabel: View {
@@ -75,7 +74,6 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     private var textColor: Color?
     private var textSize: Design.Fonts.LabelFontSizeStrategy
     private var isOnAccent = false
-    private var lamps: [KeyLamp] = []
     private var accessibilityName: LocalizedStringKey?
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
@@ -112,17 +110,6 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     }
 
     public var body: some View {
-        if lamps.isEmpty {
-            content
-        } else {
-            VStack(spacing: 8 * scale) {
-                KeyLampRow(lamps: lamps, scale: scale, unlitColor: mainKeyColor)
-                content
-            }
-        }
-    }
-
-    @ViewBuilder private var content: some View {
         switch self.labelType {
         case let .text(text):
             let font = Design.fonts.keyLabelFont(text: text, width: width, fontSize: self.textSize, orientation: orientation, scale: scale, theme: theme, font: keyboardFont)
@@ -201,12 +188,6 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 .frame(width: 30 * scale, height: 30 * scale, alignment: .leading)
                 .allowsHitTesting(false)
 
-        case .kuzuKeyMark:
-            KuzuKeyMark(size: Design.fonts.iconFontSize(self.textSize, scale: scale) * 1.35)
-                .accessibilityLabel(accessibilityName ?? "KuzuKey")
-                .foregroundStyle(mainKeyColor)
-                .allowsHitTesting(false)
-
         case .changeKeyboard:
             (self.action.makeChangeKeyboardButtonView(size: Design.fonts.iconFontSize(scale: scale)) as ChangeKeyboardButtonView<Extension>)
                 .foregroundStyle(mainKeyColor)
@@ -250,6 +231,7 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     private static func accessibilityName(forSystemImage name: String) -> LocalizedStringKey? {
         switch name {
         case "delete.left": "削除"
+        case "face.smiling": "絵文字"
         case "shift", "shift.fill": "シフト"
         case "capslock", "capslock.fill": "大文字固定"
         case "textformat.123": "数字と記号"
@@ -260,11 +242,6 @@ public struct KeyLabel<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
         case "doc.on.clipboard": "ペースト"
         default: nil
         }
-    }
-
-    consuming func lamps(_ lamps: [KeyLamp]) -> Self {
-        self.lamps = lamps
-        return self
     }
 
     consuming func textColor(_ color: Color?) -> Self {
