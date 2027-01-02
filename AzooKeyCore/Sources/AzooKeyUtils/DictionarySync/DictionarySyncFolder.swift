@@ -11,12 +11,12 @@ public struct DictionarySyncFolder: Sendable {
         public var renewedBookmark: Data?
     }
 
-    private static let timeout: TimeInterval = 60
-
     private let bookmark: Data
+    private let timeout: TimeInterval
 
-    public init(bookmark: Data) {
+    public init(bookmark: Data, timeout: TimeInterval = 60) {
         self.bookmark = bookmark
+        self.timeout = timeout
     }
 
     public static func bookmark(for url: URL) throws -> Data {
@@ -124,7 +124,7 @@ public struct DictionarySyncFolder: Sendable {
                             base.stopAccessingSecurityScopedResource()
                         }
                     }
-                    let session = Session(timeout: Self.timeout)
+                    let session = Session(timeout: timeout)
                     defer { session.finish() }
                     do {
                         guard try session.hasDirectory(base) else {

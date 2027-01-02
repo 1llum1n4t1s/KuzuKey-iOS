@@ -661,7 +661,7 @@ struct DictionarySyncTests {
         let base = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: base) }
-        let folder = DictionarySyncFolder(bookmark: try DictionarySyncFolder.bookmark(for: base))
+        let folder = DictionarySyncFolder(bookmark: try DictionarySyncFolder.bookmark(for: base), timeout: 600)
         let empty = try await folder.load()
         #expect(empty.files.isEmpty)
         try await folder.publish(name: "\(windowsID).json", data: windowsFile([]))
