@@ -168,7 +168,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-build-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-build-${{ hashFiles('azooKey.xcodeproj/project.pbxproj', 'AzooKeyCore/Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-build-
 
@@ -241,7 +241,7 @@ jobs:
         uses: actions/cache@v6
         with:
           path: DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-${{ matrix.name }}-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-${{ matrix.name }}-tests-${{ hashFiles('azooKey.xcodeproj/project.pbxproj', 'AzooKeyCore/Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-xcode-27.3-${{ matrix.name }}-tests-
 
@@ -318,7 +318,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: DerivedData
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-ui-tests-${{ hashFiles('**/project.pbxproj', '**/Package.swift', '**/Package.resolved') }}
+          key: ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-ui-tests-${{ hashFiles('azooKey.xcodeproj/project.pbxproj', 'AzooKeyCore/Package.swift') }}
           restore-keys: |
             ${{ runner.os }}-${{ runner.arch }}-xcode-26.3-ui-tests-
 
