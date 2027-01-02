@@ -59,7 +59,7 @@ struct FullTextDeletionTests {
         let proxy = WindowedProxy(text: text, cursor: 0)
         proxy.updatesWindowImmediately = true
         proxy.ignoresMovesPastEnd = ignoresMovesPastEnd
-        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        let result = await run(FullTextDeletion(manager: makeManager(proxy), sleep: { _ in await Task.yield() }))
         #expect(String(proxy.characters) == "")
         #expect(result.deletedText == text)
     }
@@ -77,7 +77,7 @@ struct FullTextDeletionTests {
         let proxy = WindowedProxy(text: "あ\n\n\n", cursor: 4)
         proxy.updatesWindowImmediately = true
         proxy.rejectsDeletion = true
-        let result = await run(FullTextDeletion(manager: makeManager(proxy)))
+        let result = await run(FullTextDeletion(manager: makeManager(proxy), sleep: { _ in await Task.yield() }))
         #expect(result.deletedText == "")
         #expect(String(proxy.characters) == "あ\n\n\n")
     }
@@ -160,6 +160,94 @@ struct FullTextDeletionTests {
         #expect(cancelled.cursor == 3)
     }
 
+    private func undoPaste(_ text: String, into proxy: WindowedProxy, afterPaste: () -> Void = {}) async {
+        let contextBeforePaste = proxy.documentContextBeforeInput ?? ""
+        proxy.insertText(text)
+        afterPaste()
+        await FullTextDeletion(manager: makeManager(proxy)).deletePastedText(text, contextBeforePaste: contextBeforePaste)
+    }
+
+    @Test(arguments: [false, true]) func deletesOnlyThePastedTextBeyondTheVisibleLine(updatesWindowImmediately: Bool) async {
+        for pasted in ["一行目\n二行目", "あ\n\n\n\nい\n", String(repeating: "長い👍", count: 150) + "\n終わり", "短い"] {
+            for before in ["", "前の文", "前の行\n\n\n"] {
+                let proxy = WindowedProxy(text: before + "後ろ", cursor: before.count)
+                proxy.updatesWindowImmediately = updatesWindowImmediately
+                await undoPaste(pasted, into: proxy)
+                #expect(String(proxy.characters) == before + "後ろ")
+            }
+        }
+    }
+
+    @Test func deletesThePastedTextWhenTheHostReportsAnOutdatedContext() async {
+        let proxy = WindowedProxy(text: "前の文", cursor: 3)
+        proxy.outdatedContext = "三行"
+        await undoPaste("一行目\n二行目\n三行目", into: proxy)
+        #expect(String(proxy.characters) == "前の文")
+    }
+
+    @Test(arguments: [("Hi John. See you soon!", 13), ("買い物をしました。とても楽しかったです。", 13), ("一行目\n", 1)])
+    func deletesThePastedTextWhenOnlyItsShortEndIsVisible(pasted: String, visibleCount: Int) async {
+        let proxy = WindowedProxy(text: "", cursor: 0)
+        await undoPaste(pasted, into: proxy) {
+            proxy.showOnlyLastCharacters(visibleCount)
+        }
+        #expect(String(proxy.characters).isEmpty)
+    }
+
+    @Test func deletesThePastedTextWhenTheHostAddsABreakBeforeTheContext() async {
+        let proxy = WindowedProxy(text: "前の文\n", cursor: 4)
+        proxy.addsBreakBeforeContext = true
+        await undoPaste("一行目\n二行目\n三行目", into: proxy)
+        #expect(String(proxy.characters) == "前の文\n")
+    }
+
+    @Test(arguments: ["東京", "東京\n", "東京\n\n", "昨日は東京"], ["今日は東京", "今日は東京\n", "今日は東京\n\n", "東京"])
+    func keepsTheTextWhenTheFieldRejectedThePaste(text: String, pasted: String) async {
+        for addsBreak in [false, true] {
+            let proxy = WindowedProxy(text: text, cursor: text.count)
+            proxy.rejectsInsertion = true
+            await undoPaste(pasted, into: proxy) {
+                proxy.addsBreakBeforeContext = addsBreak
+            }
+            #expect(String(proxy.characters) == text)
+        }
+    }
+
+    @Test func keepsTheTextWhenTheHostShowsLessThanBeforeTheRejectedPaste() async {
+        let proxy = WindowedProxy(text: "昨日は東京", cursor: 5)
+        proxy.rejectsInsertion = true
+        await undoPaste("今日は東京", into: proxy) {
+            proxy.showOnlyLastCharacters(2)
+        }
+        #expect(String(proxy.characters) == "昨日は東京")
+    }
+
+    @Test func deletesARepeatedPasteOnlyWhenItCanBeTold() async {
+        let visible = WindowedProxy(text: "東京", cursor: 2)
+        await undoPaste("東京", into: visible)
+        #expect(String(visible.characters) == "東京")
+
+        let indistinguishable = WindowedProxy(text: "一行目\n二行目", cursor: 7)
+        await undoPaste("\n二行目", into: indistinguishable)
+        #expect(String(indistinguishable.characters) == "一行目\n二行目\n二行目")
+    }
+
+    @Test func keepsTheTextWhenOnlyPartOfThePasteWasAccepted() async {
+        let proxy = WindowedProxy(text: "前の文", cursor: 3)
+        let contextBeforePaste = proxy.documentContextBeforeInput ?? ""
+        proxy.insertText("一行")
+        await FullTextDeletion(manager: makeManager(proxy)).deletePastedText("一行目", contextBeforePaste: contextBeforePaste)
+        #expect(String(proxy.characters) == "前の文一行")
+    }
+
+    @Test func keepsTheTextWhileTextIsSelected() async {
+        let proxy = WindowedProxy(text: "", cursor: 0)
+        await undoPaste("一行目\n二行目", into: proxy) {
+            proxy.selectedText = "目"
+        }
+        #expect(String(proxy.characters) == "一行目\n二行目")
+    }
+
     @Test func explainsOnlyChangesAtTheEnd() async {
         let deletion = FullTextDeletion(manager: makeManager(WindowedProxy(text: "あ", cursor: 1)))
         #expect(deletion.explainsChange(center: "", right: "い"))
@@ -179,14 +267,18 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     var documentIdentifier = UUID()
     var updatesWindowImmediately = false
     var rejectsDeletion = false
+    var rejectsInsertion = false
     var ignoresMovesPastEnd = false
     var deletionDelay: Duration?
+    var outdatedContext: String?
+    private var visibleOutdatedContext: String?
     var didMove: (Int) -> Void = { _ in }
     private var moveCount = 0
     var documentInputMode: UITextInputMode? { nil }
-    var selectedText: String? { nil }
+    var selectedText: String?
     var hasText: Bool { !characters.isEmpty }
-    var documentContextBeforeInput: String? { windowStart < cursor ? String(characters[windowStart ..< cursor]) : nil }
+    var documentContextBeforeInput: String? { visibleOutdatedContext ?? contextBeforeCursor }
+    private var contextBeforeCursor: String? { windowStart < cursor ? (addsBreakBeforeContext ? "\n " : "") + String(characters[windowStart ..< cursor]) : nil }
     var documentContextAfterInput: String? { cursor < windowEnd ? String(characters[cursor ..< windowEnd]) : nil }
 
     init(text: String, cursor: Int) {
@@ -201,6 +293,12 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
         windowEnd = characters[cursor...].firstIndex(of: "\n") ?? characters.count
     }
 
+    var addsBreakBeforeContext = false
+
+    func showOnlyLastCharacters(_ count: Int) {
+        windowStart = cursor - count
+    }
+
     private func updateWindowLater() {
         guard !updatesWindowImmediately else {
             updateWindow()
@@ -208,6 +306,11 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
         }
         Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(30))
+            if let outdatedContext = self.outdatedContext {
+                self.visibleOutdatedContext = outdatedContext
+                try? await Task.sleep(for: .milliseconds(30))
+                self.visibleOutdatedContext = nil
+            }
             self.updateWindow()
             self.didUpdateWindowLater()
         }
@@ -219,6 +322,9 @@ private final class WindowedProxy: NSObject, UITextDocumentProxy {
     }
 
     func insertText(_ text: String) {
+        guard !rejectsInsertion else {
+            return
+        }
         characters.insert(contentsOf: text, at: cursor)
         cursor += text.count
         updateWindow()

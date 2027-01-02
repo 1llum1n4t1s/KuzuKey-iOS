@@ -76,8 +76,7 @@ struct ClipboardHistoryTab<Extension: ApplicationSpecificKeyboardViewExtension>:
     private func handleTileInput(_ item: ClipboardHistoryItem) {
         switch item.content {
         case .text(let string):
-            action.registerAction(.input(string), variableStates: variableStates)
-            variableStates.undoAction = .init(pastedText: string, textChangedCount: variableStates.textChangedCount)
+            action.pasteFromHistory(string.replacingOccurrences(of: "\r\n", with: "\n"), variableStates: variableStates)
             KeyboardFeedback<Extension>.click()
         }
     }

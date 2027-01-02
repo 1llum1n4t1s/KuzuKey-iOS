@@ -87,8 +87,8 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         return Button {
             item.actions.first?.feedback(variableStates: variableStates, extension: Extension.self)
             // 貼り付けの取り消しは、直前の文字列を確かめてから消す
-            if let pastedText = variableStates.undoAction?.pastedText, let undoAction, item.actions == [undoAction] {
-                self.action.undoPaste(pastedText, variableStates: variableStates)
+            if let paste = variableStates.undoAction, let pastedText = paste.pastedText, let undoAction, item.actions == [undoAction] {
+                self.action.undoPaste(pastedText, contextBeforePaste: paste.contextBeforePaste, variableStates: variableStates)
             } else if let undoAction, item.actions == [undoAction] {
                 self.action.undoDeletion(undoAction, variableStates: variableStates)
             } else if isOpen {

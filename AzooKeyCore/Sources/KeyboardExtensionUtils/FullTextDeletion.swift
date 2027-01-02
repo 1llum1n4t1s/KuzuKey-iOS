@@ -10,11 +10,13 @@ import Foundation
 
     private let manager: DisplayedTextManager
     private let documentIdentifier: UUID?
+    private let sleep: (Duration) async -> Void
     private var textAfterEnd: String?
     private var deletedText = ""
 
-    public init(manager: DisplayedTextManager) {
+    public init(manager: DisplayedTextManager, sleep: @escaping (Duration) async -> Void = { try? await Task.sleep(for: $0) }) {
         self.manager = manager
+        self.sleep = sleep
         self.documentIdentifier = manager.documentIdentifier
     }
 
@@ -76,6 +78,49 @@ import Foundation
         }
     }
 
+    public func deletePastedText(_ text: String, contextBeforePaste: String) async {
+        self.textAfterEnd = self.manager.documentContextAfterInput ?? ""
+        let visibleText = Self.withoutAddedBreak(self.manager.documentContextBeforeInput() ?? "")
+        guard !visibleText.isEmpty, !contextBeforePaste.hasSuffix(visibleText) else {
+            return
+        }
+        var rest = text[...]
+        while !rest.isEmpty {
+            guard self.canContinue, (self.manager.documentContextAfterInput ?? "") == self.textAfterEnd else {
+                return
+            }
+            let context = self.manager.surroundingContext()
+            let count = min(200, Self.visibleCount(of: rest, in: self.manager.documentContextBeforeInput() ?? ""))
+            guard count > 0 else {
+                await self.waitForChange(from: context, attempts: 50)
+                guard self.manager.surroundingContext() != context else {
+                    return
+                }
+                continue
+            }
+            self.manager.deleteBackward(count: count)
+            rest = rest.dropLast(count)
+            await Task.yield()
+            await self.waitForChange(from: context, attempts: 10)
+        }
+    }
+
+    private static func withoutAddedBreak(_ context: String) -> String {
+        context.hasPrefix("\n ") ? String(context.dropFirst(2)) : context
+    }
+
+    private static func visibleCount(of rest: Substring, in context: String) -> Int {
+        for visibleText in [context, withoutAddedBreak(context)] {
+            if visibleText.hasSuffix(rest) {
+                return rest.count
+            }
+            if rest.hasSuffix(visibleText) {
+                return visibleText.count
+            }
+        }
+        return 0
+    }
+
     private func movesPastBlankLines(from context: [String?]) async -> Bool {
         guard context[0]?.last == "\n", (context[1] ?? "").isEmpty else {
             return false
@@ -118,7 +163,7 @@ import Foundation
 
     private func waitForChange(from context: [String?], attempts: Int) async {
         for _ in 0 ..< attempts where self.manager.surroundingContext() == context && !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(10))
+            await self.sleep(.milliseconds(10))
         }
     }
 }

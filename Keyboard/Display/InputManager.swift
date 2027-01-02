@@ -640,22 +640,6 @@ final class InputManager {
         self.stopComposition()
     }
 
-    /// 貼り付けた文字列を取り消す。直前にあると確かめられないときは何も消さない
-    @MainActor func deletePastedText(_ text: String) {
-        // 再変換しない選択ではisSelectedが立たないので、選択文字列も見る
-        if self.isSelected || !(self.displayedTextManager.selectedText ?? "").isEmpty {
-            return
-        }
-        if !self.composingText.isEmpty {
-            guard self.composingText.convertTargetBeforeCursor.hasSuffix(text) else {
-                return
-            }
-            self.deleteBackward(convertTargetCount: text.count)
-        } else if self.displayedTextManager.documentContextBeforeInput()?.hasSuffix(text) == true {
-            self.displayedTextManager.deleteBackward(count: text.count)
-        }
-    }
-
     /// 「現在入力中として表示されている文字列で確定する」というセマンティクスを持った操作である。
     /// - parameters:
     ///  - shouldModifyDisplayedText: DisplayedTextを操作して良いか否か。`textDidChange`などの場合は操作してはいけない。
@@ -731,13 +715,7 @@ final class InputManager {
     @MainActor func input(text: String, requireSetResult: Bool = true, simpleInsert: Bool = false, inputStyle: InputStyle) {
         // 直接入力の条件
         if self.shouldDirectInsert(text: text, simpleInsert: simpleInsert) {
-            // 必要に応じて確定する。文字の途中にカーソルがあるときは、前半だけの確定にせず、表示のまま全体を終える
-            if !self.isSelected, self.composingText.convertTargetCursorPosition == self.composingText.convertTarget.count {
-                _ = self.enter()
-            } else {
-                self.stopComposition()
-            }
-            self.displayedTextManager.insertText(text)
+            self.insertDirectly(text)
             return
         }
         // 直接入力にならない場合はまず選択部分を削除する
@@ -751,6 +729,19 @@ final class InputManager {
             // 変換を実施する
             self.setResult()
         }
+    }
+
+    @discardableResult
+    @MainActor func insertDirectly(_ text: String) -> String {
+        // 必要に応じて確定する。文字の途中にカーソルがあるときは、前半だけの確定にせず、表示のまま全体を終える
+        if !self.isSelected, self.composingText.convertTargetCursorPosition == self.composingText.convertTarget.count {
+            _ = self.enter()
+        } else {
+            self.stopComposition()
+        }
+        let contextBeforeInsertion = self.displayedTextManager.documentContextBeforeInput() ?? ""
+        self.displayedTextManager.insertText(text)
+        return contextBeforeInsertion
     }
 
     private func shouldDirectInsert(text: String, simpleInsert: Bool) -> Bool {

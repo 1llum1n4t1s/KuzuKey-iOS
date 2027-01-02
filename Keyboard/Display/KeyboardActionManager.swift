@@ -123,14 +123,37 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         self.reflectActionResult(undoAction: undoAction, variableStates: variableStates)
     }
 
-    override func undoPaste(_ text: String, variableStates: VariableStates) {
+    override func pasteFromHistory(_ text: String, variableStates: VariableStates) {
+        self.cancelDeleteAll()
+        self.multiTapInput.reset()
+        self.syncKeyboardLanguage(variableStates: variableStates)
+        self.textEditingActionDidBegin(variableStates: variableStates)
+        if let candidate = variableStates.resultModel.getSelectedCandidate() {
+            self.notifyComplete(candidate, variableStates: variableStates)
+        }
+        let contextBeforePaste = self.inputManager.insertDirectly(text)
+        self.shiftStateOff(variableStates: variableStates)
+        self.reflectActionResult(variableStates: variableStates)
+        variableStates.undoAction = .init(pastedText: text, contextBeforePaste: contextBeforePaste, textChangedCount: variableStates.textChangedCount)
+    }
+
+    override func undoPaste(_ text: String, contextBeforePaste: String, variableStates: VariableStates) {
         self.cancelDeleteAll()
         self.multiTapInput.reset()
         self.textEditingActionDidBegin(variableStates: variableStates)
         self.shiftStateOff(variableStates: variableStates)
-        self.inputManager.deletePastedText(text)
         variableStates.undoAction = nil
         self.reflectActionResult(variableStates: variableStates)
+        guard self.inputManager.composingText.isEmpty else {
+            return
+        }
+        let deletion = FullTextDeletion(manager: self.inputManager.displayedTextManager)
+        self.startDeletion(deletion) { [weak self, weak variableStates] in
+            await deletion.deletePastedText(text, contextBeforePaste: contextBeforePaste)
+            if let self, let variableStates, !Task.isCancelled {
+                self.reflectActionResult(variableStates: variableStates)
+            }
+        }
     }
 
     /// 外部の変更のあとは、前の場所に対する取り消しと予測を使えなくする
@@ -497,7 +520,7 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
         }
         var previousUndoAction = variableStates.availableDeletionUndo
         let deletion = FullTextDeletion(manager: self.inputManager.displayedTextManager)
-        let task = Task { @MainActor [weak self, weak variableStates] in
+        self.startDeletion(deletion) { [weak self, weak variableStates] in
             await deletion.run { hasMoved in
                 // 前からの取り消しは、カーソルが動いていないときだけ引き継ぐ
                 if hasMoved {
@@ -520,6 +543,12 @@ final class KeyboardActionManager: UserActionManager, @unchecked Sendable {
                 let previousText = if case let .input(text, _) = previousUndoAction { text } else { "" }
                 self.reflectActionResult(undoAction: .input(deletedText + previousText, simplyInsert: true), variableStates: variableStates)
             }
+        }
+    }
+
+    @MainActor private func startDeletion(_ deletion: FullTextDeletion, operation: @escaping @MainActor () async -> Void) {
+        let task = Task { @MainActor [weak self] in
+            await operation()
             if self?.deleteAllProcess?.deletion === deletion {
                 self?.deleteAllProcess = nil
             }

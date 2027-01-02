@@ -266,14 +266,16 @@ public final class VariableStates {
         }
 
         /// 貼り付けの取り消し。`action`はボタンを並べるためのもので、実行は`undoPaste`が行う。
-        public init(pastedText: String, textChangedCount: Int) {
+        public init(pastedText: String, contextBeforePaste: String, textChangedCount: Int) {
             self.action = .delete(pastedText.count)
             self.pastedText = pastedText
+            self.contextBeforePaste = contextBeforePaste
             self.textChangedCount = textChangedCount
         }
 
         var action: ActionType
         var pastedText: String?
+        var contextBeforePaste = ""
         var textChangedCount: Int
     }
 

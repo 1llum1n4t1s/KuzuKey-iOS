@@ -155,19 +155,6 @@ extension KeyboardExtensionTests {
             #expect(proxy.documentContextBeforeInput == "abc")
         }
 
-        @Test func deletingPastedTextRequiresItBeforeTheCursor() {
-            let manager = InputManager()
-            let proxy = TextDocumentProxy()
-            proxy.insertText("今日は晴れ")
-            manager.setTextDocumentProxy(.mainProxy(proxy))
-
-            manager.deletePastedText("雨")
-            #expect(proxy.documentContextBeforeInput == "今日は晴れ")
-
-            manager.deletePastedText("晴れ")
-            #expect(proxy.documentContextBeforeInput == "今日は")
-        }
-
         @Test func replacementDoesNotDeleteAnUnrelatedSelection() {
             let manager = InputManager()
             let proxy = TextDocumentProxy()
@@ -193,12 +180,18 @@ extension KeyboardExtensionTests {
                 proxy.select(location: 3, length: 1)
                 manager.setTextDocumentProxy(.mainProxy(proxy))
 
-                manager.deletePastedText("前の文")
-                #expect(proxy.selectedText == "字")
-
                 manager.deleteBackward(convertTargetCount: count)
                 #expect(proxy.documentContextBeforeInput == "前の文")
                 #expect(proxy.documentContextAfterInput == "後")
+            }
+        }
+
+        @Test func directInsertionReturnsTheContextAfterFinishingTheComposition() {
+            withLiveConversion {
+                let (manager, proxy) = makeComposition(prefix: "今日は")
+                #expect(manager.insertDirectly("東京") == "今日は桜の花")
+                #expect(manager.composingText.isEmpty)
+                #expect(proxy.documentContextBeforeInput == "今日は桜の花東京")
             }
         }
 

@@ -30,8 +30,9 @@ open class UserActionManager: @unchecked Sendable {
     @MainActor open func slidingDeletionScope() -> (units: [SlidingDeletionUnit], isSelection: Bool) { ([], false) }
     /// 滑らせて選んだ、先頭から`count`個の範囲を消す。`units`を調べた後に本文が変わっていたら、何も消さない。
     @MainActor open func deleteBySliding(_ units: [SlidingDeletionUnit], count: Int, variableStates: VariableStates) {}
+    @MainActor open func pasteFromHistory(_ text: String, variableStates: VariableStates) {}
     /// 貼り付けの取り消し。直前に`text`があると確かめられるときだけ消す。
-    @MainActor open func undoPaste(_ text: String, variableStates: VariableStates) {}
+    @MainActor open func undoPaste(_ text: String, contextBeforePaste: String, variableStates: VariableStates) {}
     @MainActor open func notifyComplete(_ candidate: any ResultViewItemData, variableStates: VariableStates) {}
     @MainActor open func notifyForgetCandidate(_ candidate: any ResultViewItemData, variableStates: VariableStates) {}
     @MainActor open func notifyReportWrongConversion(_ candidate: any ResultViewItemData, index: Int?, variableStates: VariableStates) async {}
